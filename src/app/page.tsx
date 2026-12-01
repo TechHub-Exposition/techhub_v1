@@ -1,0 +1,40 @@
+import { messages } from "@/lib/messages/en";
+import { listUpcomingEvents } from "@/modules/events";
+
+// ISR (NFR-PERF-3): rendered once, stored in the R2 incremental cache, refreshed in the background
+// at most every 5 minutes or on demand via revalidatePath("/"). This page must never read cookies
+// or the session; logged-in UI hydrates on the client (<AuthStatus/> in the layout).
+export const revalidate = 300;
+
+export default async function HomePage() {
+  const events = await listUpcomingEvents();
+  const renderedAt = new Date().toISOString();
+
+  return (
+    <section className="flex flex-col gap-8">
+      <div>
+        <p className="eyebrow">{messages.brand.parent}</p>
+        <h1 className="mt-3 text-4xl font-bold text-fg sm:text-6xl">
+          <span className="text-gold-gradient">{messages.brand.tagline}</span>
+        </h1>
+      </div>
+
+      <div className="card">
+        <h2 className="text-xl font-bold text-fg">{messages.home.upcoming}</h2>
+        {events.length === 0 ? (
+          <p className="mt-2 text-fg-muted">{messages.home.empty}</p>
+        ) : (
+          <ul className="mt-4 flex flex-col gap-2">
+            {events.map((e) => (
+              <li key={e.slug}>{e.title}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <p className="meta-mono" data-testid="rendered-at">
+        {messages.home.renderedAt} {renderedAt}
+      </p>
+    </section>
+  );
+}

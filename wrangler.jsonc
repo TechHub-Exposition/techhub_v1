@@ -1,0 +1,61 @@
+{
+  // Production Worker. Preview settings live in the `previews` block below, which does NOT inherit
+  // from the top level (SEC-6). Bindings here must never be pointed at dev resources, and the
+  // `previews` block must never be pointed at prod resources.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "techhub",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-15",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+
+  // SEC-6 / threat model §1: the zone (WAF, rate limits) must not be bypassable.
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "techhub.exposition.lk", "custom_domain": true }],
+
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+
+  "services": [
+    // OpenNext self-reference for revalidation; must match "name".
+    { "binding": "WORKER_SELF_REFERENCE", "service": "techhub" }
+  ],
+  "r2_buckets": [
+    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "techhub-prod-opennext-cache" }
+  ],
+  "d1_databases": [
+    // Fill database_id after `wrangler d1 create techhub-prod-tag-cache` (docs/setup-accounts.md).
+    {
+      "binding": "NEXT_TAG_CACHE_D1",
+      "database_name": "techhub-prod-tag-cache",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }],
+
+  // Non-secret runtime vars. Secrets (none needed by the app yet) go in `wrangler secret put`.
+  "vars": { "APP_ENV": "production" },
+
+  // Worker Previews: branch builds bound to techhub-dev and separate cache resources (ENV-4).
+  // Gate the preview hostname with Cloudflare Access before sharing any URL.
+  "previews": {
+    "vars": { "APP_ENV": "preview" },
+    "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "techhub" }],
+    "r2_buckets": [
+      { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "techhub-preview-opennext-cache" }
+    ],
+    "d1_databases": [
+      {
+        "binding": "NEXT_TAG_CACHE_D1",
+        "database_name": "techhub-preview-tag-cache",
+        "database_id": "00000000-0000-0000-0000-000000000000"
+      }
+    ],
+    "durable_objects": {
+      "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }]
+    }
+  }
+}

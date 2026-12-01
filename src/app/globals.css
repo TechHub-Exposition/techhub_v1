@@ -1,0 +1,140 @@
+/*
+ * Techhub theme: aligned with the exposition.lk design language (dark + champagne gold).
+ * Source: design/techhub-theme.css (project files). Keep this file in sync with it.
+ * Tailwind v4 only (Next.js 15+ default). v3 would need a tailwind.config.ts port.
+ *
+ * Fonts (all free):
+ *   Satoshi  - Fontshare, free for commercial use. Self-host via next/font/local
+ *              (download woff2 from https://www.fontshare.com/fonts/satoshi).
+ *   Space Mono - Google Fonts (next/font/google), for dates/times/counters.
+ *   Inter    - fallback, Google Fonts.
+ */
+@import "tailwindcss";
+
+@theme {
+  /* ---- Surfaces (dark-only, like Exposition) ---- */
+  --color-bg: #0c0c0c;            /* page background */
+  --color-surface: #121212;       /* cards, sections */
+  --color-surface-2: #171717;     /* raised / hover */
+  --color-overlay: rgb(18 18 18 / 0.8); /* glass nav, use with backdrop-blur */
+
+  /* ---- Text ---- */
+  --color-fg: #ffffff;            /* headings */
+  --color-fg-soft: #e4e4e7;       /* nav links, strong body */
+  --color-fg-body: #d4d4d8;       /* body copy (Exposition uses ~90% opacity) */
+  --color-fg-muted: #9a9a9a;      /* secondary, 6.9:1 on bg */
+  --color-fg-subtle: #8a8a8a;     /* captions. Exposition uses #6b6b6b (3.7:1, fails AA); raised */
+
+  /* ---- Brand gold ---- */
+  --color-gold-50: #f6ead6;
+  --color-gold-200: #e8c896;      /* light gold: eyebrows, highlights */
+  --color-gold-400: #c9a25f;      /* primary accent: links, button text, rings */
+  --color-gold-600: #b8894f;      /* deep gold: gradient start */
+  --color-gold-800: #7a5a32;
+
+  /* ---- Lines ---- */
+  --color-line: rgb(255 255 255 / 0.10);
+  --color-line-soft: rgb(255 255 255 / 0.05);
+  --color-line-strong: rgb(255 255 255 / 0.20);
+  --color-line-gold: rgb(201 162 95 / 0.30);
+
+  /* ---- Status (not on Exposition; tuned to sit beside gold) ---- */
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  --color-danger: #f87171;
+  --color-info: #60a5fa;
+
+  /* ---- Type ---- */
+  --font-sans: "Satoshi", var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-space-mono), "Space Mono", ui-monospace, monospace;
+
+  --text-eyebrow: 0.75rem;   --text-eyebrow--line-height: 1rem;   --text-eyebrow--letter-spacing: 0.2em;
+  --text-display: 4.5rem;    --text-display--line-height: 1.05;   --text-display--letter-spacing: -0.025em;
+  --text-section: 4.75rem;   --text-section--line-height: 1;      --text-section--letter-spacing: -0.02em;
+
+  /* ---- Radius ---- */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;   /* inputs, small cards */
+  --radius-xl: 16px;   /* cards */
+  --radius-2xl: 24px;  /* large panels */
+  /* buttons, nav, chips: rounded-full */
+
+  /* ---- Shadows / glow ---- */
+  --shadow-card: 0 15px 40px rgb(0 0 0 / 0.85);
+  --shadow-btn: 0 10px 30px rgb(0 0 0 / 0.4);
+  --shadow-glow: 0 0 20px rgb(201 162 95 / 0.3);
+}
+
+@layer base {
+  html { color-scheme: dark; }
+  body {
+    background: var(--color-bg);
+    color: var(--color-fg-body);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: rgb(201 162 95 / 0.35); color: #fff; }
+  :focus-visible { outline: 2px solid var(--color-gold-400); outline-offset: 2px; }
+}
+
+@layer components {
+  /* Gold gradient text: "Connecting Industry." / section titles */
+  .text-gold-gradient {
+    background-image: linear-gradient(135deg, var(--color-gold-600), var(--color-gold-200));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+
+  /* Small uppercase label above headings */
+  .eyebrow {
+    @apply text-eyebrow font-bold uppercase text-gold-200;
+  }
+
+  /* Floating pill nav */
+  .nav-pill {
+    @apply rounded-full border border-white/15 bg-overlay px-7 py-2.5 backdrop-blur-md shadow-card;
+  }
+  .nav-link {
+    @apply rounded-full px-3.5 py-1.5 text-sm font-bold tracking-wide text-fg-soft transition hover:bg-white/10 hover:text-white;
+  }
+
+  /* Primary CTA: dark fill, gold ring + glow (simplified from Exposition's animated conic border) */
+  .btn-primary {
+    @apply inline-flex items-center gap-2 rounded-full border border-gold-400/60 bg-bg px-7 py-2.5
+           text-xs font-bold uppercase tracking-[0.08em] text-gold-400 shadow-glow
+           transition hover:border-gold-200 hover:text-gold-200;
+  }
+  /* Secondary: frosted pill */
+  .btn-secondary {
+    @apply inline-flex items-center gap-2 rounded-full border border-line-strong bg-white/10 px-7 py-3.5
+           text-sm font-semibold uppercase tracking-[0.05em] text-white shadow-btn transition hover:bg-white/15;
+  }
+  /* Solid gold, for the one main action per screen (e.g. "Register") */
+  .btn-solid {
+    @apply inline-flex items-center gap-2 rounded-full bg-gradient-to-br from-gold-600 to-gold-200 px-7 py-3
+           text-sm font-bold uppercase tracking-[0.05em] text-bg transition hover:brightness-110;
+  }
+
+  .card {
+    @apply rounded-xl border border-white/[0.07] bg-surface/75 p-8 backdrop-blur-sm;
+  }
+  .card-interactive {
+    @apply rounded-xl border border-white/[0.07] bg-surface/75 p-8 backdrop-blur-sm transition hover:border-line-gold hover:bg-surface-2;
+  }
+
+  .chip {
+    @apply inline-flex items-center rounded-full border border-line px-3 py-1 text-xs font-medium text-fg-muted;
+  }
+  .chip-active {
+    @apply inline-flex items-center rounded-full border border-line-gold bg-gold-400/10 px-3 py-1 text-xs font-medium text-gold-200;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-line bg-surface px-4 py-2.5 text-fg placeholder:text-fg-subtle
+           focus:border-gold-400 focus:outline-none;
+  }
+
+  /* Dates, times, counts */
+  .meta-mono { @apply font-mono text-xs uppercase tracking-wider text-fg-muted; }
+}

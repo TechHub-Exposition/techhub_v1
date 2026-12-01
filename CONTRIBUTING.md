@@ -1,0 +1,41 @@
+# Contributing
+
+## Branching: trunk-based
+
+- `main` is always deployable. Every merge deploys to **dev** (Worker Preview "main" + `techhub-dev`).
+- Short-lived branches, 1 to 2 days: `feat/<issue#>-short-name`, `fix/<issue#>-...`, `chore/...`.
+  Rebase on `main` daily.
+- Every PR gets a Worker Preview behind Cloudflare Access (once credentials exist).
+- **Production deploys from a tag** (`v0.1.0`, ...), which the lead creates. The `production`
+  environment requires the lead's approval. No release or develop branches.
+- Hotfix: `fix/` branch to `main`, then tag a patch release.
+- Unfinished work merges behind a feature flag, not in a long-lived branch.
+
+## Pull requests
+
+- One issue, one branch, one PR, with `Closes #N`.
+- Squash merge, conventional title: `feat(events): add landing pages`.
+- 1 approving review and green CI. Changes under `supabase/` (and other security config, see
+  `.github/CODEOWNERS`) also need the lead.
+- No direct pushes to `main`. Branches are deleted after merge.
+
+## Migrations
+
+- Forward-only, timestamped. Never edit a merged migration; add a new one.
+- If two PRs both add migrations, the second to merge rebases and re-stamps its file.
+- Each new table: RLS enabled, explicit grants, pgTAP tests for anon, user, owner and admin.
+
+## Tests
+
+| Layer | Tool | Scope |
+|---|---|---|
+| Database / security | pgTAP (`make db-test`) | Every RLS policy, trigger, grant and RPC. Highest priority. |
+| Unit | Vitest (`make test`) | Zod schemas, slug/date helpers, re-review rules |
+| End to end | Playwright (`make test-e2e`) | ~6 critical flows on the preview |
+| SEO / performance | Lighthouse CI + JSON-LD check | Page budgets (NFR-PERF-7), valid Event markup |
+| Runtime | `make preview` / Worker Preview | Proves the code runs on Workers, not just Node |
+
+## Setup
+
+See `docs/setup-accounts.md` (local developer setup at the bottom). Run `make hooks` once so the
+gitleaks pre-commit hook blocks secrets.

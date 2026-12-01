@@ -1,0 +1,64 @@
+# Per-PR Worker Preview bound to techhub-dev (SEC-6, ENV-1), then Playwright against it.
+# Needs the "preview" GitHub environment: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID secrets and
+# NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_SITE_URL vars (all DEV).
+# Skips cleanly until those exist. Fork PRs get no secrets and are skipped.
+name: Preview
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-${{ github.head_ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: preview
+    outputs:
+      url: ${{ steps.preview.outputs.url }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+    steps:
+      - id: gate
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::Preview skipped: Cloudflare credentials are not configured yet."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/checkout@v5
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.gate.outputs.enabled == 'true'
+        run: make install && make build-worker
+      - if: steps.gate.outputs.enabled == 'true'
+        id: preview
+        # --ignore-base-config: only the `previews` block in wrangler.jsonc (dev bindings) applies.
+        run: |
+          out=$(pnpm exec wrangler preview --name "pr-${{ github.event.number }}" --ignore-base-config --json)
+          echo "$out"
+          echo "url=$(echo "$out" | jq -r '.url // .preview_url // empty')" >> "$GITHUB_OUTPUT"
+
+  e2e:
+    needs: deploy-preview
+    if: needs.deploy-preview.outputs.url != ''
+    runs-on: ubuntu-latest
+    steps:
+      # NFR-MNT-4: Playwright against the preview (behind Cloudflare Access: use a service token).
+      - run: echo "Playwright not set up yet; target ${{ needs.deploy-preview.outputs.url }}"

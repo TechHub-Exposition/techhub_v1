@@ -1,0 +1,1 @@
+-- Local/dev seed data. Never run against prod. Seed events (FR-SEED) arrive with the schema.
