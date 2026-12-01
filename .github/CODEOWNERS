@@ -1,0 +1,10 @@
+# NFR-MNT-5: changes to the security boundary need the lead's review.
+# Takes effect once branch protection requires review from Code Owners.
+/supabase/            @ShanukaGallage
+/supabase/migrations/ @ShanukaGallage
+/wrangler.jsonc       @ShanukaGallage
+/open-next.config.ts  @ShanukaGallage
+/.github/             @ShanukaGallage
+/src/lib/supabase/    @ShanukaGallage
+/src/middleware.ts    @ShanukaGallage
+/CLAUDE.md            @ShanukaGallage

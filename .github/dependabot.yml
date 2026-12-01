@@ -1,0 +1,16 @@
+# SEC-13 / threat model 2.7. Also turn on "Dependabot security updates" in repo settings.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # Next.js, React and OpenNext must move together (OI-10: pin to an OpenNext-supported Next).
+      next-opennext:
+        patterns: ["next", "react", "react-dom", "eslint-config-next", "@opennextjs/*", "wrangler"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
