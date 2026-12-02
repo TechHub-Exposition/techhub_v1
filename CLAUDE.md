@@ -71,6 +71,23 @@ modules), no long work inside a request, keep public pages ISR-cacheable (`expor
 - `make db-reset && make db-test && make db-lint` before pushing.
 - Regenerate types with `make db-types` and commit them.
 
+## Environments (details: `docs/setup-accounts.md`)
+
+| | Dev | Prod |
+|---|---|---|
+| Supabase | `techhub-dev`, ref `iwyeyeupaaclvgndlhaw` (Mumbai, PG 17) | `techhub-prod` |
+| Worker | `techhub-dev` at `https://techhub-dev.techhub-exposition.workers.dev`, built from `main` | `techhub` at `techhub.exposition.lk` (DNS pending), `v*` tag only |
+| Secrets | Infisical `dev`: `infisical run --env=dev -- make dev` | Infisical `prod`: lead and Oshan only |
+
+- **Merging does not migrate dev** until the `dev` GitHub environment has `SUPABASE_DB_URL`. A
+  human applies merged migrations with `supabase link` + `supabase db push` (no make target);
+  Claude Code never does (rule 10).
+- Auth: Google only for now (LinkedIn pending). Email provider off; "Allow new users to sign up"
+  stays **on** or Google sign-ups break.
+- Cloudflare holds only public `NEXT_PUBLIC_*` build vars. KV cache allows 1,000 writes/day for
+  dev and prod together: keep ISR `revalidate` at 3600 or more.
+- Admins are granted by SQL into `public.user_roles` (FR-ADM-9), never through the app.
+
 ## Conventions
 
 - Strings shown to users come from `src/lib/messages/en.ts` (UI-4).
