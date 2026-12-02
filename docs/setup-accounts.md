@@ -7,32 +7,85 @@ Turn on 2FA (passkey or security key) for every account before adding team membe
 
 ## Supabase (2 projects, SEC-6)
 
-1. `techhub-dev` and `techhub-prod`, same region (Singapore is closest to Sri Lanka).
-2. Each: Auth > Providers: enable Google and LinkedIn (OIDC). Disable Email. Leave "Allow manual
-   linking" off.
+Organization **Techhub** (Free plan). Two projects, both **Mumbai (`ap-south-1`)**, Postgres 17:
+
+| | Dev | Production |
+|---|---|---|
+| Project | `techhub-dev` (ref `iwyeyeupaaclvgndlhaw`) | `techhub-prod` |
+| Who has dashboard access | lead and dev team | lead and Oshan only |
+| Migrations | applied by hand, see [Migrations on the dev project](#migrations-on-the-dev-project) | applied at cutover, then by the `v*` tag pipeline |
+
+1. Project-creation options: **no** Supabase GitHub integration; **auto-grant API access to new
+   tables OFF** (grants are explicit in migrations); **auto-enable RLS ON**.
+2. Auth > Sign In / Providers:
+   - Enable Google (and LinkedIn OIDC once it exists). **Disable the Email provider.** Leave
+     "Allow manual linking" off.
+   - Keep **"Allow new users to sign up" ON.** Turning it off also blocks first-time Google sign-ins
+     (`Signups not allowed for this instance`). Disabling the Email provider is what stops
+     password/magic-link sign-ups.
 3. Auth > URL Configuration
+   - dev: Site URL `http://localhost:3000`; Redirect URLs `http://localhost:3000/**` and
+     `https://techhub-dev.techhub-exposition.workers.dev/**` (add `http://localhost:8787/**` if you
+     test `make preview` against dev). Wildcards are for dev only. Never a bare `*.workers.dev`.
    - prod: Site URL `https://techhub.exposition.lk`; Redirect URLs exactly
-     `https://techhub.exposition.lk/auth/callback`
-   - dev: `http://localhost:3000/**`, `http://localhost:8787/**`, the dev Worker
-     `https://techhub-dev.<your-subdomain>.workers.dev/**`, and your own preview pattern
-     `https://*-techhub-dev.<your-subdomain>.workers.dev/**`. Never a bare `*.workers.dev`.
+     `https://techhub.exposition.lk/auth/callback`. No wildcards.
 4. Settings > API: Max rows 100 (SEC-12).
-5. Note each project's URL and publishable key (public) and the database connection string (secret,
-   for CI only).
+5. Each project's URL and publishable key are public; they go in Infisical and the Cloudflare build
+   variables. The database password / connection string is secret: Infisical and the GitHub
+   environments only.
 
-## Google Cloud (OAuth, FR-AUTH-11)
+### Migrations on the dev project
 
-Two OAuth clients ("Web application"), one per environment:
-- dev: redirect URI `https://<dev-ref>.supabase.co/auth/v1/callback` and
-  `http://127.0.0.1:54321/auth/v1/callback` (local Supabase)
-- prod: redirect URI `https://<prod-ref>.supabase.co/auth/v1/callback` only
+Merging to `main` does **not** apply migrations today. `deploy.yml` would run `supabase db push`
+for dev, but it skips until the `dev` GitHub environment has a `SUPABASE_DB_URL` secret (the
+2026-12-02 run on `main` skipped every step). Until that secret exists, whoever merges a migration
+applies it from their machine (there is no Makefile target for this):
 
-Consent screen needs the privacy policy and homepage URLs (A-1). Scopes: openid, email, profile.
+```sh
+pnpm exec supabase link --project-ref iwyeyeupaaclvgndlhaw   # asks for the dev DB password
+pnpm exec supabase db push                                    # dry run first: add --dry-run
+```
 
-## LinkedIn
+Never `link` to the prod project from a laptop. Prod is migrated once at cutover and afterwards
+only by the `v*` tag pipeline. Claude Code never runs `db push` (CLAUDE.md rule 10: read-only).
 
-Two apps ("Sign In with LinkedIn using OpenID Connect"), associated with Exposition's company page.
-Redirect URLs as for Google.
+### Admins (FR-ADM-9, SEC-11)
+
+Admins are Roshini and Kavinda (OC, not the dev team). They get no Supabase, Cloudflare,
+Infisical or GitHub access.
+
+1. They sign in to Techhub once with Google, which creates their `auth.users` row.
+2. The lead grants the role in the SQL Editor (no UI or RPC writes `user_roles`):
+   ```sql
+   insert into public.user_roles (user_id, role)
+   select id, 'admin' from auth.users where email = '<their-google-email>';
+   ```
+3. They turn on Google 2-Step Verification with a passkey or security key on that Google account.
+
+## Google OAuth (FR-AUTH-11)
+
+Google Cloud > **Google Auth Platform**:
+
+- Audience: **External**, publishing status **In production** (Testing caps users and expires
+  refresh tokens).
+- Data access (scopes): `openid`, `email`, `profile` only.
+- Branding > Authorized domains: each project's own `<ref>.supabase.co` (bare `supabase.co` is
+  rejected) and `exposition.lk`.
+- Clients: two **Web application** clients, `techhub-dev` and `techhub-prod`. Authorized redirect
+  URI: `https://<ref>.supabase.co/auth/v1/callback` of the matching project. The dev client also
+  takes `http://127.0.0.1:54321/auth/v1/callback` for local Supabase.
+- Paste each client's ID and secret into the matching Supabase project (Auth > Providers > Google).
+  `invalid client` in the Supabase Auth logs means the ID and secret don't match (wrong client or
+  stale secret).
+
+The consent screen currently says "continue to `<ref>.supabase.co`". Google brand verification
+(free) replaces that with the app name once `techhub.exposition.lk`, `/privacy` and `/terms` are
+live. A Supabase custom domain (about $35/month) was rejected on cost.
+
+## LinkedIn (pending)
+
+Blocked on an Exposition company page. Then: two apps ("Sign In with LinkedIn using OpenID
+Connect") associated with that page, redirect URLs as for Google.
 
 ## Cloudflare
 
@@ -46,7 +99,7 @@ Two Workers, both defined in `wrangler.jsonc`:
 |---|---|---|
 | Worker name | `techhub-dev` (top level of `wrangler.jsonc`) | `techhub` (`env.prod`) |
 | Deployed by | Cloudflare Workers Build, every push to `main` | GitHub Actions `deploy.yml`, `v*` tag only |
-| URL | `https://techhub-dev.<subdomain>.workers.dev` (Access-gated) | `https://techhub.exposition.lk` |
+| URL | `https://techhub-dev.techhub-exposition.workers.dev` (Access-gated) | `https://techhub.exposition.lk` |
 | Supabase | `techhub-dev` | `techhub-prod` |
 | KV (incremental cache) | `techhub-dev-opennext-cache` | `techhub-prod-opennext-cache` |
 | D1 (tag cache) | `techhub-dev-tag-cache` | `techhub-prod-tag-cache` |
@@ -57,7 +110,11 @@ prefix) and dev D1, so they never touch production resources (ENV-4).
 
 ### 1. Account and zone
 
-Add the `exposition.lk` zone if not already there (DNSSEC on). Workers Free plan.
+Account subdomain `techhub-exposition` (so Workers are `<name>.techhub-exposition.workers.dev`).
+Workers Free plan, no payment card. If a card is ever needed (R2, Workers Paid), it should be an
+Exposition organization card on the owner account, not a personal one.
+
+DNS for `techhub.exposition.lk` is pending. Add the `exposition.lk` zone (DNSSEC on) when it lands.
 
 ### 2. Create the cache resources (once)
 
@@ -95,19 +152,22 @@ Worker `techhub-dev` > **Settings > Build**:
 | Build command | `pnpm exec opennextjs-cloudflare build` |
 | Deploy command | `pnpm exec opennextjs-cloudflare deploy --env=""` |
 | Builds for non-production branches | Off (PR previews come from `preview.yml`) |
+| Preview URLs (Domains & Routes) | Off (matches `"preview_urls": false`) |
 | Root directory | `/` |
 
 `--env=""` explicitly selects the top-level (dev) config. Do not use `--env prod` here.
 
 **Settings > Build > Variables and secrets** (build-time; `NEXT_PUBLIC_*` values are inlined into
-the bundle, so they must be set here, not only as runtime vars). All are **dev** values and public:
+the bundle, so they must be set here, not only as runtime vars). All are **dev** values, public,
+and stored as **plain text**:
 
 - `NEXT_PUBLIC_SUPABASE_URL` = the `techhub-dev` project URL
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` = the `techhub-dev` publishable key
-- `NEXT_PUBLIC_SITE_URL` = `https://techhub-dev.<subdomain>.workers.dev`
+- `NEXT_PUBLIC_SITE_URL` = `https://techhub-dev.techhub-exposition.workers.dev` (https, no
+  trailing slash)
 - `NEXT_TELEMETRY_DISABLED` = `1`
 
-Never put a secret key or a prod value here.
+Never put a secret key, a `service_role` key or a prod value here, or anywhere in Cloudflare.
 
 **Settings > Domains & Routes > workers.dev**: enable Cloudflare Access so only the team can open
 dev (ENV-6). Add the same URL to the dev Supabase redirect list (above).
@@ -131,7 +191,7 @@ and **D1: Edit** (the deploy writes the prebuilt pages to KV and creates the D1 
    for Playwright.
 2. Notifications: Workers usage alert at 70% of daily requests (NFR-COST-4). Watch **KV writes**
    in the account's Workers KV metrics: the Free limit is 1,000 writes/day across dev and prod
-   together.
+   together. That is why `/` revalidates hourly (`revalidate = 3600`); don't shorten ISR timers.
 
 ### Backups (NFR-REL-1, open)
 
@@ -146,15 +206,42 @@ Environments (Settings > Environments):
 | Environment | Secrets | Variables |
 |---|---|---|
 | `preview` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | dev `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` |
-| `dev` | `SUPABASE_DB_URL` (dev), for migrations on `main`. The dev Worker itself is deployed by Workers Build. | none |
+| `dev` | `SUPABASE_DB_URL` (dev), for migrations on `main`. **Not set yet**, so migrations are manual (see above). The dev Worker itself is deployed by Workers Build. | none |
 | `production` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_DB_URL` (prod) | prod values; **required reviewer: the lead**; deployment tags `v*` only |
 
 Security: Dependabot alerts and security updates on; secret scanning and push protection on.
 
+## Who has access to what
+
+| | Infisical dev | Infisical prod | Supabase / Cloudflare dashboards | Techhub admin role |
+|---|---|---|---|---|
+| Lead | yes | yes | dev and prod | no |
+| Oshan | yes | yes | dev and prod | no |
+| Other developers | read | no | dev only | no |
+| Roshini, Kavinda (OC admins) | no | no | no | yes |
+
+Every account uses 2FA with a passkey or security key (SEC-11).
+
 ## Local developer setup
 
-1. Docker, Node 22, pnpm 10, gitleaks.
+1. Docker, Node 22, pnpm 10, gitleaks, and the Infisical CLI.
 2. `make install && make hooks`
-3. `cp .env.example .env.local`; put the dev Google/LinkedIn client ids and secrets in
-   `supabase/.env`.
-4. `make db-start`, copy the printed API URL and publishable key into `.env.local`, `make dev`.
+3. Get environment values, one of:
+   - **Against the `techhub-dev` project (usual):** ask the lead for your own Infisical account
+     with read access to the `dev` environment, run `infisical login` and `infisical init` once in
+     the clone, then `infisical run --env=dev -- make dev`. Infisical's dev `NEXT_PUBLIC_SITE_URL`
+     is `http://localhost:3000`.
+   - **Against local Supabase in Docker:** `cp .env.example .env.local`, put the dev Google client
+     id and secret in `supabase/.env`, `make db-start`, copy the printed API URL and publishable key
+     into `.env.local`, then `make dev`.
+4. Open `http://localhost:3000`.
+
+## Pending
+
+- DNS for `techhub.exposition.lk`, then the prod Site URL/redirects, Cloudflare custom domain and
+  zone settings above.
+- LinkedIn login (needs the Exposition company page).
+- Google Search Console and Google brand verification, after the domain, `/privacy` and `/terms`
+  are live.
+- `SUPABASE_DB_URL` in the `dev` GitHub environment, so `main` migrates dev automatically.
+- Backups without R2 (#13).
