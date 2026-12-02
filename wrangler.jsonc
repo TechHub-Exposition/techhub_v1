@@ -14,7 +14,7 @@
   //
   // Cache stack (docs/decisions/0002-kv-incremental-cache.md): KV incremental cache, D1 tag cache,
   // Durable Object revalidation queue. All three work on Workers Free without a payment card.
-  // KV/D1 ids are not secrets. Create them per docs/setup-accounts.md and replace the placeholders.
+  // KV/D1 ids are not secrets; see docs/setup-accounts.md for how they were created.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "techhub-dev",
   "main": ".open-next/worker.js",
@@ -35,14 +35,14 @@
   ],
   "kv_namespaces": [
     // `wrangler kv namespace create techhub-dev-opennext-cache`
-    { "binding": "NEXT_INC_CACHE_KV", "id": "REPLACE_WITH_DEV_KV_NAMESPACE_ID" }
+    { "binding": "NEXT_INC_CACHE_KV", "id": "e200747c203b4426bde1a74c50df2451" }
   ],
   "d1_databases": [
     // `wrangler d1 create techhub-dev-tag-cache`
     {
       "binding": "NEXT_TAG_CACHE_D1",
       "database_name": "techhub-dev-tag-cache",
-      "database_id": "REPLACE_WITH_DEV_D1_DATABASE_ID"
+      "database_id": "b51f47d7-a523-4be2-b947-43c20decab6a"
     }
   ],
   // SQLite-backed Durable Objects are included in Workers Free. OpenNext's worker.js exports
@@ -63,13 +63,13 @@
     "vars": { "APP_ENV": "preview", "NEXT_INC_CACHE_KV_PREFIX": "preview" },
     "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "techhub-dev" }],
     "kv_namespaces": [
-      { "binding": "NEXT_INC_CACHE_KV", "id": "REPLACE_WITH_DEV_KV_NAMESPACE_ID" }
+      { "binding": "NEXT_INC_CACHE_KV", "id": "e200747c203b4426bde1a74c50df2451" }
     ],
     "d1_databases": [
       {
         "binding": "NEXT_TAG_CACHE_D1",
         "database_name": "techhub-dev-tag-cache",
-        "database_id": "REPLACE_WITH_DEV_D1_DATABASE_ID"
+        "database_id": "b51f47d7-a523-4be2-b947-43c20decab6a"
       }
     ],
     "durable_objects": {
@@ -89,14 +89,14 @@
       "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "techhub" }],
       "kv_namespaces": [
         // `wrangler kv namespace create techhub-prod-opennext-cache`
-        { "binding": "NEXT_INC_CACHE_KV", "id": "REPLACE_WITH_PROD_KV_NAMESPACE_ID" }
+        { "binding": "NEXT_INC_CACHE_KV", "id": "f0bc4e35958e4d2cbbd987f3adcb3799" }
       ],
       "d1_databases": [
         // `wrangler d1 create techhub-prod-tag-cache`
         {
           "binding": "NEXT_TAG_CACHE_D1",
           "database_name": "techhub-prod-tag-cache",
-          "database_id": "REPLACE_WITH_PROD_D1_DATABASE_ID"
+          "database_id": "6df0a324-38b4-47e0-9ab3-cda9b8b447d1"
         }
       ],
       "durable_objects": {

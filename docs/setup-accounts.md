@@ -75,11 +75,8 @@ pnpm exec wrangler d1 create techhub-dev-tag-cache
 pnpm exec wrangler d1 create techhub-prod-tag-cache
 ```
 
-Replace in `wrangler.jsonc`:
-
-- `REPLACE_WITH_DEV_KV_NAMESPACE_ID` (twice: top level and `previews`) with the dev KV id
-- `REPLACE_WITH_DEV_D1_DATABASE_ID` (twice) with the dev D1 id
-- `REPLACE_WITH_PROD_KV_NAMESPACE_ID` and `REPLACE_WITH_PROD_D1_DATABASE_ID` in `env.prod`
+These were created on 2026-12-02 and their ids are in `wrangler.jsonc` (dev ids twice: top level
+and `previews`; prod ids in `env.prod`). If you ever recreate one, update its id there.
 
 The D1 `revalidations` table is created by the deploy itself.
 
