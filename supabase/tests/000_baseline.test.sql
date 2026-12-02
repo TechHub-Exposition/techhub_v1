@@ -21,9 +21,10 @@ select is(
   (select array_to_string(rolconfig, ',') from pg_roles where rolname = 'authenticated') ~ 'statement_timeout=5s',
   true, 'authenticated statement_timeout is 5s');
 
--- The private schema is not usable by API roles.
-select ok(not has_schema_privilege('anon', 'private', 'USAGE'), 'anon cannot use schema private');
-select ok(not has_schema_privilege('authenticated', 'private', 'USAGE'), 'authenticated cannot use schema private');
+-- The private schema is not exposed by the Data API. API roles have USAGE (RLS policies call
+-- private.is_admin() as the querying role) but cannot create objects there.
+select ok(not has_schema_privilege('anon', 'private', 'CREATE'), 'anon cannot create in schema private');
+select ok(not has_schema_privilege('authenticated', 'private', 'CREATE'), 'authenticated cannot create in schema private');
 
 -- Default privileges: a new public table is not readable or writable by API roles until granted.
 create table public.__pgtap_default_grants (id int);

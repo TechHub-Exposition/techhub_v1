@@ -1,0 +1,104 @@
+-- Public read RPCs (get_public_profile, search_events, institution_feed) and articles (T3).
+begin;
+create extension if not exists pgtap with schema extensions;
+select no_plan();
+
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('10000000-0000-4000-8000-000000000001', 'admin@test.local', '{"full_name": "Ada Staff"}'),
+  ('10000000-0000-4000-8000-000000000002', 'alice@test.local', '{"full_name": "Alice"}'),
+  ('10000000-0000-4000-8000-000000000003', 'bob@test.local', '{"full_name": "Bob"}');
+insert into public.user_roles (user_id, role) values
+  ('10000000-0000-4000-8000-000000000001', 'admin'),
+  ('10000000-0000-4000-8000-000000000002', 'author');
+update public.profiles set handle = 'alice_rpc' where id = '10000000-0000-4000-8000-000000000002';
+update public.profile_private set institution_id = (select id from public.institutions where slug = 'sliit'),
+  city = 'malabe' where user_id = '10000000-0000-4000-8000-000000000002';
+
+insert into public.events (id, type, subtype, topics, title, summary, starts_at, ends_at, mode, venue_name, city,
+  registration_mode, price_lkr, host_institution_id, status, submitted_by, approved_at) values
+  ('30000000-0000-4000-8000-000000000001', 'hackathons', 'ctf', '{security}', 'Zebra Capture The Flag',
+   'A security CTF hosted at a university in Malabe.', now() + interval '5 days', now() + interval '6 days',
+   'in_person', 'Main hall', 'malabe', 'none', 0, (select id from public.institutions where slug = 'sliit'),
+   'approved', '10000000-0000-4000-8000-000000000003', now()),
+  ('30000000-0000-4000-8000-000000000002', 'meetups', null, '{web}', 'Zebra Pending Meetup',
+   'A pending meetup that must not appear in search.', now() + interval '5 days', now() + interval '5 days 2 hours',
+   'online', null, null, 'none', null, null, 'pending', '10000000-0000-4000-8000-000000000003', null),
+  ('30000000-0000-4000-8000-000000000003', 'meetups', null, '{web}', 'Zebra Past Meetup',
+   'An approved meetup that already happened last month.', now() - interval '30 days', now() - interval '30 days' + interval '2 hours',
+   'online', null, null, 'none', 500, null, 'approved', '10000000-0000-4000-8000-000000000003', now() - interval '40 days');
+insert into public.reactions (user_id, event_id, kind) values
+  ('10000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000001', 'going');
+
+-- get_public_profile (FR-PRO-5, -6)
+select set_config('request.jwt.claims', '{"role": "anon"}', true);
+set local role anon;
+select ok(public.get_public_profile('alice_rpc') is not null, 'anon reads a public profile');
+select ok(not (public.get_public_profile('alice_rpc') ? 'institution'), 'institution is hidden by default');
+select ok(not (public.get_public_profile('alice_rpc') ? 'going'), 'Going events are hidden by default');
+select ok(not (public.get_public_profile('alice_rpc')::text ~ '@'), 'no email in the public profile (NFR-PRIV-1)');
+select is(public.get_public_profile('No_Such_Handle'), null, 'unknown handles return null');
+reset role;
+update public.profile_private set show_institution = true, show_going = true
+  where user_id = '10000000-0000-4000-8000-000000000002';
+select set_config('request.jwt.claims', '{"role": "anon"}', true);
+set local role anon;
+select is(public.get_public_profile('alice_rpc') -> 'institution' ->> 'slug', 'sliit', 'institution shows when opted in');
+select is(jsonb_array_length(public.get_public_profile('alice_rpc') -> 'going'), 1, 'Going events show when opted in');
+select ok(not (public.get_public_profile('alice_rpc') ? 'city'), 'city is never public');
+
+-- search_events (RLS applies; only approved)
+select is((select count(*) from public.search_events(p_q => 'zebra'))::int, 1, 'search finds upcoming approved events only');
+select is((select count(*) from public.search_events(p_q => 'zebra', p_from => '-infinity'))::int, 2, 'past events on request');
+select is((select count(*) from public.search_events(p_type => 'hackathons', p_subtype => 'ctf', p_city => 'malabe'))::int, 1,
+  'filters by type, subtype and city');
+select is((select count(*) from public.search_events(p_topic => 'security', p_free => true,
+           p_institution => (select id from public.institutions where slug = 'sliit')))::int, 1,
+  'filters by topic, price and institution');
+select is((select count(*) from public.search_events(p_q => '100%_'))::int, 0, 'LIKE wildcards in the query are escaped');
+reset role;
+
+-- institution_feed (FR-INST-5)
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000002", "role": "authenticated"}', true);
+set local role authenticated;
+select ok(exists (select 1 from jsonb_array_elements(public.institution_feed() -> 'events') x
+                  where x ->> 'title' = 'Zebra Capture The Flag'), 'the feed lists institution events');
+select ok((public.institution_feed() ->> 'unseen_count')::int >= 1, 'unseen institution events are counted');
+select lives_ok($$ select public.mark_institution_seen() $$, 'mark seen');
+select is((public.institution_feed() ->> 'unseen_count')::int, 0, 'after viewing, the count is zero');
+reset role;
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
+set local role authenticated;
+select is(jsonb_array_length(public.institution_feed() -> 'events'), 0, 'no institution, empty feed');
+reset role;
+
+-- Articles (FR-ART-2, -3)
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
+set local role authenticated;
+select throws_ok($$ insert into public.articles (slug, title, body_md) values ('bob-article', 'Bob writes', 'Body') $$,
+  '42501', null, 'a user without the author role cannot write articles');
+reset role;
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000002", "role": "authenticated"}', true);
+set local role authenticated;
+select lives_ok($$ insert into public.articles (slug, title, excerpt, body_md) values
+                   ('alice-article', 'Alice writes an article', 'Short excerpt', 'The full body.') $$,
+  'an author writes an article');
+select is((select status from public.articles where slug = 'alice-article'), 'pending', 'new articles are pending');
+reset role;
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000001", "role": "authenticated"}', true);
+set local role authenticated;
+select lives_ok($$ select public.review_article((select id from public.articles where slug = 'alice-article'), true) $$,
+  'admin approves the article');
+reset role;
+select set_config('request.jwt.claims', '{"role": "anon"}', true);
+set local role anon;
+select is((select title from public.articles where slug = 'alice-article'), 'Alice writes an article', 'anon reads article metadata');
+select throws_ok($$ select body_md from public.articles $$, '42501', null, 'anon cannot read article bodies');
+select throws_ok($$ select public.get_article_body('alice-article') $$, '42501', null, 'anon cannot call get_article_body');
+reset role;
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
+set local role authenticated;
+select is(public.get_article_body('alice-article'), 'The full body.', 'logged-in users read the body');
+reset role;
+
+select * from finish();
+rollback;
