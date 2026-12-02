@@ -9,7 +9,7 @@ SUPABASE := $(NPX) supabase
 
 .PHONY: help install hooks dev lint typecheck test test-e2e check \
         db-start db-stop db-reset db-test db-lint db-diff db-types seed-import \
-        build build-worker preview deploy worker-size bundle-scan secret-scan cf-typegen clean
+        build build-worker preview deploy-dev deploy-prod worker-size bundle-scan secret-scan cf-typegen clean
 
 help: ## List targets
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -48,9 +48,14 @@ build-worker: ## OpenNext build for Cloudflare Workers (.open-next/)
 preview: ## Build and run the Worker locally in workerd on http://localhost:8787
 	pnpm run preview
 
-deploy: ## Deploy the built Worker to production (CI only; run build-worker first)
-	@if [ "$$CI" != "true" ]; then echo "deploy runs from CI only (SEC-6)."; exit 1; fi
-	pnpm run deploy
+# Deploys populate the KV/D1 cache, then `wrangler deploy`. Run build-worker first.
+# Dev: the git-connected Cloudflare Workers Build runs the same command on every push to main.
+deploy-dev: ## Deploy the built Worker to DEV (techhub-dev, top level of wrangler.jsonc)
+	$(NPX) opennextjs-cloudflare deploy --env=""
+
+deploy-prod: ## Deploy the built Worker to PRODUCTION (techhub, env.prod). CI on a v* tag only
+	@if [ "$$CI" != "true" ]; then echo "deploy-prod runs from the v* tag pipeline only (SEC-6, ENV-6)."; exit 1; fi
+	$(NPX) opennextjs-cloudflare deploy --env prod
 
 worker-size: ## Fail if the Worker bundle nears the Workers Free 3 MiB gzip limit
 	@./scripts/worker-size-check.sh

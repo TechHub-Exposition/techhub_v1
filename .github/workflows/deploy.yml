@@ -1,5 +1,7 @@
-# main  -> dev: migrations to techhub-dev, Worker Preview "main" with dev bindings.
-# v*.*.* tag -> production: migrations to techhub-prod, then `wrangler deploy` (SEC-6, NFR-MNT-1).
+# main  -> dev: migrations to techhub-dev only. The dev Worker (techhub-dev) is deployed from main by
+#          the git-connected Cloudflare Workers Build, not here (docs/setup-accounts.md).
+# v*.*.* tag -> production: migrations to techhub-prod, then `make deploy-prod`, which deploys
+#          wrangler.jsonc `env.prod` (Worker `techhub`) (SEC-6, NFR-MNT-1, ENV-6).
 # Prod runs in the "production" GitHub environment; give it required reviewers so a tag alone
 # can't ship. Each job skips cleanly until its environment's secrets exist.
 name: Deploy
@@ -32,7 +34,7 @@ jobs:
     steps:
       - id: gate
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$SUPABASE_DB_URL" ]; then
+          if [ -z "$SUPABASE_DB_URL" ] || { [ "$IS_PROD" = "true" ] && [ -z "$CLOUDFLARE_API_TOKEN" ]; }; then
             echo "::notice::Deploy skipped: environment secrets are not configured yet."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           else
@@ -52,11 +54,8 @@ jobs:
       - name: Apply migrations
         if: steps.gate.outputs.enabled == 'true'
         run: pnpm exec supabase db push --db-url "$SUPABASE_DB_URL" --yes
-      - if: steps.gate.outputs.enabled == 'true'
+      - if: steps.gate.outputs.enabled == 'true' && env.IS_PROD == 'true'
         run: make build-worker && make bundle-scan && make worker-size
-      - name: Deploy dev (Worker Preview "main")
-        if: steps.gate.outputs.enabled == 'true' && env.IS_PROD != 'true'
-        run: pnpm exec wrangler preview --name main --ignore-base-config
       - name: Deploy production
         if: steps.gate.outputs.enabled == 'true' && env.IS_PROD == 'true'
-        run: CI=true make deploy
+        run: CI=true make deploy-prod

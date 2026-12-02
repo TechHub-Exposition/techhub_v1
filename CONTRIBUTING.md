@@ -2,7 +2,8 @@
 
 ## Branching: trunk-based
 
-- `main` is always deployable. Every merge deploys to **dev** (Worker Preview "main" + `techhub-dev`).
+- `main` is always deployable. Every merge deploys to **dev**: the `techhub-dev` Worker (Cloudflare
+  Workers Build) on the `techhub-dev` Supabase project.
 - Short-lived branches, 1 to 2 days: `feat/<issue#>-short-name`, `fix/<issue#>-...`, `chore/...`.
   Rebase on `main` daily.
 - Every PR gets a Worker Preview behind Cloudflare Access (once credentials exist).
