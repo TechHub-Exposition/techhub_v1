@@ -28,6 +28,7 @@ Versions are exact (`.npmrc save-exact`). Dependabot groups Next, React and Open
    rewrote Host/Origin to the custom-domain route during the spike, which produced a redirect to
    the prod hostname from a local run.
 5. **Cache stack:** R2 incremental cache, D1 tag cache, Durable Object queue (SRS C-1).
+   Superseded by `0002-kv-incremental-cache.md`: KV replaces R2 (R2 needs a payment card).
 
 ## Results (local `wrangler dev`, workerd, 4 vCPU container)
 

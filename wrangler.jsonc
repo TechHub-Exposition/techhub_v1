@@ -1,61 +1,110 @@
 {
-  // Production Worker. Preview settings live in the `previews` block below, which does NOT inherit
-  // from the top level (SEC-6). Bindings here must never be pointed at dev resources, and the
-  // `previews` block must never be pointed at prod resources.
+  // Two Workers, one file (SEC-6, ENV-1, ENV-6):
+  //
+  //   top level   -> techhub-dev  (DEV). What a bare `opennextjs-cloudflare deploy` targets, so
+  //                  forgetting `--env` can never ship to production. Deployed from `main` by the
+  //                  git-connected Cloudflare Workers Build. Bound to techhub-dev Supabase.
+  //   env.prod    -> techhub      (PRODUCTION). Deployed only by .github/workflows/deploy.yml on a
+  //                  `v*` tag, with `--env prod`. Bound to techhub-prod Supabase.
+  //   previews    -> Worker Previews of techhub-dev (PR builds), sharing the dev cache resources.
+  //
+  // `name`, `routes`, `vars`, `services`, `kv_namespaces`, `d1_databases` and `durable_objects` are
+  // NOT inherited by `env.prod`: every one is repeated there on purpose. Never point env.prod at a
+  // dev resource or the top level at a prod resource.
+  //
+  // Cache stack (docs/decisions/0002-kv-incremental-cache.md): KV incremental cache, D1 tag cache,
+  // Durable Object revalidation queue. All three work on Workers Free without a payment card.
+  // KV/D1 ids are not secrets. Create them per docs/setup-accounts.md and replace the placeholders.
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "techhub",
+  "name": "techhub-dev",
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-15",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
 
-  // SEC-6 / threat model §1: the zone (WAF, rate limits) must not be bypassable.
-  "workers_dev": false,
+  // Dev is reached on https://techhub-dev.<subdomain>.workers.dev. Gate it with Cloudflare Access
+  // (Worker > Settings > Domains & Routes > workers.dev > Enable Cloudflare Access) before sharing.
+  "workers_dev": true,
   "preview_urls": false,
-  "routes": [{ "pattern": "techhub.exposition.lk", "custom_domain": true }],
 
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
 
   "services": [
     // OpenNext self-reference for revalidation; must match "name".
-    { "binding": "WORKER_SELF_REFERENCE", "service": "techhub" }
+    { "binding": "WORKER_SELF_REFERENCE", "service": "techhub-dev" }
   ],
-  "r2_buckets": [
-    { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "techhub-prod-opennext-cache" }
+  "kv_namespaces": [
+    // `wrangler kv namespace create techhub-dev-opennext-cache`
+    { "binding": "NEXT_INC_CACHE_KV", "id": "REPLACE_WITH_DEV_KV_NAMESPACE_ID" }
   ],
   "d1_databases": [
-    // Fill database_id after `wrangler d1 create techhub-prod-tag-cache` (docs/setup-accounts.md).
+    // `wrangler d1 create techhub-dev-tag-cache`
     {
       "binding": "NEXT_TAG_CACHE_D1",
-      "database_name": "techhub-prod-tag-cache",
-      "database_id": "00000000-0000-0000-0000-000000000000"
+      "database_name": "techhub-dev-tag-cache",
+      "database_id": "REPLACE_WITH_DEV_D1_DATABASE_ID"
     }
   ],
+  // SQLite-backed Durable Objects are included in Workers Free. OpenNext's worker.js exports
+  // DOQueueHandler; the "no such Durable Object class is exported" line printed while populating
+  // the cache comes from wrangler's local platform proxy, not from the deployed Worker.
   "durable_objects": {
     "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }],
 
   // Non-secret runtime vars. Secrets (none needed by the app yet) go in `wrangler secret put`.
-  "vars": { "APP_ENV": "production" },
+  "vars": { "APP_ENV": "dev" },
 
-  // Worker Previews: branch builds bound to techhub-dev and separate cache resources (ENV-4).
-  // Gate the preview hostname with Cloudflare Access before sharing any URL.
+  // Worker Previews (`wrangler preview`, .github/workflows/preview.yml) are versions of techhub-dev,
+  // so they never share a Durable Object namespace or cache with production (ENV-4). They reuse
+  // the dev KV/D1 under their own KV key prefix. Gate the preview hostnames with Cloudflare Access.
   "previews": {
-    "vars": { "APP_ENV": "preview" },
-    "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "techhub" }],
-    "r2_buckets": [
-      { "binding": "NEXT_INC_CACHE_R2_BUCKET", "bucket_name": "techhub-preview-opennext-cache" }
+    "vars": { "APP_ENV": "preview", "NEXT_INC_CACHE_KV_PREFIX": "preview" },
+    "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "techhub-dev" }],
+    "kv_namespaces": [
+      { "binding": "NEXT_INC_CACHE_KV", "id": "REPLACE_WITH_DEV_KV_NAMESPACE_ID" }
     ],
     "d1_databases": [
       {
         "binding": "NEXT_TAG_CACHE_D1",
-        "database_name": "techhub-preview-tag-cache",
-        "database_id": "00000000-0000-0000-0000-000000000000"
+        "database_name": "techhub-dev-tag-cache",
+        "database_id": "REPLACE_WITH_DEV_D1_DATABASE_ID"
       }
     ],
     "durable_objects": {
       "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }]
+    }
+  },
+
+  "env": {
+    "prod": {
+      "name": "techhub",
+
+      // SEC-6 / threat model §1: the zone (WAF, rate limits) must not be bypassable.
+      "workers_dev": false,
+      "preview_urls": false,
+      "routes": [{ "pattern": "techhub.exposition.lk", "custom_domain": true }],
+
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "techhub" }],
+      "kv_namespaces": [
+        // `wrangler kv namespace create techhub-prod-opennext-cache`
+        { "binding": "NEXT_INC_CACHE_KV", "id": "REPLACE_WITH_PROD_KV_NAMESPACE_ID" }
+      ],
+      "d1_databases": [
+        // `wrangler d1 create techhub-prod-tag-cache`
+        {
+          "binding": "NEXT_TAG_CACHE_D1",
+          "database_name": "techhub-prod-tag-cache",
+          "database_id": "REPLACE_WITH_PROD_D1_DATABASE_ID"
+        }
+      ],
+      "durable_objects": {
+        "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }]
+      },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }],
+
+      "vars": { "APP_ENV": "production" }
     }
   }
 }

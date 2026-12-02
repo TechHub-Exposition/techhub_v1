@@ -1,10 +1,11 @@
 import { messages } from "@/lib/messages/en";
 import { listUpcomingEvents } from "@/modules/events";
 
-// ISR (NFR-PERF-3): rendered once, stored in the R2 incremental cache, refreshed in the background
-// at most every 5 minutes or on demand via revalidatePath("/"). This page must never read cookies
+// ISR (NFR-PERF-3): rendered once, stored in the KV incremental cache, refreshed in the background
+// at most hourly (SRS §4 time-based staleness; KV Free has 1k writes/day) or on demand via
+// revalidatePath("/") within NFR-SEO-3's 5 minutes. This page must never read cookies
 // or the session; logged-in UI hydrates on the client (<AuthStatus/> in the layout).
-export const revalidate = 300;
+export const revalidate = 3600;
 
 export default async function HomePage() {
   const events = await listUpcomingEvents();
