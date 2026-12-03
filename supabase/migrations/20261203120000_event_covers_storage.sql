@@ -18,9 +18,8 @@ set
   allowed_mime_types = excluded.allowed_mime_types;
 
 -- ------------------------------------------------------------------------------------------------
--- Storage RLS policies on storage.objects
+-- Storage RLS policies on storage.objects (RLS is already enabled by default; owned by supabase_storage_admin)
 -- ------------------------------------------------------------------------------------------------
-alter table storage.objects enable row level security;
 
 create policy event_covers_public_read on storage.objects
   for select to anon, authenticated
