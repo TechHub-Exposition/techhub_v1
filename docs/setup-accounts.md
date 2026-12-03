@@ -1,7 +1,7 @@
 # Accounts and settings to create
 
-Everything below is free tier. Nobody pastes keys into chat or into Claude Code; values go straight
-into the Supabase dashboard, Cloudflare dashboard or GitHub environment settings.
+Everything below is free tier. Nobody pastes keys into chat or into a coding agent; values go
+straight into the Supabase dashboard, Cloudflare dashboard or GitHub environment settings.
 
 Turn on 2FA (passkey or security key) for every account before adding team members (SEC-11).
 
@@ -47,7 +47,7 @@ pnpm exec supabase db push                                    # dry run first: a
 ```
 
 Never `link` to the prod project from a laptop. Prod is migrated once at cutover and afterwards
-only by the `v*` tag pipeline. Claude Code never runs `db push` (CLAUDE.md rule 10: read-only).
+only by the `v*` tag pipeline. Coding agents never run `db push` (AGENTS.md rule 10: read-only).
 
 ### Admins (FR-ADM-9, SEC-11)
 

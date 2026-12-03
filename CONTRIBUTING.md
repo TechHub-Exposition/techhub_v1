@@ -40,3 +40,13 @@
 
 See `docs/setup-accounts.md` (local developer setup at the bottom). Run `make hooks` once so the
 gitleaks pre-commit hook blocks secrets.
+
+## Agent instructions (Claude Code and Codex)
+
+- `AGENTS.md` is the single source of truth. Edit it only. Codex reads it directly; `CLAUDE.md`
+  just imports it (`@AGENTS.md`) and stays minimal. No symlinks (Windows).
+- Leave the `nextjs-agent-rules` block at the end of `AGENTS.md` alone: `next dev` rewrites it.
+- Personal preferences stay out of the repo: `CLAUDE.local.md` in the clone (gitignored) or
+  `~/.claude/CLAUDE.md` for Claude Code, `~/.codex/AGENTS.md` for Codex.
+- Tool-specific config stays in its tool's folder (`.claude/` for Claude Code settings, skills
+  and commands); personal overrides go in `.claude/settings.local.json` (gitignored).
