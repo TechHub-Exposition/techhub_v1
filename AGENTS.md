@@ -81,7 +81,7 @@ modules), no long work inside a request, keep public pages ISR-cacheable (`expor
 |---|---|---|
 | Supabase | `techhub-dev`, ref `iwyeyeupaaclvgndlhaw` (Mumbai, PG 17) | `techhub-prod` |
 | Worker | `techhub-dev` at `https://techhub-dev.techhub-exposition.workers.dev`, built from `main` | `techhub` at `techhub.exposition.lk` (DNS pending), `v*` tag only |
-| Secrets | Infisical `dev`: `infisical run --env=dev -- make dev` | Infisical `prod`: lead and Oshan only |
+| Secrets | `.env.local`, values from the lead in person (not Infisical) | Infisical `prod`: lead and Oshan only |
 
 - **Merging does not migrate dev** until the `dev` GitHub environment has `SUPABASE_DB_URL`. A
   human applies merged migrations with `supabase link` + `supabase db push` (no make target);
