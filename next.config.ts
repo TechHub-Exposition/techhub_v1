@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
-import { securityHeaders } from "./src/lib/security-headers";
+import { baseSecurityHeaders, buildStaticCsp } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
   // Cache Components ("use cache") is NOT enabled: @opennextjs/cloudflare 1.20 warns that it is
@@ -25,7 +25,15 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders() }];
+    return [
+      { source: "/:path*", headers: baseSecurityHeaders() },
+      {
+        // Dynamic session routes receive a per-request nonce CSP from middleware; exclude them
+        // here so there are no duplicate or conflicting CSP headers.
+        source: "/((?!me(?:/|$)|submit(?:/|$)|admin(?:/|$)|auth(?:/|$)).*)",
+        headers: [{ key: "Content-Security-Policy-Report-Only", value: buildStaticCsp() }],
+      },
+    ];
   },
 };
 

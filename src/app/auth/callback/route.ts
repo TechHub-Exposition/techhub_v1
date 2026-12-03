@@ -10,15 +10,17 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const next = safeNextPath(searchParams.get("next"));
 
+  const redirectNoStore = (url: string) => {
+    const res = NextResponse.redirect(url);
+    res.headers.set("Cache-Control", "private, no-store");
+    return res;
+  };
+
   if (code) {
     const supabase = await createUserClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) {
-      const res = NextResponse.redirect(`${origin}${next}`);
-      res.headers.set("Cache-Control", "private, no-store");
-      return res;
-    }
+    if (!error) return redirectNoStore(`${origin}${next}`);
     console.error("auth callback: code exchange failed", error.code ?? error.name);
   }
-  return NextResponse.redirect(`${origin}/login?error=1`);
+  return redirectNoStore(`${origin}/login?error=1`);
 }
