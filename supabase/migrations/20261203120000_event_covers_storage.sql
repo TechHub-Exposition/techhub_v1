@@ -1,7 +1,7 @@
 -- Event covers storage bucket, RLS policies, MIME/size limits, and per-user upload quota (Issue #9, SEC-1).
 
 -- ------------------------------------------------------------------------------------------------
--- Bucket: event-covers (public read, 2 MiB max, image/webp only per FR-SUB-6)
+-- Bucket: event-covers (public read by direct URL, 2 MiB max, image/webp only per FR-SUB-6)
 -- ------------------------------------------------------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
@@ -19,12 +19,9 @@ set
 
 -- ------------------------------------------------------------------------------------------------
 -- Storage RLS policies on storage.objects (RLS is already enabled by default; owned by supabase_storage_admin)
+-- No SELECT policy: public bucket files are served by direct URL without allowing directory listing (threat model §2.5, I).
+-- No UPDATE policy: upsert/move/overwrite are disabled (threat model §2.5, E).
 -- ------------------------------------------------------------------------------------------------
-
-create policy event_covers_public_read on storage.objects
-  for select to anon, authenticated
-  using (bucket_id = 'event-covers');
-
 create policy event_covers_owner_insert on storage.objects
   for insert to authenticated
   with check (
@@ -33,23 +30,6 @@ create policy event_covers_owner_insert on storage.objects
     and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$'
     and private.is_storage_path('event-covers/' || name)
     and owner = (select auth.uid())
-  );
-
-create policy event_covers_owner_update on storage.objects
-  for update to authenticated
-  using (
-    bucket_id = 'event-covers'
-    and (
-      ((storage.foldername(name))[1] = (select auth.uid())::text and owner = (select auth.uid()))
-      or private.is_admin()
-    )
-  )
-  with check (
-    bucket_id = 'event-covers'
-    and (
-      ((storage.foldername(name))[1] = (select auth.uid())::text and owner = (select auth.uid()))
-      or private.is_admin()
-    )
   );
 
 create policy event_covers_owner_delete on storage.objects
@@ -63,15 +43,27 @@ create policy event_covers_owner_delete on storage.objects
   );
 
 -- ------------------------------------------------------------------------------------------------
--- Per-user upload quota trigger (SEC-1): max 20 objects or 25 MiB per user in event-covers
+-- Per-user upload quota (SEC-1, threat model §2.5, D):
+--   * 10 uploads per user per 24 hours (tracked in private.event_cover_upload_log so deletes do not reset it)
+--   * 25 MiB live byte cap per user in event-covers
 -- ------------------------------------------------------------------------------------------------
+create table private.event_cover_upload_log (
+  id bigint generated always as identity primary key,
+  user_id uuid not null,
+  created_at timestamptz not null default now()
+);
+alter table private.event_cover_upload_log enable row level security;
+create index event_cover_upload_log_user_created_idx
+  on private.event_cover_upload_log (user_id, created_at desc);
+revoke all on private.event_cover_upload_log from anon, authenticated;
+
 create function private.event_covers_before_insert()
 returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
-  v_count int;
+  v_daily_count int;
   v_bytes bigint;
   v_new_bytes bigint := coalesce((new.metadata->>'size')::bigint, 0);
 begin
@@ -81,15 +73,27 @@ begin
 
   perform pg_advisory_xact_lock(hashtextextended('event-covers:' || v_uid::text, 0));
 
-  select count(*), coalesce(sum((metadata->>'size')::bigint), 0)
-  into v_count, v_bytes
+  select count(*)
+  into v_daily_count
+  from private.event_cover_upload_log
+  where user_id = v_uid
+    and created_at > now() - interval '1 day';
+
+  if v_daily_count >= 10 then
+    raise exception 'rate_limited' using errcode = 'P0001';
+  end if;
+
+  select coalesce(sum((metadata->>'size')::bigint), 0)
+  into v_bytes
   from storage.objects
   where bucket_id = 'event-covers'
     and owner = v_uid;
 
-  if v_count >= 20 or v_bytes + v_new_bytes > 26214400 then
+  if v_bytes + v_new_bytes > 26214400 then
     raise exception 'rate_limited' using errcode = 'P0001';
   end if;
+
+  insert into private.event_cover_upload_log (user_id) values (v_uid);
 
   return new;
 end;

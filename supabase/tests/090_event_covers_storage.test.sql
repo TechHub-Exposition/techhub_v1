@@ -10,7 +10,7 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('10000000-0000-4000-8000-000000000003', 'bob@test.local', '{"full_name": "Bob"}');
 insert into public.user_roles (user_id, role) values ('10000000-0000-4000-8000-000000000001', 'admin');
 
--- Bucket configuration --------------------------------------------------------------------------
+-- Bucket & upload log configuration -------------------------------------------------------------
 select ok(
   exists (
     select 1 from storage.buckets
@@ -20,6 +20,16 @@ select ok(
       and allowed_mime_types = array['image/webp']
   ),
   'event-covers bucket exists with public=true, 2 MiB limit, and image/webp MIME type'
+);
+
+select ok(
+  (
+    select c.relrowsecurity
+    from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'private' and c.relname = 'event_cover_upload_log'
+  ),
+  'private.event_cover_upload_log has RLS enabled'
 );
 
 -- Seed one object owned by Alice for anon/cross-user/admin tests
@@ -35,8 +45,8 @@ set local role anon;
 
 select is(
   (select count(*) from storage.objects where bucket_id = 'event-covers')::int,
-  1,
-  'anon can select objects in event-covers'
+  0,
+  'anon sees 0 rows in storage.objects (directory listing blocked)'
 );
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name, owner)
@@ -47,6 +57,10 @@ update storage.objects set metadata = '{"size": 999}'::jsonb where bucket_id = '
 select throws_ok(
   $$ delete from storage.objects where bucket_id = 'event-covers' $$,
   '42501', null, 'anon cannot delete from event-covers'
+);
+select throws_ok(
+  $$ select * from private.event_cover_upload_log $$,
+  '42501', null, 'anon cannot read private.event_cover_upload_log'
 );
 
 reset role;
@@ -63,6 +77,12 @@ select is(
 select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000002", "role": "authenticated"}', true);
 set local role authenticated;
 
+select throws_ok(
+  $$ select * from private.event_cover_upload_log $$,
+  '42501', null, 'authenticated cannot read private.event_cover_upload_log'
+);
+
+-- Upload #1 for Alice
 select lives_ok(
   $$ insert into storage.objects (bucket_id, name, owner, metadata)
      values ('event-covers',
@@ -72,13 +92,24 @@ select lives_ok(
   'user A can insert own webp cover under their uid folder'
 );
 
-select lives_ok(
-  $$ update storage.objects
-     set metadata = '{"size": 4096, "mimetype": "image/webp"}'::jsonb
-     where bucket_id = 'event-covers'
-       and name = '10000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000002.webp' $$,
-  'user A can update own object'
+-- UPDATE is disabled even for the owner (threat model §2.5, E)
+update storage.objects
+set metadata = '{"size": 4096, "mimetype": "image/webp"}'::jsonb
+where bucket_id = 'event-covers'
+  and name = '10000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000002.webp';
+
+reset role;
+
+select is(
+  (select (metadata->>'size')::int from storage.objects
+   where bucket_id = 'event-covers'
+     and name = '10000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000002.webp'),
+  2048,
+  'user A cannot update own object (overwrite/upsert disabled)'
 );
+
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000002", "role": "authenticated"}', true);
+set local role authenticated;
 
 -- Allow direct SQL DELETE in this test transaction (bypasses storage.protect_delete() guard).
 select set_config('storage.allow_delete_query', 'true', true);
@@ -122,7 +153,35 @@ select throws_ok(
   '42501', null, 'user A cannot insert non-webp extension'
 );
 
--- authenticated user B (Bob) cannot update or delete Alice's object -----------------------------
+-- Daily quota test for user A: 1st upload above + 9 more = 10; deleting some does not reset the 10/day cap.
+select lives_ok(
+  $$ insert into storage.objects (bucket_id, name, owner, metadata)
+     select
+       'event-covers',
+       '10000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-' || lpad(g::text, 12, '0') || '.webp',
+       auth.uid(),
+       '{"size": 1024, "mimetype": "image/webp"}'::jsonb
+     from generate_series(10, 18) as g $$,
+  'user A can upload up to 10 objects in 24h'
+);
+
+delete from storage.objects
+where bucket_id = 'event-covers'
+  and name in (
+    '10000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000010.webp',
+    '10000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000011.webp'
+  );
+
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name, owner, metadata)
+     values ('event-covers',
+             '10000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000099.webp',
+             auth.uid(),
+             '{"size": 1024, "mimetype": "image/webp"}'::jsonb) $$,
+  'P0001', 'rate_limited', '11th upload within 24h fails even after deletes (threat model §2.5, D)'
+);
+
+-- authenticated user B (Bob) cannot update or delete Alice's seeded object ----------------------
 reset role;
 select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
 set local role authenticated;
@@ -135,27 +194,6 @@ where bucket_id = 'event-covers'
 delete from storage.objects
 where bucket_id = 'event-covers'
   and name = '10000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000001.webp';
-
--- Quota test: Bob can upload 20 objects, 21st raises rate_limited (P0001)
-select lives_ok(
-  $$ insert into storage.objects (bucket_id, name, owner, metadata)
-     select
-       'event-covers',
-       '10000000-0000-4000-8000-000000000003/00000000-0000-4000-8000-' || lpad(g::text, 12, '0') || '.webp',
-       auth.uid(),
-       '{"size": 1024, "mimetype": "image/webp"}'::jsonb
-     from generate_series(1, 20) as g $$,
-  'user can upload up to 20 objects in event-covers'
-);
-
-select throws_ok(
-  $$ insert into storage.objects (bucket_id, name, owner, metadata)
-     values ('event-covers',
-             '10000000-0000-4000-8000-000000000003/00000000-0000-4000-8000-000000000099.webp',
-             auth.uid(),
-             '{"size": 1024, "mimetype": "image/webp"}'::jsonb) $$,
-  'P0001', 'rate_limited', '21st upload in event-covers hits per-user quota (SEC-1)'
-);
 
 reset role;
 
