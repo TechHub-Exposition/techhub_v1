@@ -56,3 +56,7 @@ supabase/.env
 # playwright
 /test-results/
 /playwright-report/
+
+# personal agent instructions and settings (shared rules live in AGENTS.md)
+CLAUDE.local.md
+.claude/settings.local.json

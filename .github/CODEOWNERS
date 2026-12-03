@@ -7,4 +7,5 @@
 /.github/             @ShanukaGallage
 /src/lib/supabase/    @ShanukaGallage
 /src/middleware.ts    @ShanukaGallage
+/AGENTS.md            @ShanukaGallage
 /CLAUDE.md            @ShanukaGallage
