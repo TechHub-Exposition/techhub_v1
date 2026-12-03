@@ -43,16 +43,21 @@ select throws_ok(
      values ('event-covers', '10000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000002.webp', '10000000-0000-4000-8000-000000000002') $$,
   '42501', null, 'anon cannot insert into event-covers'
 );
-select throws_ok(
-  $$ update storage.objects set metadata = '{}'::jsonb where bucket_id = 'event-covers' $$,
-  '42501', null, 'anon cannot update event-covers'
-);
+update storage.objects set metadata = '{"size": 999}'::jsonb where bucket_id = 'event-covers';
 select throws_ok(
   $$ delete from storage.objects where bucket_id = 'event-covers' $$,
   '42501', null, 'anon cannot delete from event-covers'
 );
 
 reset role;
+
+select is(
+  (select (metadata->>'size')::int from storage.objects
+   where bucket_id = 'event-covers'
+     and name = '10000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000001.webp'),
+  1024,
+  'anon cannot update event-covers'
+);
 
 -- authenticated user A (Alice) ------------------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000002", "role": "authenticated"}', true);
@@ -75,11 +80,21 @@ select lives_ok(
   'user A can update own object'
 );
 
+-- Allow direct SQL DELETE in this test transaction (bypasses storage.protect_delete() guard).
+select set_config('storage.allow_delete_query', 'true', true);
+
 select lives_ok(
   $$ delete from storage.objects
      where bucket_id = 'event-covers'
        and name = '10000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000002.webp' $$,
   'user A can delete own object'
+);
+select is(
+  (select count(*) from storage.objects
+   where bucket_id = 'event-covers'
+     and name = '10000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000002.webp')::int,
+  0,
+  'user A delete removed own object'
 );
 
 -- Blocked paths / cross-user attempts for user A
