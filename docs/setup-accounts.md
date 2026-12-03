@@ -30,9 +30,11 @@ Organization **Techhub** (Free plan). Two projects, both **Mumbai (`ap-south-1`)
    - prod: Site URL `https://techhub.exposition.lk`; Redirect URLs exactly
      `https://techhub.exposition.lk/auth/callback`. No wildcards.
 4. Settings > API: Max rows 100 (SEC-12).
-5. Each project's URL and publishable key are public; they go in Infisical and the Cloudflare build
-   variables. The database password / connection string is secret: Infisical and the GitHub
-   environments only.
+5. Each project's URL and publishable key are public; they go in the Cloudflare build variables.
+   Dev values reach developers from the lead **in person** (not through Infisical). Prod values live
+   in Infisical `prod` only. The database password / connection string is secret: the lead hands
+   out the dev one in person to whoever applies migrations; the prod one lives only in Infisical
+   `prod` and the GitHub `production` environment.
 
 ### Migrations on the dev project
 
@@ -213,24 +215,31 @@ Security: Dependabot alerts and security updates on; secret scanning and push pr
 
 ## Who has access to what
 
-| | Infisical dev | Infisical prod | Supabase / Cloudflare dashboards | Techhub admin role |
+| | Dev env values | Infisical prod | Supabase / Cloudflare dashboards | Techhub admin role |
 |---|---|---|---|---|
 | Lead | yes | yes | dev and prod | no |
 | Oshan | yes | yes | dev and prod | no |
-| Other developers | read | no | dev only | no |
+| Other developers | from the lead, in person | no | dev only | no |
 | Roshini, Kavinda (OC admins) | no | no | no | yes |
+
+Infisical holds **production** values only. Developers get no Infisical account.
 
 Every account uses 2FA with a passkey or security key (SEC-11).
 
 ## Local developer setup
 
-1. Docker, Node 22, pnpm 10, gitleaks, and the Infisical CLI.
+The step-by-step guide for new developers (Windows and Linux) is the "Techhub developer
+environment setup" PDF the lead hands out. Summary:
+
+1. Node 22 (`.nvmrc`, via nvm / nvm-windows), `corepack enable` (pnpm is pinned; never npm), GNU
+   make, gitleaks. Docker only for local Supabase. On Windows, run `make` from Git Bash.
 2. `make install && make hooks`
 3. Get environment values, one of:
-   - **Against the `techhub-dev` project (usual):** ask the lead for your own Infisical account
-     with read access to the `dev` environment, run `infisical login` and `infisical init` once in
-     the clone, then `infisical run --env=dev -- make dev`. Infisical's dev `NEXT_PUBLIC_SITE_URL`
-     is `http://localhost:3000`.
+   - **Against the `techhub-dev` project (usual):** `cp .env.example .env.local` and fill in the dev
+     `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, which the lead gives you
+     in person. `NEXT_PUBLIC_SITE_URL` is exactly `http://localhost:3000` (no trailing slash, no
+     `/**`). Then `make dev`, and restart it after any `.env.local` change. Never put prod values
+     in `.env.local`, and never commit it.
    - **Against local Supabase in Docker:** `cp .env.example .env.local`, put the dev Google client
      id and secret in `supabase/.env`, `make db-start`, copy the printed API URL and publishable key
      into `.env.local`, then `make dev`.
