@@ -92,8 +92,8 @@ db-diff: ## Show schema drift between local DB and migrations; NAME=xyz writes a
 db-types: ## Regenerate src/lib/supabase/database.types.ts from the local DB (NFR-MNT-6)
 	$(SUPABASE) gen types --lang typescript > src/lib/supabase/database.types.ts
 
-seed-import: ## Import seed events (FR-SEED) - arrives with the schema
-	@echo "seed-import arrives with the schema PR." && exit 1
+seed-import: ## Import events from a CSV, validated like the form (FR-SEED-2). FILE=... BY=<admin-profile-uuid>
+	FILE=$(FILE) BY=$(BY) $(NPX) tsx scripts/seed-import.ts
 
 clean: ## Remove build output
 	rm -rf .next .open-next .wrangler
