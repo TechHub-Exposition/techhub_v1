@@ -1,0 +1,42 @@
+# NFR-COST-3: weekly deletion of orphaned event covers from Storage, so nothing accumulates
+# that nobody is paying to serve. Runs private.cleanup_orphaned_covers() (20261204120000) directly
+# over SUPABASE_DB_URL, the same direct-Postgres connection `supabase db push` already uses in
+# deploy.yml — a human-run tool, not a coding agent, per AGENTS.md rule 10.
+#
+# Targets techhub-prod: that's the only project with real uploaded covers. Runs in the
+# "production" GitHub environment so it picks up the same SUPABASE_DB_URL secret as deploy.yml.
+name: Cleanup orphaned covers
+
+on:
+  schedule:
+    - cron: "17 3 * * 0" # Sunday 03:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cleanup-orphaned-covers
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - id: gate
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::notice::Cleanup skipped: SUPABASE_DB_URL is not configured yet."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Delete orphaned covers
+        if: steps.gate.outputs.enabled == 'true'
+        run: |
+          deleted=$(psql "$SUPABASE_DB_URL" -X -q -t -A -c "select private.cleanup_orphaned_covers();")
+          echo "::notice::Deleted $deleted orphaned cover(s)."
