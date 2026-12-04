@@ -26,6 +26,22 @@ insert into public.events (id, type, subtype, topics, title, summary, starts_at,
   ('30000000-0000-4000-8000-000000000003', 'meetups', null, '{web}', 'Zebra Past Meetup',
    'An approved meetup that already happened last month.', now() - interval '30 days', now() - interval '30 days' + interval '2 hours',
    'online', null, null, 'none', 500, null, 'approved', '10000000-0000-4000-8000-000000000003', now() - interval '40 days');
+-- FR-DISC-4: description and host page name are searchable; a pending page's name is not.
+insert into public.pages (id, handle, name, type, description, status, owner_id, approved_at) values
+  ('20000000-0000-4000-8000-000000000001', 'quokka_devs', 'Quokka Developers', 'community',
+   'Approved community page.', 'approved', '10000000-0000-4000-8000-000000000003', now()),
+  ('20000000-0000-4000-8000-000000000002', 'wombat_guild', 'Wombat Guild', 'community',
+   'Pending community page.', 'pending', '10000000-0000-4000-8000-000000000003', null);
+insert into public.events (id, type, topics, title, summary, description_md, starts_at, ends_at, mode,
+  registration_mode, host_page_id, status, submitted_by, approved_at) values
+  ('30000000-0000-4000-8000-000000000004', 'meetups', '{mobile}', 'Mobile Night Colombo',
+   'An evening of talks for app developers in Colombo.', 'We will build a **Flutter** app live on stage.',
+   now() + interval '7 days', now() + interval '7 days 2 hours', 'online', 'none',
+   '20000000-0000-4000-8000-000000000001', 'approved', '10000000-0000-4000-8000-000000000003', now()),
+  ('30000000-0000-4000-8000-000000000005', 'meetups', '{web}', 'Web Night Kandy',
+   'An evening of talks for web developers in Kandy.', null,
+   now() + interval '8 days', now() + interval '8 days 2 hours', 'online', 'none',
+   '20000000-0000-4000-8000-000000000002', 'approved', '10000000-0000-4000-8000-000000000003', now());
 insert into public.reactions (user_id, event_id, kind) values
   ('10000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000001', 'going');
 
@@ -55,6 +71,12 @@ select is((select count(*) from public.search_events(p_topic => 'security', p_fr
            p_institution => (select id from public.institutions where slug = 'sliit')))::int, 1,
   'filters by topic, price and institution');
 select is((select count(*) from public.search_events(p_q => '100%_'))::int, 0, 'LIKE wildcards in the query are escaped');
+select is((select array_agg(id) from public.search_events(p_q => 'flutter')),
+  array['30000000-0000-4000-8000-000000000004'::uuid], 'search matches the description (FR-DISC-4)');
+select is((select array_agg(id) from public.search_events(p_q => 'quokka')),
+  array['30000000-0000-4000-8000-000000000004'::uuid], 'search matches the host page name (FR-DISC-4)');
+select is((select count(*) from public.search_events(p_q => 'wombat'))::int, 0,
+  'a pending host page''s name does not match');
 reset role;
 
 -- institution_feed (FR-INST-5)
