@@ -32,11 +32,15 @@ select ok(
   'private.event_cover_upload_log has RLS enabled'
 );
 
--- Seed one object owned by Alice for anon/cross-user/admin tests
+-- Seed one object owned by Alice and one owned by Bob for anon/cross-user/admin tests
 insert into storage.objects (bucket_id, name, owner, metadata) values
   ('event-covers',
    '10000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000001.webp',
    '10000000-0000-4000-8000-000000000002',
+   '{"size": 1024, "mimetype": "image/webp"}'::jsonb),
+  ('event-covers',
+   '10000000-0000-4000-8000-000000000003/00000000-0000-4000-8000-000000000001.webp',
+   '10000000-0000-4000-8000-000000000003',
    '{"size": 1024, "mimetype": "image/webp"}'::jsonb);
 
 -- anon ------------------------------------------------------------------------------------------
@@ -80,6 +84,19 @@ set local role authenticated;
 select throws_ok(
   $$ select * from private.event_cover_upload_log $$,
   '42501', null, 'authenticated cannot read private.event_cover_upload_log'
+);
+
+select is(
+  (select count(*) from storage.objects where bucket_id = 'event-covers')::int,
+  1,
+  'authenticated user A sees only own objects in event-covers'
+);
+select is(
+  (select count(*) from storage.objects
+   where bucket_id = 'event-covers'
+     and name like '10000000-0000-4000-8000-000000000003/%')::int,
+  0,
+  'authenticated user A sees 0 rows for user B objects'
 );
 
 -- Upload #1 for Alice
@@ -212,8 +229,8 @@ set local role authenticated;
 select lives_ok(
   $$ delete from storage.objects
      where bucket_id = 'event-covers'
-       and name = '10000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000001.webp' $$,
-  'admin can delete an event-covers object for moderation'
+       and name = '10000000-0000-4000-8000-000000000003/00000000-0000-4000-8000-000000000001.webp' $$,
+  'admin can delete user B event-covers object for moderation'
 );
 
 reset role;
@@ -221,9 +238,9 @@ reset role;
 select is(
   (select count(*) from storage.objects
    where bucket_id = 'event-covers'
-     and name = '10000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000001.webp')::int,
+     and name = '10000000-0000-4000-8000-000000000003/00000000-0000-4000-8000-000000000001.webp')::int,
   0,
-  'admin delete removed the object'
+  'admin delete removed user B object'
 );
 
 select * from finish();

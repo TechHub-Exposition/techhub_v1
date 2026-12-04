@@ -19,9 +19,22 @@ set
 
 -- ------------------------------------------------------------------------------------------------
 -- Storage RLS policies on storage.objects (RLS is already enabled by default; owned by supabase_storage_admin)
--- No SELECT policy: public bucket files are served by direct URL without allowing directory listing (threat model §2.5, I).
+-- SELECT is scoped to authenticated owner or admin only: anon/public directory listing is blocked (threat model §2.5, I),
+-- while owner and admin DELETE statements can match target rows under PostgreSQL RLS.
 -- No UPDATE policy: upsert/move/overwrite are disabled (threat model §2.5, E).
 -- ------------------------------------------------------------------------------------------------
+create policy event_covers_owner_or_admin_select
+  on storage.objects
+  for select
+  to authenticated
+  using (
+    bucket_id = 'event-covers'
+    and (
+      (storage.foldername(name))[1] = (select auth.uid())::text
+      or private.is_admin()
+    )
+  );
+
 create policy event_covers_owner_insert on storage.objects
   for insert to authenticated
   with check (
@@ -29,7 +42,9 @@ create policy event_covers_owner_insert on storage.objects
     and (storage.foldername(name))[1] = (select auth.uid())::text
     and name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$'
     and private.is_storage_path('event-covers/' || name)
-    and owner = (select auth.uid())
+    and (owner is null or owner = (select auth.uid()))
+    and (owner_id is null or owner_id = (select auth.uid())::text)
+    and (owner is not null or owner_id is not null)
   );
 
 create policy event_covers_owner_delete on storage.objects
@@ -37,7 +52,10 @@ create policy event_covers_owner_delete on storage.objects
   using (
     bucket_id = 'event-covers'
     and (
-      ((storage.foldername(name))[1] = (select auth.uid())::text and owner = (select auth.uid()))
+      (
+        (storage.foldername(name))[1] = (select auth.uid())::text
+        and (owner = (select auth.uid()) or owner_id = (select auth.uid())::text)
+      )
       or private.is_admin()
     )
   );
@@ -87,7 +105,7 @@ begin
   into v_bytes
   from storage.objects
   where bucket_id = 'event-covers'
-    and owner = v_uid;
+    and (owner = v_uid or owner_id = v_uid::text);
 
   if v_bytes + v_new_bytes > 26214400 then
     raise exception 'rate_limited' using errcode = 'P0001';
