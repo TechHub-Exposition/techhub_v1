@@ -8,7 +8,7 @@ NPX      := pnpm exec
 SUPABASE := $(NPX) supabase
 
 .PHONY: help install hooks dev lint typecheck test test-e2e check \
-        db-start db-stop db-reset db-test db-lint db-diff db-types seed-import \
+        db-start db-stop db-reset db-test db-lint db-diff db-types seed-import db-seed-dev \
         build build-worker preview deploy-dev deploy-prod worker-size bundle-scan secret-scan cf-typegen clean
 
 help: ## List targets
@@ -94,6 +94,27 @@ db-types: ## Regenerate src/lib/supabase/database.types.ts from the local DB (NF
 
 seed-import: ## Import events from a CSV, validated like the form (FR-SEED-2). FILE=... BY=<admin-profile-uuid>
 	FILE=$(FILE) BY=$(BY) $(NPX) tsx scripts/seed-import.ts
+
+# --- Shared DEV project (human-run; AGENTS.md rule 10: coding agents never write to dev) ---------
+# Applies pending migrations and supabase/seed.sql (synthetic fixtures, FR-SEED-4), then imports
+# every seed-data/dev/*.csv (real events, FR-SEED-2) as the seed admin from seed.sql.
+# The CLI runs seed.sql once per content hash: later edits to it only refresh the hash and are NOT
+# re-applied. The CSV import skips rows whose (title, starts_at) already exist, so re-runs are safe.
+# Refuses any SUPABASE_DB_URL that isn't techhub-dev, so it can never seed prod with a fake admin.
+DEV_REF    := iwyeyeupaaclvgndlhaw
+SEED_ADMIN := 00000000-0000-4000-a000-000000000001
+
+db-seed-dev: ## Seed the shared DEV project (migrations + seed.sql + seed-data/dev/*.csv). Needs dev SUPABASE_DB_URL
+	@case "$$SUPABASE_DB_URL" in \
+	  postgres*://postgres.$(DEV_REF):*|postgres*://*@db.$(DEV_REF).supabase.co[:/]*) ;; \
+	  *) echo "db-seed-dev: SUPABASE_DB_URL must point at techhub-dev ($(DEV_REF)). Refusing."; exit 1 ;; \
+	esac
+	$(SUPABASE) db push --db-url "$$SUPABASE_DB_URL" --include-seed --dry-run
+	@read -r -p "Apply the above to techhub-dev and import seed-data/dev/*.csv? [y/N] " ok; [ "$$ok" = "y" ]
+	$(SUPABASE) db push --db-url "$$SUPABASE_DB_URL" --include-seed --yes
+	@for f in seed-data/dev/*.csv; do \
+	  echo "Importing $$f"; FILE="$$f" BY=$(SEED_ADMIN) $(NPX) tsx scripts/seed-import.ts || exit 1; \
+	done
 
 clean: ## Remove build output
 	rm -rf .next .open-next .wrangler

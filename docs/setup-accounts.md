@@ -51,6 +51,31 @@ pnpm exec supabase db push                                    # dry run first: a
 Never `link` to the prod project from a laptop. Prod is migrated once at cutover and afterwards
 only by the `v*` tag pipeline. Coding agents never run `db push` (AGENTS.md rule 10: read-only).
 
+### Seed data on the dev project
+
+`make db-seed-dev` fills `techhub-dev` with test data: the synthetic fixtures in
+`supabase/seed.sql` (FR-SEED-4: every type, subtype, topic and status, plus an XSS fixture) and the
+real events in `seed-data/dev/*.csv` (imported through `scripts/seed-import.ts`, FR-SEED-2). A human
+runs it with the dev connection string from the lead; coding agents never do (AGENTS.md rule 10).
+
+```sh
+export SUPABASE_DB_URL='postgresql://postgres.iwyeyeupaaclvgndlhaw:<dev-password>@<pooler-host>:5432/postgres'
+make db-seed-dev   # shows a dry run, asks y/N, then pushes migrations + seed.sql and imports the CSVs
+```
+
+- It refuses any URL that isn't the dev project, so it can't plant the synthetic admin in prod.
+- It also applies pending migrations (same as `db push`).
+- The CLI runs `seed.sql` once per content hash. If `seed.sql` changes later, the CLI only updates
+  the stored hash; the new rows don't reach dev. Its dates are relative to the day it ran, so the
+  "upcoming" fixtures become past events after about six weeks.
+- The CSV import skips rows whose title and start time already exist, so re-running is safe and
+  new rows appended to a CSV get imported.
+- `seed-admin@example.com` holds the admin role on dev. It has no password or identity, and nobody
+  can verify an `example.com` address, so Google identity linking can't attach to it. Keep seed
+  emails on `example.com`.
+- If a real dev user already has a seeded handle (`nimali`, `kasun`, `colombo_devs`, ...), the seed
+  fails and rolls back whole.
+
 ### Admins (FR-ADM-9, SEC-11)
 
 Admins are Roshini and Kavinda (OC, not the dev team). They get no Supabase, Cloudflare,
