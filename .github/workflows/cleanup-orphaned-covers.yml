@@ -1,10 +1,14 @@
-# NFR-COST-3: weekly deletion of orphaned event covers from Storage, so nothing accumulates
-# that nobody is paying to serve. Runs private.cleanup_orphaned_covers() (20261204120000) directly
-# over SUPABASE_DB_URL, the same direct-Postgres connection `supabase db push` already uses in
-# deploy.yml — a human-run tool, not a coding agent, per AGENTS.md rule 10.
+# NFR-COST-3: weekly deletion of orphaned event/page/article/sponsor images from Storage.
+# Runs scripts/cleanup-orphaned-covers.ts, which lists candidates via SUPABASE_DB_URL (the
+# minimal-privilege `storage_cleanup` role - see 20261204120000_account_deletion_and_cover_
+# cleanup.sql) and deletes them through the Storage API (SUPABASE_URL +
+# SUPABASE_SERVICE_ROLE_KEY), the only way that actually frees the backing file.
 #
-# Targets techhub-prod: that's the only project with real uploaded covers. Runs in the
-# "production" GitHub environment so it picks up the same SUPABASE_DB_URL secret as deploy.yml.
+# Deliberately its own `storage-cleanup` environment, not `production`: an unattended weekly
+# schedule can't wait for the lead's approval the way deploy.yml's prod jobs do, and the
+# storage_cleanup role has no access beyond the two functions it calls, unlike SUPABASE_DB_URL in
+# `production`, which is the full migration-owner connection. Someone with repo admin needs to
+# create this environment and its three secrets once; the job skips cleanly until then.
 name: Cleanup orphaned covers
 
 on:
@@ -23,20 +27,31 @@ jobs:
   cleanup:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment: production
+    environment: storage-cleanup
     env:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
       - id: gate
         run: |
-          if [ -z "$SUPABASE_DB_URL" ]; then
-            echo "::notice::Cleanup skipped: SUPABASE_DB_URL is not configured yet."
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::notice::Cleanup skipped: the storage-cleanup environment is not configured yet."
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/checkout@v5
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: pnpm/action-setup@v4
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.gate.outputs.enabled == 'true'
+        run: make install
       - name: Delete orphaned covers
         if: steps.gate.outputs.enabled == 'true'
-        run: |
-          deleted=$(psql "$SUPABASE_DB_URL" -X -q -t -A -c "select private.cleanup_orphaned_covers();")
-          echo "::notice::Deleted $deleted orphaned cover(s)."
+        run: make cleanup-covers

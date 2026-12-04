@@ -1,12 +1,24 @@
 -- Account deletion (FR-LEGAL-3) and weekly orphaned-cover cleanup (NFR-COST-3).
 
 -- ------------------------------------------------------------------------------------------------
--- Bugfix: events_before_update() re-pinned created_by to its old value on every update,
--- including the UPDATE that events.created_by's own `on delete set null` action performs when
--- the creator's profile is deleted. That made the FK action fail instead of anonymising the
--- event (23503 on events_created_by_fkey), blocking account deletion for anyone who had created
--- an event. created_by is not in the column grants on public.events (see 20261201050000), so no
--- app-level UPDATE can set it anyway; only this guard, which this re-adds for any value, not null.
+-- Bugfix, all three instances: events_before_update(), pages_before_update() and
+-- articles_before() each unconditionally re-pin their table's "who made this" column
+-- (created_by / created_by / author_id) to its old value on every update. That defeats the
+-- column's own `on delete set null` FK action when the referenced profile is deleted, turning
+-- account deletion into a raw FK violation (23503) for anyone who had created an event, created
+-- a page, or authored an article.
+--
+-- The guard only skips re-pinning when the update is genuinely that FK action: new.<col> is null
+-- AND the profile it used to point at is actually gone. Anything else (including some other way
+-- new.<col> ends up null while the profile still exists) is still re-pinned — none of these
+-- columns are in their table's app-level column grants anyway, so this is defense in depth, not
+-- the primary guard.
+--
+-- articles_before() has a second-order bug from the same cause: the FK's cascade UPDATE runs as
+-- the deleting (non-admin) user, so the unrelated "a non-admin changed an approved/rejected
+-- article -> back to pending" rule would also fire on the author_id nulling alone. Narrowed to
+-- only fire when author_id itself didn't change, which is also true for every ordinary edit
+-- (author_id isn't grantable, so the client never changes it either).
 -- ------------------------------------------------------------------------------------------------
 create or replace function private.events_before_update()
 returns trigger
@@ -20,7 +32,8 @@ declare
   v_content_change boolean;
 begin
   new.id := old.id;
-  if new.created_by is not null then
+  if new.created_by is not null
+     or exists (select 1 from public.profiles where id = old.created_by) then
     new.created_by := old.created_by;
   end if;
   new.created_at := old.created_at;
@@ -90,19 +103,101 @@ begin
 end;
 $$;
 
+create or replace function private.pages_before_update()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  new.id := old.id;
+  new.created_at := old.created_at;
+  if new.created_by is not null
+     or exists (select 1 from public.profiles where id = old.created_by) then
+    new.created_by := old.created_by;
+  end if;
+  if v_uid is not null and not private.is_admin() then
+    if new.handle is distinct from old.handle and private.is_reserved_handle(new.handle) then
+      raise exception 'reserved_handle' using errcode = '22023';
+    end if;
+    -- FR-PAGE-3: identity changes return an approved page to review; others publish and are logged.
+    if old.status = 'approved' and new.status = 'approved' and (
+         new.name is distinct from old.name
+      or new.handle is distinct from old.handle
+      or new.logo_path is distinct from old.logo_path
+      or new.type is distinct from old.type
+      or new.links is distinct from old.links
+      or new.contact_email is distinct from old.contact_email) then
+      new.status := 'pending';
+      insert into public.page_review (page_id, previous_snapshot) values (old.id, to_jsonb(old))
+      on conflict (page_id) do update set previous_snapshot = excluded.previous_snapshot, updated_at = now();
+    elsif old.status = 'rejected' and new.status = 'rejected' then
+      new.status := 'pending';   -- editing a rejected page resubmits it
+    end if;
+  end if;
+  -- FR-VER-4: verification does not survive a change of hands.
+  if new.owner_id is distinct from old.owner_id and old.verified then
+    new.verified := false;
+    new.reconfirm_verification := true;
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+create or replace function private.articles_before()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_admin boolean := private.is_admin();
+begin
+  if tg_op = 'INSERT' then
+    new.created_at := now();
+    if v_uid is not null then
+      new.author_id := v_uid;
+      new.status := case when v_admin then 'approved' else 'pending' end;
+      new.published_at := case when v_admin then now() end;
+    end if;
+  else
+    new.id := old.id;
+    if new.author_id is not null
+       or exists (select 1 from public.profiles where id = old.author_id) then
+      new.author_id := old.author_id;
+    end if;
+    new.created_at := old.created_at;
+    if old.published_at is not null then
+      new.slug := old.slug;
+    end if;
+    if v_uid is not null and not v_admin and old.status in ('approved', 'rejected')
+       and new.author_id is not distinct from old.author_id then
+      new.status := 'pending';     -- same review flow as events (FR-ART-2)
+    end if;
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
 -- ------------------------------------------------------------------------------------------------
 -- FR-LEGAL-3: self-service account deletion.
 --
 -- Deletes auth.users, which cascades through the FKs the schema already has: public.profiles
 -- (cascade) takes profile_private, institution_requests, reactions and page_follows with it
--- (all "on delete cascade"). public.events/.pages anonymise their submitted_by/created_by/
--- approved_by/created_by columns ("on delete set null") rather than disappearing, and
--- public.comments.author_id does the same, which is the "anonymises comments and submissions"
--- half of FR-LEGAL-3 — list_comments() below turns that into the literal "Deleted user" label.
+-- (all "on delete cascade"); page_members' user_id does the same. public.events/.pages anonymise
+-- their submitted_by/created_by/approved_by columns and public.articles its author_id ("on
+-- delete set null") rather than disappearing, and public.comments.author_id does the same, which
+-- is the "anonymises comments and submissions" half of FR-LEGAL-3 — list_comments() below surfaces
+-- that as an author_deleted flag the UI renders as "Deleted user" (UI-4: the label itself lives
+-- in src/lib/messages/en.ts, not in SQL).
 --
 -- One case the schema deliberately blocks: public.pages.owner_id is `not null` with no delete
 -- action (ownership moves only through the transfer RPCs, FR-PAGE-4), so deleting while you own
 -- a page would otherwise fail with a raw FK error. Checked here and reported as 'owns_page'.
+--
+-- The audit row logs only the uid, not the handle: keeping a handle around in an append-only log
+-- defeats the point of deleting the account (FR-LEGAL-3 / PDPA).
 -- ------------------------------------------------------------------------------------------------
 create function public.delete_my_account()
 returns void
@@ -110,7 +205,6 @@ language plpgsql volatile security definer set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
-  v_handle text;
 begin
   if v_uid is null then
     raise exception 'forbidden' using errcode = '42501';
@@ -120,19 +214,20 @@ begin
       detail = 'Transfer ownership of your page(s) before deleting your account.';
   end if;
 
-  select handle into v_handle from public.profiles where id = v_uid;
-  perform private.audit('account.deleted', 'profiles', v_uid::text, jsonb_build_object('handle', v_handle), null);
+  perform private.audit('account.deleted', 'profiles', v_uid::text);
   delete from auth.users where id = v_uid;
 end;
 $$;
 
--- Comments by a now-deleted account show "Deleted user" (FR-LEGAL-3 acceptance) instead of the
--- null author_id/handle/display_name/avatar a plain left join gives once the profile is gone.
-create or replace function public.list_comments(p_event_id uuid)
+-- author_deleted replaces a hardcoded English label (UI-4): the app renders the message from
+-- src/lib/messages/en.ts when this flag is set, instead of SQL deciding what the user reads.
+-- Dropped first: the OUT parameter list changed, which `create or replace` can't do in place.
+drop function if exists public.list_comments(uuid);
+create function public.list_comments(p_event_id uuid)
 returns table (
   id uuid, parent_id uuid, author_id uuid, author_handle text, author_display_name text,
-  author_avatar_url text, body text, hidden boolean, deleted boolean, created_at timestamptz,
-  is_organiser boolean, is_admin boolean)
+  author_avatar_url text, author_deleted boolean, body text, hidden boolean, deleted boolean,
+  created_at timestamptz, is_organiser boolean, is_admin boolean)
 language plpgsql stable security definer set search_path = ''
 as $$
 declare
@@ -149,12 +244,9 @@ begin
   select c.id, c.parent_id,
          case when c.deleted_at is null then c.author_id end,
          case when c.deleted_at is null then p.handle end,
-         case
-           when c.deleted_at is not null then null
-           when c.author_id is null then 'Deleted user'   -- author_id is set null only by account deletion
-           else p.display_name
-         end,
+         case when c.deleted_at is null then p.display_name end,
          case when c.deleted_at is null then p.avatar_url end,
+         c.deleted_at is null and c.author_id is null,   -- author_id is set null only by account deletion
          case when c.deleted_at is not null then null when c.hidden and not v_admin then null else c.body end,
          c.hidden, c.deleted_at is not null, c.created_at,
          c.deleted_at is null and coalesce(c.author_id = v_event.submitted_by or c.author_id = v_page_owner, false),
@@ -171,42 +263,61 @@ end;
 $$;
 
 -- ------------------------------------------------------------------------------------------------
--- NFR-COST-3: weekly cleanup of orphaned event covers. Run by the `cleanup-orphaned-covers.yml`
--- GitHub Actions schedule (a human-run tool, not a coding agent, per AGENTS.md rule 10) against
--- SUPABASE_DB_URL, the same direct-Postgres connection `supabase link`/`db push` already use.
--- `private`, so it is not reachable through the Data API; that script connects as the migration
--- owner, which bypasses schema grants the same way superuser psql access would.
+-- NFR-COST-3: weekly deletion of orphaned event/page/article/sponsor images from Storage.
 --
--- p_bucket_id names the Storage bucket the future cover-upload flow (FR-SUB-6) writes to; no
--- bucket exists yet, so until then this safely finds nothing to delete.
+-- This function only SELECTs the candidates. Deleting a storage.objects row with SQL removes
+-- just the metadata; the file stays in the backing store, still counts against the quota, and
+-- can no longer be found by anything (Storage's protect_delete trigger exists specifically to
+-- stop this). Actually freeing the file means going through the Storage API, which also removes
+-- the metadata row — see scripts/cleanup-orphaned-covers.ts, run by
+-- .github/workflows/cleanup-orphaned-covers.yml.
+--
+-- Checks every path column that can hold an upload under the same `<bucket-folder>/<uid>/<uuid>.
+-- ext` convention (private.is_storage_path): events/articles covers, page logos/banners, event
+-- org logos, event people photos — plus the cover/logo paths embedded in event_review's and
+-- page_review's previous_snapshot, which can still be the one shown during re-review after a
+-- newer upload replaced it. No upload flow (FR-SUB-6) exists yet, so right now every one of
+-- these is empty and this safely finds nothing — it's here so NFR-COST-3 is covered once it ships.
 -- ------------------------------------------------------------------------------------------------
-create function private.cleanup_orphaned_covers(p_bucket_id text default 'covers')
-returns integer
-language plpgsql volatile security definer set search_path = ''
+create function private.list_orphaned_covers(p_max_age interval default '48 hours')
+returns table (bucket_id text, name text)
+language plpgsql stable security definer set search_path = ''
 as $$
-declare
-  v_row record;
-  v_count integer := 0;
 begin
-  -- Storage's own protect_delete trigger blocks a raw DELETE on storage.objects outside the
-  -- Storage API unless this is set; storage.delete_lifecycle_objects() sets the same flag.
-  perform set_config('storage.allow_delete_query', 'true', true);
-
-  for v_row in
-    select o.name, o.created_at
-    from storage.objects o
-    where o.bucket_id = p_bucket_id
-      and o.created_at < now() - interval '48 hours'
-      and not exists (select 1 from public.events e where e.cover_path = o.name)
-  loop
-    delete from storage.objects where bucket_id = p_bucket_id and name = v_row.name;
-    perform private.audit('storage.orphaned_cover_deleted', 'storage.objects', v_row.name, null,
-      jsonb_build_object('bucket_id', p_bucket_id, 'created_at', v_row.created_at));
-    v_count := v_count + 1;
-  end loop;
-  return v_count;
+  return query
+  select o.bucket_id, o.name
+  from storage.objects o
+  where o.created_at < now() - p_max_age
+    and not exists (select 1 from public.events e where e.cover_path = o.name)
+    and not exists (select 1 from public.articles a where a.cover_path = o.name)
+    and not exists (select 1 from public.pages pg
+                    where pg.logo_path = o.name or pg.banner_path = o.name)
+    and not exists (select 1 from public.event_orgs eo where eo.logo_path = o.name)
+    and not exists (select 1 from public.event_people ep where ep.photo_path = o.name)
+    and not exists (select 1 from public.event_review er where er.previous_snapshot ->> 'cover_path' = o.name)
+    and not exists (select 1 from public.page_review pr
+                    where pr.previous_snapshot ->> 'logo_path' = o.name
+                       or pr.previous_snapshot ->> 'banner_path' = o.name);
 end;
 $$;
+
+-- Dedicated, minimal-privilege role for the weekly cleanup job in place of the full migration-
+-- owner SUPABASE_DB_URL connection deploy.yml and scripts/seed-import.ts use: both functions it
+-- can call are `security definer`, so it needs no table grants of its own, only EXECUTE on these
+-- two. No login password is set here (that's a secret); the lead sets one out of band, same as
+-- every other prod credential (docs/setup-accounts.md), and that connection string becomes the
+-- `SUPABASE_DB_URL` secret in a new `storage-cleanup` GitHub environment — deliberately not
+-- `production`, whose required-reviewer rule would leave every scheduled run waiting forever.
+do $$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'storage_cleanup') then
+    create role storage_cleanup with login;
+  end if;
+end;
+$$;
+grant usage on schema private to storage_cleanup;
+grant execute on function private.list_orphaned_covers(interval) to storage_cleanup;
+grant execute on function private.audit(text, text, text, jsonb, jsonb, text) to storage_cleanup;
 
 revoke execute on all functions in schema private, public from public;
 grant execute on function public.delete_my_account() to authenticated;
