@@ -8,7 +8,7 @@ NPX      := pnpm exec
 SUPABASE := $(NPX) supabase
 
 .PHONY: help install hooks dev lint typecheck test test-e2e check \
-        db-start db-stop db-reset db-test db-lint db-diff db-types seed-import db-seed-dev \
+        db-start db-stop db-reset db-test db-lint db-diff db-types db-restore-test seed-import db-seed-dev \
         build build-worker preview deploy-dev deploy-prod worker-size bundle-scan secret-scan cf-typegen clean
 
 help: ## List targets
@@ -91,6 +91,9 @@ db-diff: ## Show schema drift between local DB and migrations; NAME=xyz writes a
 
 db-types: ## Regenerate src/lib/supabase/database.types.ts from the local DB (NFR-MNT-6)
 	$(SUPABASE) gen types --lang typescript > src/lib/supabase/database.types.ts
+
+db-restore-test: ## Restore an encrypted prod backup into the LOCAL DB (NFR-REL-2). FILE=... AGE_IDENTITY=...
+	@./scripts/db-restore-test.sh "$(FILE)" "$(AGE_IDENTITY)"
 
 seed-import: ## Import events from a CSV, validated like the form (FR-SEED-2). FILE=... BY=<admin-profile-uuid>
 	FILE=$(FILE) BY=$(BY) $(NPX) tsx scripts/seed-import.ts
