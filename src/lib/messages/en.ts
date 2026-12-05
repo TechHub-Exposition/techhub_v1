@@ -197,4 +197,7 @@ export const messages = {
     notFound: "The requested record was not found.",
     generic: "Something went wrong. Please try again.",
   },
+  comments: {
+    deletedUser: "Deleted user",
+  },
 } as const;

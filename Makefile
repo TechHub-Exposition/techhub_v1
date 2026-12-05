@@ -8,7 +8,7 @@ NPX      := pnpm exec
 SUPABASE := $(NPX) supabase
 
 .PHONY: help install hooks dev lint typecheck test test-e2e e2e-install check \
-        db-start db-stop db-reset db-test db-lint db-diff db-types db-restore-test seed-import db-seed-dev \
+        db-start db-stop db-reset db-test db-lint db-diff db-types db-restore-test seed-import db-seed-dev cleanup-covers \
         build build-worker preview deploy-dev deploy-prod worker-size bundle-scan cf-usage secret-scan cf-typegen clean
 
 help: ## List targets
@@ -124,6 +124,9 @@ db-seed-dev: ## Seed the shared DEV project (migrations + seed.sql + seed-data/d
 	@for f in seed-data/dev/*.csv; do \
 	  echo "Importing $$f"; FILE="$$f" BY=$(SEED_ADMIN) $(NPX) tsx scripts/seed-import.ts || exit 1; \
 	done
+
+cleanup-covers: ## Delete orphaned event/page/article covers from Storage (NFR-COST-3)
+	$(NPX) tsx scripts/cleanup-orphaned-covers.ts
 
 clean: ## Remove build output
 	rm -rf .next .open-next .wrangler
