@@ -116,6 +116,13 @@
            text-sm font-bold uppercase tracking-[0.05em] text-bg transition hover:brightness-110;
   }
 
+  /* Irreversible actions only (e.g. "Delete my account", FR-LEGAL-3) */
+  .btn-danger {
+    @apply inline-flex items-center gap-2 rounded-full border border-danger/70 bg-danger/10 px-7 py-3
+           text-sm font-bold uppercase tracking-[0.05em] text-danger transition hover:bg-danger/20
+           disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
   .card {
     @apply rounded-xl border border-white/[0.07] bg-surface/75 p-8 backdrop-blur-sm;
   }

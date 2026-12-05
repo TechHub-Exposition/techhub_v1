@@ -15,3 +15,4 @@ export { ProfileEditor } from "./profile-editor";
 export { OnboardingForm } from "./onboarding-form";
 export { usePendingAction } from "./login-sheet";
 export type { PendingAction, PendingReplay } from "./pending-action";
+export { DeleteAccountForm } from "./delete-account-form";

@@ -43,6 +43,14 @@ export default async function MePage() {
           {messages.auth.signOut}
         </button>
       </form>
+      {/* FR-LEGAL-3 */}
+      <section className="card flex flex-col items-start gap-3 border-danger/40">
+        <h2 className="eyebrow text-danger">{messages.me.dangerZone}</h2>
+        <p className="text-sm text-fg-muted">{messages.me.dangerZoneBody}</p>
+        <Link href="/me/delete" className="btn-secondary" data-testid="delete-account-link">
+          {messages.me.deleteAccount}
+        </Link>
+      </section>
     </div>
   );
 }

@@ -35,6 +35,31 @@ export const messages = {
     title: "Me",
     viewProfile: "View public profile",
     mySubmissions: "My submissions",
+    dangerZone: "Delete account",
+    dangerZoneBody: "Permanently delete your Techhub account and your personal data.",
+    deleteAccount: "Delete account…",
+  },
+  // FR-LEGAL-3
+  deleteAccount: {
+    title: "Delete your account",
+    intro: "This can't be undone. Deleting your account:",
+    removes:
+      "Removes your profile, handle, city, interests, institution requests, Interested/Going marks and page follows.",
+    anonymises:
+      "Keeps your comments and the events you submitted, but shows them as \"Deleted user\" instead of your name.",
+    signsOut: "Signs you out. You can sign up again later, but as a new account.",
+    ownsPagesTitle: "Transfer your pages first",
+    ownsPagesBody:
+      "You own these pages. Transfer each one to another member, or ask a Techhub admin to, before you delete your account:",
+    confirmLabel: (handle: string) => `Type your handle, ${handle}, to confirm`,
+    confirmMismatch: "That doesn't match your handle.",
+    submit: "Delete my account",
+    deleting: "Deleting…",
+    cancel: "Cancel",
+    ownsPage: "You still own a page. Transfer it to another member, or ask a Techhub admin to, then try again.",
+    doneTitle: "Your account has been deleted",
+    doneBody: "Your profile and personal data are gone, and you've been signed out.",
+    doneHome: "Back to Techhub",
   },
   submissions: {
     title: "My submissions",
