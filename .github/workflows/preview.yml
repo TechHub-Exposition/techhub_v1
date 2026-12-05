@@ -1,6 +1,6 @@
 # Per-PR Worker Preview bound to techhub-dev (SEC-6, ENV-1), then Playwright against it (NFR-MNT-4).
 # Needs the "preview" GitHub environment: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
-# CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET secrets and NEXT_PUBLIC_SUPABASE_URL,
+# optional CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET secrets and NEXT_PUBLIC_SUPABASE_URL,
 # NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_SITE_URL vars (all DEV).
 # Until the Cloudflare token exists, `gate` passes and `deploy-preview` and `e2e` show as skipped.
 # Fork and Dependabot PRs get no environment secrets, so they skip the same way.
@@ -63,11 +63,12 @@ jobs:
       - id: preview
         # --ignore-base-config: only the `previews` block in wrangler.jsonc (dev bindings) applies.
         run: |
+          # --json still prints asset-upload lines first: parse from the first line that opens the JSON.
           out=$(pnpm exec wrangler preview --name "pr-${{ github.event.number }}" --ignore-base-config --json)
           echo "$out"
-          url=$(echo "$out" | jq -r '.url // .preview_url // empty')
+          url=$(echo "$out" | sed -n '/^{/,$p' | jq -r '.preview.urls[0] // .deployment.urls[0] // empty')
           if [ -z "$url" ]; then
-            echo "::error::wrangler preview returned no URL."
+            echo "::error::wrangler preview returned no URL. Preview URLs must be on for techhub-dev (\"preview_urls\": true in wrangler.jsonc, applied when main deploys)."
             exit 1
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
@@ -80,16 +81,10 @@ jobs:
     environment: preview
     env:
       E2E_BASE_URL: ${{ needs.deploy-preview.outputs.url }}
-      # Previews sit behind Cloudflare Access (docs/setup-accounts.md §6): Playwright's service token.
+      # Optional: only once previews sit behind Cloudflare Access (deferred, docs/setup-accounts.md §6).
       CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
       CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
     steps:
-      - name: Access service token present
-        run: |
-          if [ -z "$CF_ACCESS_CLIENT_ID" ] || [ -z "$CF_ACCESS_CLIENT_SECRET" ]; then
-            echo "::error::CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET missing in the preview environment; Playwright can't get past Cloudflare Access."
-            exit 1
-          fi
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v5
       - uses: actions/setup-node@v5

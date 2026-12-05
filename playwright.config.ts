@@ -2,8 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 // NFR-MNT-4. Two targets:
 //  - local (default): http://localhost:3000. Reuses a running `make dev`, or starts one.
-//  - CI: E2E_BASE_URL is the PR Worker Preview; Cloudflare Access headers come from
-//    CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET (see e2e/fixtures.ts).
+//  - CI: E2E_BASE_URL is the PR Worker Preview. If previews are gated by Cloudflare Access, set
+//    CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET (see e2e/fixtures.ts); otherwise leave them unset.
 const baseURL = process.env.E2E_BASE_URL || "http://localhost:3000";
 const isLocal = !process.env.E2E_BASE_URL;
 
