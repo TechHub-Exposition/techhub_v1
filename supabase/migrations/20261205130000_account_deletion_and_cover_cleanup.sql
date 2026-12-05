@@ -290,14 +290,17 @@ $$;
 -- every object older than p_max_age deleted.
 -- ------------------------------------------------------------------------------------------------
 create function private.list_orphaned_covers(p_max_age interval default '48 hours')
-returns table (bucket_id text, name text)
+returns table (bucket_id text, name text, bucket_total bigint)
 language plpgsql stable security definer set search_path = ''
 as $$
 declare
   v_allowed_buckets text[] := array['event-covers'];
 begin
   return query
-  select o.bucket_id, o.name
+  select o.bucket_id, o.name,
+         -- For the script's safety cap: storage_cleanup has no grant on storage.objects, so it
+         -- can't count a bucket itself.
+         (select count(*) from storage.objects t where t.bucket_id = o.bucket_id)
   from storage.objects o
   where o.bucket_id = any(v_allowed_buckets)
     and o.created_at < now() - p_max_age
