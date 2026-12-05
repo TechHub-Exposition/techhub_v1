@@ -21,3 +21,10 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     name: typeof meta.full_name === "string" ? meta.full_name : null,
   };
 }
+
+/** The caller's own handle, for links to their public profile. Dynamic routes only. */
+export async function getMyHandle(userId: string): Promise<string | null> {
+  const supabase = await createUserClient();
+  const { data } = await supabase.from("profiles").select("handle").eq("id", userId).maybeSingle();
+  return typeof data?.handle === "string" ? data.handle : null;
+}

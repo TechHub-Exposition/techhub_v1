@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { messages } from "@/lib/messages/en";
+import { VerifiedBadge } from "@/lib/verified-badge";
 import { listUpcomingEvents } from "@/modules/events";
 
 // ISR (NFR-PERF-3): rendered once, stored in the KV incremental cache, refreshed in the background
@@ -27,7 +29,17 @@ export default async function HomePage() {
         ) : (
           <ul className="mt-4 flex flex-col gap-2">
             {events.map((e) => (
-              <li key={e.slug}>{e.title}</li>
+              <li key={e.slug} className="flex items-center justify-between gap-3">
+                <Link href={`/e/${e.slug}`} className="font-medium text-fg hover:text-gold-200">
+                  {e.title}
+                </Link>
+                {e.hostName ? (
+                  <span className="inline-flex items-center gap-1.5 text-sm text-fg-muted">
+                    <span>{e.hostName}</span>
+                    <VerifiedBadge verified={e.hostVerified} />
+                  </span>
+                ) : null}
+              </li>
             ))}
           </ul>
         )}

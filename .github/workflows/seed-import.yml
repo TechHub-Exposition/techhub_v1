@@ -1,0 +1,51 @@
+# FR-SEED-2/FR-SEED-1: the sanctioned way to run scripts/seed-import.ts against prod. AGENTS.md
+# rule 10 says prod changes come from CI only, and coding agents use the dev project read-only,
+# so this is manual-dispatch, run by a human from the Actions tab, with the CSV already reviewed
+# and merged into the repo (so there's a diff to review, same as any other prod-affecting change).
+#
+# Runs in the "production" GitHub environment, so it needs the lead's approval to start — that's
+# the gate: there's no further check inside the job, same as deploy.yml's prod jobs.
+name: Seed import
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: "Path to the CSV file in this repo, e.g. seed-data/2026-02-events.csv"
+        required: true
+      by:
+        description: "Admin profile uuid approving the import (must already hold the admin role)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seed-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      FILE: ${{ inputs.file }}
+      BY: ${{ inputs.by }}
+    steps:
+      - id: gate
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::SUPABASE_DB_URL is not configured for the production environment."
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: make install
+      - name: Import
+        run: make seed-import

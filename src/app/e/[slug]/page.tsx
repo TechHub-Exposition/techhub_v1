@@ -1,0 +1,58 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { messages } from "@/lib/messages/en";
+import {
+  EventDetailView,
+  getEventRouteStatus,
+  getPublicEventBySlug,
+} from "@/modules/events";
+
+// ISR (P0 rule 7): strictly cookie-less so Cloudflare KV caches this route for 1 hour.
+// Submitter/admin previews of pending/rejected events live on /me/events/[slug].
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  return [];
+}
+
+type PageProps = {
+  params: Promise<{ slug: string }>;
+};
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const routeStatus = await getEventRouteStatus(slug);
+  if (routeStatus !== "ok") {
+    return { title: messages.brand.name };
+  }
+  const event = await getPublicEventBySlug(slug);
+  if (!event) {
+    return { title: messages.brand.name };
+  }
+  return {
+    title: event.title,
+    description: event.summary,
+    openGraph: {
+      title: event.title,
+      description: event.summary,
+      type: "article",
+    },
+  };
+}
+
+export default async function EventDetailPage({ params }: PageProps) {
+  const { slug } = await params;
+  const routeStatus = await getEventRouteStatus(slug);
+
+  if (routeStatus !== "ok") {
+    // 'gone' (410) is intercepted directly by src/middleware.ts at /e/[slug].
+    notFound();
+  }
+
+  const event = await getPublicEventBySlug(slug);
+  if (!event) {
+    notFound();
+  }
+
+  return <EventDetailView event={event} />;
+}

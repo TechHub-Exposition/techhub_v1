@@ -7,9 +7,9 @@ SHELL := /bin/bash
 NPX      := pnpm exec
 SUPABASE := $(NPX) supabase
 
-.PHONY: help install hooks dev lint typecheck test test-e2e check \
-        db-start db-stop db-reset db-test db-lint db-diff db-types seed-import \
-        build build-worker preview deploy-dev deploy-prod worker-size bundle-scan secret-scan cf-typegen clean
+.PHONY: help install hooks dev lint typecheck test test-e2e e2e-install check \
+        db-start db-stop db-reset db-test db-lint db-diff db-types db-restore-test seed-import db-seed-dev \
+        build build-worker preview deploy-dev deploy-prod worker-size bundle-scan cf-usage secret-scan cf-typegen clean
 
 help: ## List targets
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -34,8 +34,11 @@ typecheck: ## TypeScript strict type check
 test: ## Unit tests (Vitest)
 	pnpm test
 
-test-e2e: ## End-to-end tests (Playwright) - not set up yet
-	@echo "Playwright is not set up yet (NFR-MNT-4). Add it with the first user journey." && exit 1
+test-e2e: ## End-to-end tests (Playwright). Local: reuses or starts `make dev`. E2E_BASE_URL=... for a preview
+	$(NPX) playwright test
+
+e2e-install: ## Install the Playwright Chromium build (run once per clone)
+	$(NPX) playwright install chromium
 
 check: lint typecheck test ## Everything CI runs that needs no database
 
@@ -66,6 +69,9 @@ cf-typegen: ## Generate cloudflare-env.d.ts from wrangler.jsonc
 bundle-scan: ## Fail if a server secret or service-role key appears in the client bundle (SEC-5)
 	@./scripts/bundle-secret-scan.sh
 
+cf-usage: ## Workers quota use and CPU-limit errors (NFR-COST-4). Needs CF_ANALYTICS_TOKEN, CF_ACCOUNT_ID
+	@./scripts/cf-usage-check.sh
+
 secret-scan: ## gitleaks over the working tree (SEC-13); needs gitleaks installed
 	gitleaks dir . --redact --no-banner
 
@@ -92,8 +98,32 @@ db-diff: ## Show schema drift between local DB and migrations; NAME=xyz writes a
 db-types: ## Regenerate src/lib/supabase/database.types.ts from the local DB (NFR-MNT-6)
 	$(SUPABASE) gen types --lang typescript > src/lib/supabase/database.types.ts
 
-seed-import: ## Import seed events (FR-SEED) - arrives with the schema
-	@echo "seed-import arrives with the schema PR." && exit 1
+db-restore-test: ## Restore an encrypted prod backup into the LOCAL DB (NFR-REL-2). FILE=... AGE_IDENTITY=...
+	@./scripts/db-restore-test.sh "$(FILE)" "$(AGE_IDENTITY)"
+
+seed-import: ## Import events from a CSV, validated like the form (FR-SEED-2). FILE=... BY=<admin-profile-uuid>
+	FILE=$(FILE) BY=$(BY) $(NPX) tsx scripts/seed-import.ts
+
+# --- Shared DEV project (human-run; AGENTS.md rule 10: coding agents never write to dev) ---------
+# Applies pending migrations and supabase/seed.sql (synthetic fixtures, FR-SEED-4), then imports
+# every seed-data/dev/*.csv (real events, FR-SEED-2) as the seed admin from seed.sql.
+# The CLI runs seed.sql once per content hash: later edits to it only refresh the hash and are NOT
+# re-applied. The CSV import skips rows whose (title, starts_at) already exist, so re-runs are safe.
+# Refuses any SUPABASE_DB_URL that isn't techhub-dev, so it can never seed prod with a fake admin.
+DEV_REF    := iwyeyeupaaclvgndlhaw
+SEED_ADMIN := 00000000-0000-4000-a000-000000000001
+
+db-seed-dev: ## Seed the shared DEV project (migrations + seed.sql + seed-data/dev/*.csv). Needs dev SUPABASE_DB_URL
+	@case "$$SUPABASE_DB_URL" in \
+	  postgres*://postgres.$(DEV_REF):*|postgres*://*@db.$(DEV_REF).supabase.co[:/]*) ;; \
+	  *) echo "db-seed-dev: SUPABASE_DB_URL must point at techhub-dev ($(DEV_REF)). Refusing."; exit 1 ;; \
+	esac
+	$(SUPABASE) db push --db-url "$$SUPABASE_DB_URL" --include-seed --dry-run
+	@read -r -p "Apply the above to techhub-dev and import seed-data/dev/*.csv? [y/N] " ok; [ "$$ok" = "y" ]
+	$(SUPABASE) db push --db-url "$$SUPABASE_DB_URL" --include-seed --yes
+	@for f in seed-data/dev/*.csv; do \
+	  echo "Importing $$f"; FILE="$$f" BY=$(SEED_ADMIN) $(NPX) tsx scripts/seed-import.ts || exit 1; \
+	done
 
 clean: ## Remove build output
 	rm -rf .next .open-next .wrangler
