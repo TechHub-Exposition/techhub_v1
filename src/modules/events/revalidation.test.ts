@@ -43,4 +43,9 @@ describe("revalidatePublishedEvent (FR-VER-2, FR-VER-3)", () => {
       ["/p/other"],
     ]);
   });
+
+  it("refreshes submitter profiles (/u/[handle] is ISR since #69)", () => {
+    revalidatePublishedEvent({ profileHandle: "nimali", profileHandles: ["nimali", "kasun", ""] });
+    expect(revalidatePathMock.mock.calls).toEqual([["/"], ["/u/nimali"], ["/u/kasun"]]);
+  });
 });

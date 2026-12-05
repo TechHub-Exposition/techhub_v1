@@ -6,6 +6,9 @@ export type RevalidatePublishedEventParams = {
   slugs?: string[];
   pageHandle?: string;
   pageHandles?: string[];
+  /** Submitter profiles: `/u/[handle]` lists their events and hosted count (FR-PRO-2). */
+  profileHandle?: string;
+  profileHandles?: string[];
 };
 
 /**
@@ -18,6 +21,8 @@ export function revalidatePublishedEvent(params: RevalidatePublishedEventParams 
   if (params.slug) slugs.add(params.slug);
   const pageHandles = new Set(params.pageHandles ?? []);
   if (params.pageHandle) pageHandles.add(params.pageHandle);
+  const profileHandles = new Set(params.profileHandles ?? []);
+  if (params.profileHandle) profileHandles.add(params.profileHandle);
 
   revalidatePath("/");
   for (const slug of slugs) {
@@ -25,5 +30,8 @@ export function revalidatePublishedEvent(params: RevalidatePublishedEventParams 
   }
   for (const handle of pageHandles) {
     if (handle) revalidatePath(`/p/${handle}`);
+  }
+  for (const handle of profileHandles) {
+    if (handle) revalidatePath(`/u/${handle}`);
   }
 }
