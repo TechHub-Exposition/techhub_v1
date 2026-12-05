@@ -7,11 +7,17 @@ import { revalidatePath } from "next/cache";
  */
 export function revalidatePublishedEvent(params: {
   slug?: string;
+  slugs?: string[];
   pageHandle?: string;
 } = {}): void {
   revalidatePath("/");
   if (params.slug) {
     revalidatePath(`/e/${params.slug}`);
+  }
+  if (params.slugs) {
+    for (const s of params.slugs) {
+      revalidatePath(`/e/${s}`);
+    }
   }
   if (params.pageHandle) {
     revalidatePath(`/p/${params.pageHandle}`);
