@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, Mock } from "vitest";
 import { listUpcomingEvents } from "./queries";
 import { createPublicClient } from "@/lib/supabase/public";
 
@@ -7,8 +7,18 @@ vi.mock("@/lib/supabase/public", () => ({
   createPublicClient: vi.fn(),
 }));
 
+interface RawEventRow {
+  slug: string;
+  title: string;
+  starts_at: string;
+  auto_approved: boolean;
+  host_page: { name: string; verified: boolean } | null;
+  submitter: { display_name: string | null; verified: boolean } | null;
+}
+
 describe("listUpcomingEvents (FR-VER-1)", () => {
-  let mockRows: any[] = [];
+  let mockRows: RawEventRow[] = [];
+
   const mockSupabase = {
     from: vi.fn().mockReturnThis(),
     select: vi.fn().mockReturnThis(),
@@ -23,7 +33,7 @@ describe("listUpcomingEvents (FR-VER-1)", () => {
   };
 
   it("correctly maps hostVerified for page-hosted events", async () => {
-    (createPublicClient as any).mockReturnValue(mockSupabase);
+    (createPublicClient as Mock).mockReturnValue(mockSupabase);
     mockRows = [
       {
         slug: "event-1",
@@ -51,7 +61,7 @@ describe("listUpcomingEvents (FR-VER-1)", () => {
   });
 
   it("correctly maps hostVerified for profile-submitted events (no host page)", async () => {
-    (createPublicClient as any).mockReturnValue(mockSupabase);
+    (createPublicClient as Mock).mockReturnValue(mockSupabase);
     mockRows = [
       {
         slug: "event-3",
@@ -79,7 +89,7 @@ describe("listUpcomingEvents (FR-VER-1)", () => {
   });
 
   it("handles events with no host or submitter", async () => {
-    (createPublicClient as any).mockReturnValue(mockSupabase);
+    (createPublicClient as Mock).mockReturnValue(mockSupabase);
     mockRows = [
       {
         slug: "event-5",
@@ -97,9 +107,7 @@ describe("listUpcomingEvents (FR-VER-1)", () => {
   });
 
   it("filters out cancelled and removed events", async () => {
-    (createPublicClient as any).mockReturnValue(mockSupabase);
-    // The test verifies that the query includes the filters.
-    // Since we mock the final result, we check if .is was called.
+    (createPublicClient as Mock).mockReturnValue(mockSupabase);
     await listUpcomingEvents();
     expect(mockSupabase.is).toHaveBeenCalledWith("cancelled_at", null);
     expect(mockSupabase.is).toHaveBeenCalledWith("removed_at", null);
