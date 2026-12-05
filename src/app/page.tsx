@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
 import { listUpcomingEvents } from "@/modules/events";
@@ -29,7 +30,9 @@ export default async function HomePage() {
           <ul className="mt-4 flex flex-col gap-2">
             {events.map((e) => (
               <li key={e.slug} className="flex items-center justify-between gap-3">
-                <span className="font-medium text-fg">{e.title}</span>
+                <Link href={`/e/${e.slug}`} className="font-medium text-fg hover:text-gold-200">
+                  {e.title}
+                </Link>
                 {e.hostName ? (
                   <span className="inline-flex items-center gap-1.5 text-sm text-fg-muted">
                     <span>{e.hostName}</span>
