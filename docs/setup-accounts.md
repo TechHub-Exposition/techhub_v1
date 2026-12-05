@@ -220,11 +220,11 @@ and **D1: Edit** (the deploy writes the prebuilt pages to KV and creates the D1 
    in the account's Workers KV metrics: the Free limit is 1,000 writes/day across dev and prod
    together. That is why `/` revalidates hourly (`revalidate = 3600`); don't shorten ISR timers.
 
-### Backups (NFR-REL-1, open)
+### Backups (NFR-REL-1)
 
-The SRS and threat model put nightly `pg_dump` backups in a private R2 bucket. Without R2 this
-needs a no-card alternative (for example an encrypted dump stored as a GitHub Actions artifact or
-committed to a private backup repository). Not decided yet; tracked in #13.
+R2 needs a card, so the nightly prod dump is an `age`-encrypted GitHub Actions artifact kept 35
+days (`.github/workflows/backup.yml`). Setup, restore drill and recovery:
+`docs/runbooks/backup-restore.md`.
 
 ## GitHub (repo settings)
 
@@ -234,6 +234,7 @@ Environments (Settings > Environments):
 |---|---|---|
 | `preview` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | dev `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` |
 | `dev` | `SUPABASE_DB_URL` (dev), for migrations on `main`. **Not set yet**, so migrations are manual (see above). The dev Worker itself is deployed by Workers Build. | none |
+| `backup` | `SUPABASE_DB_URL` (prod, Session pooler) | `BACKUP_AGE_RECIPIENT` (age public key); no required reviewer; `main` only |
 | `production` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_DB_URL` (prod) | prod values; **required reviewer: the lead**; deployment tags `v*` only |
 
 Security: Dependabot alerts and security updates on; secret scanning and push protection on.
@@ -278,4 +279,4 @@ environment setup" PDF the lead hands out. Summary:
 - Google Search Console and Google brand verification, after the domain, `/privacy` and `/terms`
   are live.
 - `SUPABASE_DB_URL` in the `dev` GitHub environment, so `main` migrates dev automatically.
-- Backups without R2 (#13).
+- Backups: create the `backup` environment and key pair, then run the restore drill (#13).
