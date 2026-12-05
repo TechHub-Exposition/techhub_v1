@@ -43,7 +43,7 @@ jobs:
             *) echo "::error::BACKUP_AGE_RECIPIENT must be an age public key (age1...)."; exit 1 ;;
           esac
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v5
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
@@ -59,10 +59,18 @@ jobs:
           pnpm exec supabase db dump --db-url "$SUPABASE_DB_URL" --role-only -f "$dir/roles.sql"
           pnpm exec supabase db dump --db-url "$SUPABASE_DB_URL" -f "$dir/schema.sql"
           pnpm exec supabase db dump --db-url "$SUPABASE_DB_URL" --data-only --use-copy -f "$dir/data.sql"
-          # A dump without the events table means the dump is wrong, not that prod is empty.
-          grep -q '^COPY "public"."events"' "$dir/data.sql" \
-            || grep -q '^COPY public.events' "$dir/data.sql" \
-            || { echo "::error::data.sql has no COPY for public.events"; exit 1; }
+          # Sanity checks. pg_dump writes a COPY block for every table, empty ones included, so a
+          # table that is in the schema but has no COPY means the data dump is incomplete.
+          tail -n 5 "$dir/data.sql" | grep -q '^RESET ALL;' \
+            || { echo "::error::data.sql does not end with RESET ALL; the data dump looks truncated."; exit 1; }
+          if grep -qE '^CREATE TABLE( IF NOT EXISTS)? "public"\."events" ' "$dir/schema.sql"; then
+            grep -qE '^COPY "public"\."events" ' "$dir/data.sql" \
+              || { echo "::error::schema.sql has public.events but data.sql has no COPY for it."; exit 1; }
+          else
+            # Prod migrations run on the first v* tag (deploy.yml). Until then there is no app schema,
+            # but Auth and Storage data still exist, so back up what there is.
+            echo "::warning::Prod has no public.events table yet (no v* release has migrated it). Backing up what exists."
+          fi
           ls -l "$dir"
 
       - name: Encrypt
@@ -77,7 +85,7 @@ jobs:
           echo "name=$name" >> "$GITHUB_OUTPUT"
           ls -l "$RUNNER_TEMP/out"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: ${{ steps.encrypt.outputs.name }}
           path: ${{ runner.temp }}/out/*.tar.gz.age
