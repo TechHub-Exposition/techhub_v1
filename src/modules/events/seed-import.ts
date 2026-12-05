@@ -8,6 +8,7 @@
  * the authority (SEC-1: Postgres is the security boundary) — this is a friendlier first pass.
  */
 import { z } from "zod";
+import { HTTPS_URL_RE, SLUG_RE, httpsUrl, isoDateTime } from "./field-rules";
 
 export const EVENT_CSV_COLUMNS = [
   "type",
@@ -46,16 +47,6 @@ export type SeedImportLookups = {
   institutionSlugs: ReadonlySet<string>;
 };
 
-const HTTPS_URL_RE = /^https:\/\/[^\s<>"'\\]+$/;
-const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-
-const httpsUrl = (max = 500) =>
-  z
-    .string()
-    .trim()
-    .max(max, `must be ${max} characters or fewer`)
-    .refine((v) => HTTPS_URL_RE.test(v), "must be a valid https:// URL");
-
 const listField = (sep = "|") =>
   z
     .string()
@@ -69,8 +60,8 @@ const baseRowSchema = z.object({
   title: z.string().trim().min(5, "must be 5-120 characters").max(120, "must be 5-120 characters"),
   summary: z.string().trim().min(20, "must be 20-300 characters").max(300, "must be 20-300 characters"),
   description_md: z.string().max(10000).optional().or(z.literal("")),
-  starts_at: z.iso.datetime({ offset: true }).or(z.iso.datetime()),
-  ends_at: z.iso.datetime({ offset: true }).or(z.iso.datetime()),
+  starts_at: isoDateTime(),
+  ends_at: isoDateTime(),
   mode: z.enum(["in_person", "online", "hybrid"]),
   venue_name: z.string().trim().min(1).max(120).optional().or(z.literal("")),
   address: z.string().max(300).optional().or(z.literal("")),
