@@ -135,6 +135,18 @@
            focus:border-gold-400 focus:outline-none;
   }
 
+  /* Login sheet (FR-AUTH-3): bottom sheet on mobile, centred modal from sm up. A native <dialog>. */
+  .login-sheet {
+    @apply fixed inset-x-0 bottom-0 top-auto m-0 w-full max-w-none rounded-t-2xl border border-line-strong
+           bg-surface text-fg shadow-card
+           sm:inset-0 sm:m-auto sm:h-fit sm:max-w-md sm:rounded-2xl;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .login-sheet::backdrop {
+    background: rgb(0 0 0 / 0.6);
+    backdrop-filter: blur(4px);
+  }
+
   /* Dates, times, counts */
   .meta-mono { @apply font-mono text-xs uppercase tracking-wider text-fg-muted; }
 }
