@@ -1,5 +1,4 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
 import { updateSession } from "@/lib/supabase/middleware";
