@@ -1,12 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
-<<<<<<< HEAD
-import { createUserClient } from "@/lib/supabase/server";
-=======
 import { messages } from "@/lib/messages/en";
 import { createUserClient } from "@/lib/supabase/server";
 import { revalidatePublishedEvent } from "@/modules/events";
->>>>>>> f6494409b55491995e52f87840183f70b408f070
 import {
   buildVerificationMessage,
   setVerifiedSchema,
@@ -17,11 +13,6 @@ import {
   type UnpublishEventInput,
   type VerificationMessageTemplate,
 } from "./verification";
-<<<<<<< HEAD
-import { revalidatePublishedEvent } from "@/modules/events";
-import { messages } from "@/lib/messages/en";
-=======
->>>>>>> f6494409b55491995e52f87840183f70b408f070
 
 export type ActionResult<T = void> =
   | (T extends void ? { ok: true } : { ok: true } & T)
@@ -42,8 +33,6 @@ export type PublishedWithoutReviewRow = {
   after: Record<string, unknown> | null;
 };
 
-<<<<<<< HEAD
-=======
 function mapModerationError(rawMessage: string | undefined): string {
   const msg = rawMessage ?? "";
   if (msg) console.error("moderation rpc failed", msg);
@@ -56,7 +45,6 @@ function mapModerationError(rawMessage: string | undefined): string {
   return messages.errors.generic;
 }
 
->>>>>>> f6494409b55491995e52f87840183f70b408f070
 /**
  * FR-VER-1, FR-VER-6, FR-VER-8: Admin-only verification toggle via `public.set_verified`.
  * Postgres enforces `private.require_admin()` and writes to `audit_log`.
@@ -66,21 +54,13 @@ export async function setVerifiedAction(
 ): Promise<ActionResult<{ messageTemplate: VerificationMessageTemplate }>> {
   const parsed = setVerifiedSchema.safeParse(input);
   if (!parsed.success) {
-<<<<<<< HEAD
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
-=======
     return { ok: false, error: messages.errors.invalidInput };
->>>>>>> f6494409b55491995e52f87840183f70b408f070
   }
 
   const supabase = await createUserClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
   if (authError || !claims?.claims?.sub) {
-<<<<<<< HEAD
-    return { ok: false, error: "Authentication required" };
-=======
     return { ok: false, error: messages.errors.authRequired };
->>>>>>> f6494409b55491995e52f87840183f70b408f070
   }
 
   const { targetType, targetId, verified, reason, handle } = parsed.data;
@@ -92,17 +72,6 @@ export async function setVerifiedAction(
   });
 
   if (error) {
-<<<<<<< HEAD
-    return { ok: false, error: messages.verification.dbError };
-  }
-
-  revalidatePublishedEvent({
-    slug: handle && (targetType as string) === "event" ? handle : undefined,
-    pageHandle: handle && (targetType as string) === "page" ? handle : undefined,
-  });
-  if (handle) {
-    revalidatePath(targetType === "page" ? `/p/${handle}` : `/u/${handle}`);
-=======
     return { ok: false, error: mapModerationError(error.message) };
   }
 
@@ -122,7 +91,6 @@ export async function setVerifiedAction(
   });
   if (targetType === "profile" && handle) {
     revalidatePath(`/u/${handle}`);
->>>>>>> f6494409b55491995e52f87840183f70b408f070
   }
 
   return {
@@ -143,21 +111,13 @@ export async function unpublishEventAction(
 ): Promise<ActionResult> {
   const parsed = unpublishEventSchema.safeParse(input);
   if (!parsed.success) {
-<<<<<<< HEAD
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
-=======
     return { ok: false, error: messages.errors.invalidInput };
->>>>>>> f6494409b55491995e52f87840183f70b408f070
   }
 
   const supabase = await createUserClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
   if (authError || !claims?.claims?.sub) {
-<<<<<<< HEAD
-    return { ok: false, error: "Authentication required" };
-=======
     return { ok: false, error: messages.errors.authRequired };
->>>>>>> f6494409b55491995e52f87840183f70b408f070
   }
 
   const { eventId, reason, abuse, slug } = parsed.data;
@@ -168,57 +128,35 @@ export async function unpublishEventAction(
   });
 
   if (error) {
-<<<<<<< HEAD
-    return { ok: false, error: messages.verification.dbError };
-  }
-
-  revalidatePublishedEvent({ slug });
-
-=======
     return { ok: false, error: mapModerationError(error.message) };
   }
 
   revalidatePublishedEvent({ slug });
->>>>>>> f6494409b55491995e52f87840183f70b408f070
   return { ok: true };
 }
 
 /**
-<<<<<<< HEAD
- * FR-VER-6: Instant admin control to unpublish all upcoming approved events of an account or page.
-=======
  * FR-VER-6: Instant admin control to unpublish all upcoming approved events of an account or page,
  * revalidating /, every affected /e/<slug>, and the host /p/<handle>.
->>>>>>> f6494409b55491995e52f87840183f70b408f070
  */
 export async function unpublishAllAction(
   input: UnpublishAllInput,
 ): Promise<ActionResult<{ unpublishedCount: number }>> {
   const parsed = unpublishAllSchema.safeParse(input);
   if (!parsed.success) {
-<<<<<<< HEAD
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
-=======
     return { ok: false, error: messages.errors.invalidInput };
->>>>>>> f6494409b55491995e52f87840183f70b408f070
   }
 
   const supabase = await createUserClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
   if (authError || !claims?.claims?.sub) {
-<<<<<<< HEAD
-    return { ok: false, error: "Authentication required" };
-  }
-
-  const { targetType, targetId, reason } = parsed.data;
-=======
     return { ok: false, error: messages.errors.authRequired };
   }
 
   const { targetType, targetId, reason } = parsed.data;
 
   // Collect affected slugs (and page handle) before unpublish_all flips them to pending.
-  const filterCol = targetType === "profile" ? "submitted_by" : "host_page_id";
+  const filterCol = targetType === "profile" ? "submitted_ 동일하게" : "host_page_id";
   const [eventsRes, pageRes] = await Promise.all([
     supabase
       .from("events")
@@ -235,7 +173,6 @@ export async function unpublishAllAction(
     console.error("unpublishAll pre-query failed", eventsRes.error);
   }
 
->>>>>>> f6494409b55491995e52f87840183f70b408f070
   const { data, error } = await supabase.rpc("unpublish_all", {
     p_target_type: targetType,
     p_target_id: targetId,
@@ -243,20 +180,12 @@ export async function unpublishAllAction(
   });
 
   if (error) {
-<<<<<<< HEAD
-    return { ok: false, error: messages.verification.dbError };
-  }
-
-  revalidatePublishedEvent();
-=======
     return { ok: false, error: mapModerationError(error.message) };
   }
 
   const slugs = ((eventsRes.data ?? []) as { slug: string }[]).map((r) => r.slug);
   const pageHandle = (pageRes.data as { handle: string } | null)?.handle;
   revalidatePublishedEvent({ slugs, pageHandle });
-
->>>>>>> f6494409b55491995e52f87840183f70b408f070
   return { ok: true, unpublishedCount: typeof data === "number" ? data : 0 };
 }
 
@@ -269,11 +198,7 @@ export async function listPublishedWithoutReview(
   const supabase = await createUserClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
   if (authError || !claims?.claims?.sub) {
-<<<<<<< HEAD
-    return { ok: false, error: "Authentication required" };
-=======
     return { ok: false, error: messages.errors.authRequired };
->>>>>>> f6494409b55491995e52f87840183f70b408f070
   }
 
   const { data, error } = await supabase.rpc("published_without_review", {
@@ -281,11 +206,7 @@ export async function listPublishedWithoutReview(
   });
 
   if (error) {
-<<<<<<< HEAD
-    return { ok: false, error: messages.verification.dbError };
-=======
     return { ok: false, error: mapModerationError(error.message) };
->>>>>>> f6494409b55491995e52f87840183f70b408f070
   }
 
   return { ok: true, items: (data ?? []) as PublishedWithoutReviewRow[] };
