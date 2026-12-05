@@ -4,7 +4,9 @@
  */
 export {
   getPageVerificationStatus,
+  listMyPages,
   listPagesNeedingReconfirmation,
+  type MyPage,
   type PublicPageVerification,
   type ReconfirmVerificationPage,
 } from "./queries";

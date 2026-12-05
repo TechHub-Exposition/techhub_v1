@@ -73,3 +73,16 @@ export async function listPagesNeedingReconfirmation(): Promise<
     updated_at: row.page.updated_at,
   }));
 }
+
+export type MyPage = { id: string; handle: string; name: string };
+
+/**
+ * Pages the signed-in user owns (public.my_pages(); owner_id itself is not readable through the
+ * API). Dynamic routes only: reads the session.
+ */
+export async function listMyPages(): Promise<MyPage[]> {
+  const supabase = await createUserClient();
+  const { data, error } = await supabase.rpc("my_pages").select("id, handle, name");
+  if (error || !data) return [];
+  return (Array.isArray(data) ? data : [data]) as MyPage[];
+}
