@@ -315,12 +315,32 @@ export function EventDetailView({ event }: { event: EventDetail }) {
         <section className="card flex flex-col gap-4">
           <h2 className="text-lg font-semibold text-fg">{messages.eventDetail.sectionsHeading}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            {Object.entries(event.details).map(([key, value]) => (
-              <div key={key} className="flex flex-col gap-1">
-                <p className="text-xs uppercase tracking-wide text-fg-muted">{key.replace(/([A-Z])/g, " $1").trim()}</p>
-                <p className="text-sm text-fg">{String(value)}</p>
-              </div>
-            ))}
+            {Object.entries(event.details).map(([key, value]) => {
+              // Map snake_case keys to labels in en.ts
+              const labelKey = key.replace(/_([a-z])/g, (g) => g[1].toUpperCase());
+              const label = (messages.eventDetail as any)[labelKey] ?? key.replace(/_/g, " ");
+
+              let displayValue = String(value);
+              if (typeof value === "boolean") {
+                displayValue = value ? "Yes" : "No";
+              } else if (typeof value === "string" && isSafeHttpsUrl(value)) {
+                return (
+                  <div key={key} className="flex flex-col gap-1">
+                    <p className="text-xs uppercase tracking-wide text-fg-muted">{label}</p>
+                    <a href={value} target="_blank" rel="noopener noreferrer nofollow ugc" className="text-sm text-gold-400 underline hover:text-gold-200">
+                      {value}
+                    </a>
+                  </div>
+                );
+              }
+
+              return (
+                <div key={key} className="flex flex-col gap-1">
+                  <p className="text-xs uppercase tracking-wide text-fg-muted">{label}</p>
+                  <p className="text-sm text-fg">{displayValue}</p>
+                </div>
+              );
+            })}
           </div>
         </section>
       ) : null}

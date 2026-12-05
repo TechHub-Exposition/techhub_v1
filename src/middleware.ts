@@ -31,7 +31,7 @@ export async function middleware(request: NextRequest) {
       });
 
       if (res.ok) {
-        const data = await res.text();
+        const data = await res.json();
         if (data === "gone") {
           // FR-SEO-10: Return HTTP 410 directly from /e/[slug] without a redirect.
           return new NextResponse(

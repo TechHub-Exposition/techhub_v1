@@ -57,6 +57,10 @@ export const messages = {
     cancelledBanner: "Cancelled — this event will no longer take place.",
     goneTitle: "Event removed",
     goneBody: "This event has been removed for violating Techhub guidelines.",
-    dbError: "A database error occurred. Please try again later.",
+    // Subtype labels
+    ctfFormat: "CTF Format",
+    teamSizeMin: "Min Team Size",
+    teamSizeMax: "Max Team Size",
+    cvRequired: "CV Required",
   },
 } as const;
