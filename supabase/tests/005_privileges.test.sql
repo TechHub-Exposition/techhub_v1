@@ -24,7 +24,7 @@ select is(
   'public.delete_comment, public.delete_my_account, public.event_reaction_counts, public.event_route_status, '
   'public.get_article_body, '
   'public.get_public_profile, public.get_submitter_contact, public.hide_comment, public.institution_feed, '
-  'public.link_page_institution, public.list_comments, public.mark_institution_seen, public.merge_page, '
+  'public.link_page_institution, public.list_comments, public.mark_institution_seen, public.merge_institution, public.merge_page, '
   'public.my_pages, public.page_follower_counts, public.possible_duplicates, public.published_without_review, '
   'public.reject_event, public.reject_page, public.resolve_institution_request, public.resolve_report, '
   'public.respond_transfer, public.review_article, public.search_events, public.set_verified, '

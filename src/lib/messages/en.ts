@@ -226,4 +226,19 @@ export const messages = {
   comments: {
     deletedUser: "Deleted user",
   },
+  // FR-INST-1, FR-ADM-10: admin-managed institutions list, and merging/requesting one.
+  institutions: {
+    requestSubmitted: "Thanks, we'll review your request.",
+    errors: {
+      invalid: "Please check this field.",
+      slugFormat: "Slugs are lowercase letters, numbers and hyphens, up to 80 characters.",
+      slugTaken: "That slug is already in use.",
+      nameLength: "Name must be 2 to 120 characters.",
+      shortNameTooLong: "Short name can be at most 20 characters.",
+      website: "Use a full https:// link, up to 300 characters.",
+      cannotMergeSame: "An institution can't be merged into itself.",
+      requestNotOpen: "This request has already been resolved.",
+      rateLimited: "You can only submit a few institution requests per day. Please try again tomorrow.",
+    },
+  },
 } as const;
