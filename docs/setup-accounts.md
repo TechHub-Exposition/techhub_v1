@@ -126,7 +126,7 @@ Two Workers, both defined in `wrangler.jsonc`:
 |---|---|---|
 | Worker name | `techhub-dev` (top level of `wrangler.jsonc`) | `techhub` (`env.prod`) |
 | Deployed by | Cloudflare Workers Build, every push to `main` | GitHub Actions `deploy.yml`, `v*` tag only |
-| URL | `https://techhub-dev.techhub-exposition.workers.dev` (Access-gated) | `https://techhub.exposition.lk` |
+| URL | `https://techhub-dev.techhub-exposition.workers.dev` (public until Access is enabled, see §6) | `https://techhub.exposition.lk` |
 | Supabase | `techhub-dev` | `techhub-prod` |
 | KV (incremental cache) | `techhub-dev-opennext-cache` | `techhub-prod-opennext-cache` |
 | D1 (tag cache) | `techhub-dev-tag-cache` | `techhub-prod-tag-cache` |
@@ -197,7 +197,7 @@ and stored as **plain text**:
 Never put a secret key, a `service_role` key or a prod value here, or anywhere in Cloudflare.
 
 **Settings > Domains & Routes > workers.dev**: enable Cloudflare Access so only the team can open
-dev (ENV-6). Add the same URL to the dev Supabase redirect list (above).
+dev (ENV-6), once Access is available (§6; deferred for now). Add the same URL to the dev Supabase redirect list (above).
 
 ### 4. Production Worker
 
@@ -213,11 +213,16 @@ and **D1: Edit** (the deploy writes the prebuilt pages to KV and creates the D1 
 
 ### 6. Access and alerts
 
-1. Cloudflare Access (Zero Trust, free to 50 users): applications covering the `techhub-dev`
-   workers.dev hostname and the preview hostnames, allowing the team's emails; a service token
-   for Playwright. Add a **Service Auth** policy for that token to the same applications, then
-   store its Client ID and Secret as `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` in the
-   `preview` GitHub environment.
+1. Cloudflare Access (Zero Trust, free to 50 users) is **deferred**: activating Zero Trust needs
+   a payment card on the account, which we can't add yet. Until then `techhub-dev` and every PR
+   preview are **publicly reachable** by anyone with the URL. They send
+   `X-Robots-Tag: noindex, nofollow` (`src/lib/robots-headers.ts`), so search engines skip them,
+   but treat dev data as public: no real personal data in dev. Playwright runs against previews
+   without Access headers. When a card is available: create applications covering the
+   `techhub-dev` workers.dev hostname and the preview hostnames, allowing the team's emails; add
+   a service token with a **Service Auth** policy on the same applications, and store its Client
+   ID and Secret as `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` in the `preview` GitHub
+   environment. The e2e job sends them automatically when set.
 2. Alerts: Cloudflare's Free notifications can't alert at 70% of daily requests or on CPU-limit
    errors, so `.github/workflows/usage-alert.yml` does (NFR-COST-4), plus an UptimeRobot check on
    `/` (NFR-REL-5). Setup: `docs/runbooks/monitoring.md`. Watch **KV writes**
@@ -236,7 +241,7 @@ Environments (Settings > Environments):
 
 | Environment | Secrets | Variables |
 |---|---|---|
-| `preview` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (Access service token for Playwright) | dev `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` |
+| `preview` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (optional; only once Access is enabled, §6) | dev `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` |
 | `dev` | `SUPABASE_DB_URL` (dev), for migrations on `main`. **Not set yet**, so migrations are manual (see above). The dev Worker itself is deployed by Workers Build. | none |
 | `backup` | `SUPABASE_DB_URL` (prod, Session pooler) | `BACKUP_AGE_RECIPIENT` (age public key); no required reviewer; `main` only |
 | `monitoring` | `CF_ANALYTICS_TOKEN` (Account Analytics: Read only), `CLOUDFLARE_ACCOUNT_ID` | `ALERT_ASSIGNEES` (GitHub logins); no required reviewer; `main` only. See `docs/runbooks/monitoring.md` |

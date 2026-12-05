@@ -1,7 +1,8 @@
 import { test as base, expect } from "@playwright/test";
 
 /**
- * Previews sit behind Cloudflare Access. When a service token is configured, send its headers on
+ * If previews sit behind Cloudflare Access (deferred: needs a card on the account), and a service
+ * token is configured, send its headers on
  * requests to the app's own origin only, so the token never reaches Supabase or any other host.
  */
 export const test = base.extend({
