@@ -179,7 +179,7 @@ Worker `techhub-dev` > **Settings > Build**:
 | Build command | `pnpm exec opennextjs-cloudflare build` |
 | Deploy command | `pnpm exec opennextjs-cloudflare deploy --env=""` |
 | Builds for non-production branches | Off (PR previews come from `preview.yml`) |
-| Preview URLs (Domains & Routes) | Off (matches `"preview_urls": false`) |
+| Preview URLs (Domains & Routes) | On (matches `"preview_urls": true`; PR previews need it) |
 | Root directory | `/` |
 
 `--env=""` explicitly selects the top-level (dev) config. Do not use `--env prod` here.
