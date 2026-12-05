@@ -7,7 +7,7 @@ SHELL := /bin/bash
 NPX      := pnpm exec
 SUPABASE := $(NPX) supabase
 
-.PHONY: help install hooks dev lint typecheck test test-e2e check \
+.PHONY: help install hooks dev lint typecheck test test-e2e e2e-install check \
         db-start db-stop db-reset db-test db-lint db-diff db-types db-restore-test seed-import db-seed-dev \
         build build-worker preview deploy-dev deploy-prod worker-size bundle-scan cf-usage secret-scan cf-typegen clean
 
@@ -34,8 +34,11 @@ typecheck: ## TypeScript strict type check
 test: ## Unit tests (Vitest)
 	pnpm test
 
-test-e2e: ## End-to-end tests (Playwright) - not set up yet
-	@echo "Playwright is not set up yet (NFR-MNT-4). Add it with the first user journey." && exit 1
+test-e2e: ## End-to-end tests (Playwright). Local: reuses or starts `make dev`. E2E_BASE_URL=... for a preview
+	$(NPX) playwright test
+
+e2e-install: ## Install the Playwright Chromium build (run once per clone)
+	$(NPX) playwright install chromium
 
 check: lint typecheck test ## Everything CI runs that needs no database
 
