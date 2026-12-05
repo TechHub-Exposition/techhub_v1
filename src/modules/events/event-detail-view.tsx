@@ -318,7 +318,7 @@ export function EventDetailView({ event }: { event: EventDetail }) {
             {Object.entries(event.details).map(([key, value]) => {
               // Map snake_case keys to labels in en.ts
               const labelKey = key.replace(/_([a-z])/g, (g) => g[1].toUpperCase());
-              const label = (messages.eventDetail as any)[labelKey] ?? key.replace(/_/g, " ");
+              const label = (messages.eventDetail as Record<string, string>)[labelKey] ?? key.replace(/_/g, " ");
 
               let displayValue = String(value);
               if (typeof value === "boolean") {
