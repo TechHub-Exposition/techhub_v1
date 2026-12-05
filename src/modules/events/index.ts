@@ -13,7 +13,22 @@ export {
   type EventRouteStatus,
   type TopicLabel,
 } from "./queries";
-export { revalidatePublishedEvent } from "./revalidation";
+export { revalidatePublishedEvent, type RevalidatePublishedEventParams } from "./revalidation";
+export {
+  needsPublicRevalidation,
+  publishedOnInsert,
+  publishedWithoutReview,
+  unpublishedByEdit,
+  type EventLifecycleSnapshot,
+} from "./lifecycle";
+export { submitEventAction, editEventAction } from "./actions";
+export {
+  submitEventSchema,
+  editEventSchema,
+  type SubmitEventInput,
+  type EditEventInput,
+  type ActionResult,
+} from "./schemas";
 export {
   EVENT_CSV_COLUMNS,
   parseCsv,

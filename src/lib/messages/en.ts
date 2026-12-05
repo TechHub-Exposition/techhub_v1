@@ -194,6 +194,7 @@ export const messages = {
     invalidInput: "Invalid input.",
     notApproved: "This event is not currently approved.",
     forbidden: "You do not have permission to perform this action.",
+    rateLimited: "You have submitted too many events recently. Please try again later.",
     notFound: "The requested record was not found.",
     generic: "Something went wrong. Please try again.",
   },
