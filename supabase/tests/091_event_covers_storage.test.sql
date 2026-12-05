@@ -37,6 +37,7 @@ select ok(
 );
 
 -- Seed one object owned by Alice and one owned by Bob for anon/cross-user/admin tests
+-- (Note: seeding Alice's object logs 1 upload in private.event_cover_upload_log for Alice.)
 insert into storage.objects (bucket_id, name, owner, metadata) values
   ('event-covers',
    '10000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000001.webp',
@@ -62,10 +63,7 @@ select throws_ok(
   '42501', null, 'anon cannot insert into event-covers'
 );
 update storage.objects set metadata = '{"size": 999}'::jsonb where bucket_id = 'event-covers';
-select throws_ok(
-  $$ delete from storage.objects where bucket_id = 'event-covers' $$,
-  '42501', null, 'anon cannot delete from event-covers'
-);
+delete from storage.objects where bucket_id = 'event-covers';
 select throws_ok(
   $$ select * from private.event_cover_upload_log $$,
   '42501', null, 'anon cannot read private.event_cover_upload_log'
@@ -79,6 +77,11 @@ select is(
      and name = '10000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-000000000001.webp'),
   1024,
   'anon cannot update event-covers'
+);
+select is(
+  (select count(*) from storage.objects where bucket_id = 'event-covers')::int,
+  2,
+  'anon cannot delete from event-covers'
 );
 
 -- authenticated user A (Alice) ------------------------------------------------------------------
@@ -103,7 +106,7 @@ select is(
   'authenticated user A sees 0 rows for user B objects'
 );
 
--- Upload #1 for Alice
+-- Upload #2 for Alice (1 seeded + 1 here = 2 total in upload log)
 select lives_ok(
   $$ insert into storage.objects (bucket_id, name, owner, metadata)
      values ('event-covers',
@@ -171,7 +174,8 @@ select throws_ok(
   '42501', null, 'user A cannot insert non-webp extension'
 );
 
--- Daily quota test for user A: 1st upload above + 9 more = 10; deleting some does not reset the 10/day cap.
+-- Daily quota test for user A: 2 uploads logged above + 8 more (10..17) = 10 total;
+-- deleting some does not reset the 10/day cap.
 select lives_ok(
   $$ insert into storage.objects (bucket_id, name, owner, metadata)
      select
@@ -179,7 +183,7 @@ select lives_ok(
        '10000000-0000-4000-8000-000000000002/00000000-0000-4000-8000-' || lpad(g::text, 12, '0') || '.webp',
        auth.uid(),
        '{"size": 1024, "mimetype": "image/webp"}'::jsonb
-     from generate_series(10, 18) as g $$,
+     from generate_series(10, 17) as g $$,
   'user A can upload up to 10 objects in 24h'
 );
 
