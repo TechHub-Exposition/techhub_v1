@@ -13,12 +13,20 @@ export type EventCard = {
 
 export type EventRouteStatus = "ok" | "gone" | "not_found";
 
+export type TopicLabel = {
+  slug: string;
+  name: string;
+};
+
 export type EventDetail = {
   id: string;
   slug: string;
   type: string;
+  typeName: string;
+  schemaOrgType: string;
   subtype: string | null;
-  topics: string[];
+  subtypeName: string | null;
+  topics: TopicLabel[];
   title: string;
   summary: string;
   descriptionMd: string | null;
@@ -79,15 +87,51 @@ type RawDetailRow = {
   cover_path: string | null;
   status: "pending" | "approved" | "rejected";
   cancelled_at: string | null;
+  event_type: { name: string; schema_org_type: string } | null;
   host_page: { handle: string; name: string; verified: boolean } | null;
   submitter: { handle: string | null; display_name: string | null; verified: boolean } | null;
   institution: { name: string } | null;
 };
 
 const DETAIL_SELECT =
-  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, mode, venue_name, address, city, online_url, registration_mode, registration_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), institution:institutions(name)";
+  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, mode, venue_name, address, city, online_url, registration_mode, registration_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, event_type:event_types(name, schema_org_type), host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), institution:institutions(name)";
 
-function mapDetailRow(row: RawDetailRow): EventDetail {
+async function resolveLookupLabels(
+  supabase: ReturnType<typeof createPublicClient>,
+  row: RawDetailRow,
+): Promise<{ subtypeName: string | null; topicLabels: TopicLabel[] }> {
+  const [subtypeRes, topicsRes] = await Promise.all([
+    row.subtype
+      ? supabase
+          .from("event_subtypes")
+          .select("name")
+          .eq("type", row.type)
+          .eq("slug", row.subtype)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    row.topics.length > 0
+      ? supabase.from("topics").select("slug, name").in("slug", row.topics)
+      : Promise.resolve({ data: [] as TopicLabel[] }),
+  ]);
+
+  const topicMap = new Map(
+    ((topicsRes.data ?? []) as TopicLabel[]).map((t) => [t.slug, t.name]),
+  );
+
+  return {
+    subtypeName: (subtypeRes.data as { name: string } | null)?.name ?? null,
+    topicLabels: (row.topics ?? []).map((slug) => ({
+      slug,
+      name: topicMap.get(slug) ?? slug,
+    })),
+  };
+}
+
+function mapDetailRow(
+  row: RawDetailRow,
+  subtypeName: string | null,
+  topicLabels: TopicLabel[],
+): EventDetail {
   const hostIsPage = Boolean(row.host_page);
   const hostName = row.host_page?.name ?? row.submitter?.display_name ?? null;
   const hostHandle = row.host_page?.handle ?? row.submitter?.handle ?? null;
@@ -99,8 +143,11 @@ function mapDetailRow(row: RawDetailRow): EventDetail {
     id: row.id,
     slug: row.slug,
     type: row.type,
+    typeName: row.event_type?.name ?? row.type,
+    schemaOrgType: row.event_type?.schema_org_type ?? "Event",
     subtype: row.subtype,
-    topics: row.topics ?? [],
+    subtypeName,
+    topics: topicLabels,
     title: row.title,
     summary: row.summary,
     descriptionMd: row.description_md,
@@ -129,7 +176,9 @@ function mapDetailRow(row: RawDetailRow): EventDetail {
 }
 
 /**
- * Reads upcoming approved, non-cancelled events via createPublicClient() (FR-EVT-6).
+ * Reads upcoming approved, non-cancelled, non-removed events via createPublicClient().
+ * Throws at request time on DB/network errors so ISR keeps serving the last good page;
+ * only falls back to [] during build-time prerender when Supabase is unreachable.
  */
 export async function listUpcomingEvents(): Promise<EventCard[]> {
   try {
@@ -141,13 +190,16 @@ export async function listUpcomingEvents(): Promise<EventCard[]> {
       )
       .eq("status", "approved")
       .is("cancelled_at", null)
+      .is("removed_at", null)
       .gte("ends_at", new Date().toISOString())
       .order("starts_at", { ascending: true })
       .limit(20);
 
-    if (error || !data) return [];
+    if (error) {
+      throw new Error(error.message);
+    }
 
-    return (data as unknown as RawCardRow[]).map((row) => {
+    return ((data ?? []) as unknown as RawCardRow[]).map((row) => {
       const hostName = row.host_page?.name ?? row.submitter?.display_name ?? null;
       const hostVerified = row.host_page
         ? Boolean(row.host_page.verified)
@@ -162,66 +214,74 @@ export async function listUpcomingEvents(): Promise<EventCard[]> {
         autoApproved: Boolean(row.auto_approved),
       };
     });
-  } catch {
-    return [];
+  } catch (err) {
+    console.error("listUpcomingEvents failed:", err);
+    if (process.env.NEXT_PHASE === "phase-production-build") {
+      return [];
+    }
+    throw err;
   }
 }
 
 /**
  * FR-EVT-4 / FR-SEO-10: Determines whether /e/[slug] is 'ok', 'gone' (410), or 'not_found' (404).
+ * Throws on Supabase/network errors so Next.js returns 5xx instead of a soft 404.
  */
 export async function getEventRouteStatus(slug: string): Promise<EventRouteStatus> {
-  try {
-    const supabase = createPublicClient();
-    const { data, error } = await supabase.rpc("event_route_status", { p_slug: slug });
-    if (error || (data !== "ok" && data !== "gone" && data !== "not_found")) {
-      return "not_found";
-    }
-    return data;
-  } catch {
-    return "not_found";
+  const supabase = createPublicClient();
+  const { data, error } = await supabase.rpc("event_route_status", { p_slug: slug });
+  if (error || (data !== "ok" && data !== "gone" && data !== "not_found")) {
+    console.error("getEventRouteStatus failed:", error);
+    throw new Error(error?.message ?? "Unexpected event_route_status response");
   }
+  return data;
 }
 
 /**
  * Public cookie-less detail query for approved events (safe for ISR).
  */
 export async function getPublicEventBySlug(slug: string): Promise<EventDetail | null> {
-  try {
-    const supabase = createPublicClient();
-    const { data, error } = await supabase
-      .from("events")
-      .select(DETAIL_SELECT)
-      .eq("slug", slug)
-      .eq("status", "approved")
-      .maybeSingle();
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("events")
+    .select(DETAIL_SELECT)
+    .eq("slug", slug)
+    .eq("status", "approved")
+    .maybeSingle();
 
-    if (error || !data) return null;
-    return mapDetailRow(data as unknown as RawDetailRow);
-  } catch {
-    return null;
+  if (error) {
+    console.error("getPublicEventBySlug failed:", error);
+    throw new Error(error.message);
   }
+  if (!data) return null;
+
+  const row = data as unknown as RawDetailRow;
+  const { subtypeName, topicLabels } = await resolveLookupLabels(supabase, row);
+  return mapDetailRow(row, subtypeName, topicLabels);
 }
 
 /**
- * FR-EVT-4: Dynamic user-scoped fallback for pending/rejected slugs.
- * RLS ensures only the submitter or an admin receives a row; everyone else gets null (404).
+ * FR-EVT-4: Dynamic user-scoped query for /me/events/[slug] (submitter or admin viewing
+ * pending/rejected events). RLS enforces access.
  */
 export async function getRestrictedEventBySlug(slug: string): Promise<EventDetail | null> {
-  try {
-    const supabase = await createUserClient();
-    const { data: claims, error: authError } = await supabase.auth.getClaims();
-    if (authError || !claims?.claims?.sub) return null;
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) return null;
 
-    const { data, error } = await supabase
-      .from("events")
-      .select(DETAIL_SELECT)
-      .eq("slug", slug)
-      .maybeSingle();
+  const { data, error } = await supabase
+    .from("events")
+    .select(DETAIL_SELECT)
+    .eq("slug", slug)
+    .maybeSingle();
 
-    if (error || !data) return null;
-    return mapDetailRow(data as unknown as RawDetailRow);
-  } catch {
-    return null;
+  if (error) {
+    console.error("getRestrictedEventBySlug failed:", error);
+    throw new Error(error.message);
   }
+  if (!data) return null;
+
+  const row = data as unknown as RawDetailRow;
+  const { subtypeName, topicLabels } = await resolveLookupLabels(createPublicClient(), row);
+  return mapDetailRow(row, subtypeName, topicLabels);
 }

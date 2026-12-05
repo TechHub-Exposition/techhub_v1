@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildEventJsonLd, serializeJsonLd } from "./json-ld";
+import { buildBreadcrumbJsonLd, buildEventJsonLd, serializeJsonLd } from "./json-ld";
 
 describe("json-ld (FR-EVT-6, SEC-8)", () => {
   const baseEvent = {
@@ -28,5 +28,15 @@ describe("json-ld (FR-EVT-6, SEC-8)", () => {
   it("sets EventCancelled when cancelledAt is present", () => {
     const ld = buildEventJsonLd({ ...baseEvent, cancelledAt: "2026-12-05T00:00:00Z" });
     expect(ld.eventStatus).toBe("https://schema.org/EventCancelled");
+  });
+
+  it("builds BreadcrumbList JSON-LD (FR-SEO-12)", () => {
+    const crumbs = buildBreadcrumbJsonLd([
+      { name: "Home", url: "https://techhub.exposition.lk/" },
+      { name: "Hackathons", url: "https://techhub.exposition.lk/?type=hackathons" },
+      { name: "HackX", url: "https://techhub.exposition.lk/e/hackx" },
+    ]);
+    expect(crumbs["@type"]).toBe("BreadcrumbList");
+    expect((crumbs.itemListElement as unknown[]).length).toBe(3);
   });
 });

@@ -35,7 +35,7 @@ export function SafeMarkdown({ content }: SafeMarkdownProps) {
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer nofollow ugc"
-                className="text-amber-300 underline underline-offset-2 hover:text-amber-200"
+                className="text-gold-400 underline underline-offset-2 hover:text-gold-200"
               >
                 {children}
               </a>

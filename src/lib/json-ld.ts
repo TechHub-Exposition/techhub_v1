@@ -4,6 +4,7 @@ export type EventJsonLdInput = {
   slug: string;
   title: string;
   summary: string;
+  schemaOrgType?: string | null;
   startsAt: string;
   endsAt: string;
   mode: "in_person" | "online" | "hybrid";
@@ -15,6 +16,11 @@ export type EventJsonLdInput = {
   registrationUrl: string | null;
   hostName: string | null;
   siteUrl: string;
+};
+
+export type BreadcrumbItem = {
+  name: string;
+  url?: string;
 };
 
 /**
@@ -49,7 +55,7 @@ export function buildEventJsonLd(event: EventJsonLdInput): Record<string, unknow
 
   return {
     "@context": "https://schema.org",
-    "@type": "Event",
+    "@type": event.schemaOrgType || "Event",
     name: event.title,
     description: event.summary,
     startDate: event.startsAt,
@@ -72,6 +78,22 @@ export function buildEventJsonLd(event: EventJsonLdInput): Record<string, unknow
               : `${event.siteUrl}/e/${event.slug}`,
           }
         : undefined,
+  };
+}
+
+/**
+ * FR-SEO-12: BreadcrumbList JSON-LD for Home › Type › Subtype › Event.
+ */
+export function buildBreadcrumbJsonLd(items: BreadcrumbItem[]): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((entry, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: entry.name,
+      ...(entry.url ? { item: entry.url } : {}),
+    })),
   };
 }
 
