@@ -2,39 +2,29 @@ import { describe, expect, it, vi } from "vitest";
 import { listUpcomingEvents } from "./queries";
 import { createPublicClient } from "@/lib/supabase/public";
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/public", () => ({
   createPublicClient: vi.fn(),
 }));
 
-interface MockSupabase {
-  from: ReturnType<typeof vi.fn>;
-  select: ReturnType<typeof vi.fn>;
-  eq: ReturnType<typeof vi.fn>;
-  gte: ReturnType<typeof vi.fn>;
-  order: ReturnType<typeof vi.fn>;
-  limit: ReturnType<typeof vi.fn>;
-  _mockData: any;
-}
-
 describe("listUpcomingEvents (FR-VER-1)", () => {
+  let mockRows: any[] = [];
   const mockSupabase = {
     from: vi.fn().mockReturnThis(),
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
+    is: vi.fn().mockReturnThis(),
     gte: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
-    limit: vi.fn(function (this: MockSupabase) {
-      return {
-        data: this._mockData,
-        error: null,
-      };
-    }),
-    _mockData: null as any,
-  } satisfies MockSupabase;
+    limit: vi.fn().mockImplementation(() => ({
+      data: mockRows,
+      error: null,
+    })),
+  };
 
   it("correctly maps hostVerified for page-hosted events", async () => {
     (createPublicClient as any).mockReturnValue(mockSupabase);
-    mockSupabase._mockData = [
+    mockRows = [
       {
         slug: "event-1",
         title: "Event 1",
@@ -62,7 +52,7 @@ describe("listUpcomingEvents (FR-VER-1)", () => {
 
   it("correctly maps hostVerified for profile-submitted events (no host page)", async () => {
     (createPublicClient as any).mockReturnValue(mockSupabase);
-    mockSupabase._mockData = [
+    mockRows = [
       {
         slug: "event-3",
         title: "Event 3",
@@ -90,7 +80,7 @@ describe("listUpcomingEvents (FR-VER-1)", () => {
 
   it("handles events with no host or submitter", async () => {
     (createPublicClient as any).mockReturnValue(mockSupabase);
-    mockSupabase._mockData = [
+    mockRows = [
       {
         slug: "event-5",
         title: "Event 5",
@@ -104,5 +94,14 @@ describe("listUpcomingEvents (FR-VER-1)", () => {
     const events = await listUpcomingEvents();
     expect(events[0].hostName).toBeNull();
     expect(events[0].hostVerified).toBe(false);
+  });
+
+  it("filters out cancelled and removed events", async () => {
+    (createPublicClient as any).mockReturnValue(mockSupabase);
+    // The test verifies that the query includes the filters.
+    // Since we mock the final result, we check if .is was called.
+    await listUpcomingEvents();
+    expect(mockSupabase.is).toHaveBeenCalledWith("cancelled_at", null);
+    expect(mockSupabase.is).toHaveBeenCalledWith("removed_at", null);
   });
 });

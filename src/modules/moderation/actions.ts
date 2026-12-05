@@ -35,6 +35,7 @@ export type PublishedWithoutReviewRow = {
 
 function mapModerationError(rawMessage: string | undefined): string {
   const msg = rawMessage ?? "";
+  if (msg) console.error("moderation rpc failed", msg);
   if (msg.includes("forbidden")) return messages.errors.forbidden;
   if (msg.includes("not_approved")) return messages.errors.notApproved;
   if (msg.includes("not_found")) return messages.errors.notFound;
@@ -74,7 +75,18 @@ export async function setVerifiedAction(
     return { ok: false, error: mapModerationError(error.message) };
   }
 
+  // Collect affected event slugs to revalidate their individual pages
+  const filterCol = targetType === "profile" ? "submitted_by" : "host_page_id";
+  const { data: eventsData } = await supabase
+    .from("events")
+    .select("slug")
+    .eq("status", "approved")
+    .eq(filterCol, targetId);
+
+  const slugs = (eventsData as { slug: string }[] ?? []).map((r) => r.slug);
+
   revalidatePublishedEvent({
+    slugs,
     pageHandle: targetType === "page" ? handle : undefined,
   });
   if (targetType === "profile" && handle) {
@@ -156,6 +168,10 @@ export async function unpublishAllAction(
       ? supabase.from("pages").select("handle").eq("id", targetId).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
+
+  if (eventsRes.error) {
+    console.error("unpublishAll pre-query failed", eventsRes.error);
+  }
 
   const { data, error } = await supabase.rpc("unpublish_all", {
     p_target_type: targetType,

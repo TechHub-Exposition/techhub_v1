@@ -33,11 +33,21 @@ export async function listUpcomingEvents(): Promise<EventCard[]> {
         "slug, title, starts_at, auto_approved, host_page:pages(name, verified), submitter:profiles!events_submitted_by_fkey(display_name, verified)",
       )
       .eq("status", "approved")
+      .is("cancelled_at", null)
+      .is("removed_at", null)
       .gte("ends_at", new Date().toISOString())
       .order("starts_at", { ascending: true })
       .limit(20);
 
-    if (error || !data) return [];
+    if (error) {
+      console.error("listUpcomingEvents rpc failed", error);
+      if (process.env.NEXT_PHASE !== "phase-production-build") {
+        throw error;
+      }
+      return [];
+    }
+
+    if (!data) return [];
 
     return (data as unknown as RawEventRow[]).map((row) => {
       const hostName = row.host_page?.name ?? row.submitter?.display_name ?? null;
@@ -54,7 +64,11 @@ export async function listUpcomingEvents(): Promise<EventCard[]> {
         autoApproved: Boolean(row.auto_approved),
       };
     });
-  } catch {
+  } catch (e) {
+    console.error("listUpcomingEvents failed", e);
+    if (process.env.NEXT_PHASE !== "phase-production-build") {
+      throw e;
+    }
     return [];
   }
 }
