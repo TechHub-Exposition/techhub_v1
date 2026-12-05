@@ -316,13 +316,11 @@ export function EventDetailView({ event }: { event: EventDetail }) {
           <h2 className="text-lg font-semibold text-fg">{messages.eventDetail.sectionsHeading}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             {Object.entries(event.details).map(([key, value]) => {
-              // Map snake_case keys to labels in en.ts
-              const labelKey = key.replace(/_([a-z])/g, (g) => g[1].toUpperCase());
-              const label = (messages.eventDetail as Record<string, string>)[labelKey] ?? key.replace(/_/g, " ");
+              const label = (messages.subtypeFields as Record<string, string>)[key] ?? key.replace(/_/g, " ");
 
               let displayValue = String(value);
               if (typeof value === "boolean") {
-                displayValue = value ? "Yes" : "No";
+                displayValue = value ? messages.verification.yes : messages.verification.no;
               } else if (typeof value === "string" && isSafeHttpsUrl(value)) {
                 return (
                   <div key={key} className="flex flex-col gap-1">
