@@ -32,6 +32,7 @@ export const messages = {
       "Verification was cleared after an ownership transfer and requires admin re-confirmation.",
     autoApproved: "Published immediately (trusted)",
     pendingReview: "Pending admin review",
+    dbError: "A database error occurred. Please try again later.",
   },
   eventDetail: {
     breadcrumbHome: "Home",
@@ -56,5 +57,6 @@ export const messages = {
     cancelledBanner: "Cancelled — this event will no longer take place.",
     goneTitle: "Event removed",
     goneBody: "This event has been removed for violating Techhub guidelines.",
+    dbError: "A database error occurred. Please try again later.",
   },
 } as const;

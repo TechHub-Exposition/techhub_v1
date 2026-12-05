@@ -48,7 +48,7 @@ export async function listPagesNeedingReconfirmation(): Promise<
 
   const { data, error } = await supabase
     .from("pages")
-    .select("id, handle, name, owner_id, updated_at")
+    .select("id, handle, name, updated_at")
     .eq("reconfirm_verification", true)
     .order("updated_at", { ascending: false });
 

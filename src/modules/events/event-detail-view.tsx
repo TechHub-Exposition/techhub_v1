@@ -55,15 +55,17 @@ export function EventDetailView({ event }: { event: EventDetail }) {
 
   const breadcrumbItems: BreadcrumbItem[] = [
     { name: messages.eventDetail.breadcrumbHome, url: `${siteUrl}/` },
-    {
-      name: event.typeName,
-      url: `${siteUrl}/?type=${encodeURIComponent(event.type)}`,
-    },
+    ...(event.typeName ? [
+      {
+        name: event.typeName,
+        url: `${siteUrl}/events/${encodeURIComponent(event.type)}`,
+      },
+    ] : []),
     ...(event.subtype && event.subtypeName
       ? [
           {
             name: event.subtypeName,
-            url: `${siteUrl}/?type=${encodeURIComponent(event.type)}&subtype=${encodeURIComponent(event.subtype)}`,
+            url: `${siteUrl}/events/${encodeURIComponent(event.type)}/${encodeURIComponent(event.subtype)}`,
           },
         ]
       : []),
@@ -107,14 +109,14 @@ export function EventDetailView({ event }: { event: EventDetail }) {
           {messages.eventDetail.breadcrumbHome}
         </Link>
         <span aria-hidden="true">›</span>
-        <Link href={`/?type=${encodeURIComponent(event.type)}`} className="hover:text-fg">
+        <Link href={`/events/${encodeURIComponent(event.type)}`} className="hover:text-fg">
           {event.typeName}
         </Link>
         {event.subtype && event.subtypeName ? (
           <>
             <span aria-hidden="true">›</span>
             <Link
-              href={`/?type=${encodeURIComponent(event.type)}&subtype=${encodeURIComponent(event.subtype)}`}
+              href={`/events/${encodeURIComponent(event.type)}/${encodeURIComponent(event.subtype)}`}
               className="hover:text-fg"
             >
               {event.subtypeName}
@@ -306,6 +308,21 @@ export function EventDetailView({ event }: { event: EventDetail }) {
             </span>
           ))}
         </div>
+      ) : null}
+
+      {/* FR-TYPE-10: Event Details Sections */}
+      {Object.entries(event.details).length > 0 ? (
+        <section className="card flex flex-col gap-4">
+          <h2 className="text-lg font-semibold text-fg">{messages.eventDetail.sectionsHeading}</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {Object.entries(event.details).map(([key, value]) => (
+              <div key={key} className="flex flex-col gap-1">
+                <p className="text-xs uppercase tracking-wide text-fg-muted">{key.replace(/([A-Z])/g, " $1").trim()}</p>
+                <p className="text-sm text-fg">{String(value)}</p>
+              </div>
+            ))}
+          </div>
+        </section>
       ) : null}
 
       {/* FR-EVT-5: Sticky mobile bottom bar at 360px width */}

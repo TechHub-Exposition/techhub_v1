@@ -11,6 +11,8 @@ import {
   type UnpublishEventInput,
   type VerificationMessageTemplate,
 } from "./verification";
+import { revalidatePublishedEvent } from "@/modules/events";
+import { messages } from "@/lib/messages/en";
 
 export type ActionResult<T = void> =
   | (T extends void ? { ok: true } : { ok: true } & T)
@@ -58,10 +60,13 @@ export async function setVerifiedAction(
   });
 
   if (error) {
-    return { ok: false, error: error.message };
+    return { ok: false, error: messages.verification.dbError };
   }
 
-  revalidatePath("/");
+  revalidatePublishedEvent({
+    slug: handle ? (targetType === "event" ? handle : undefined) : undefined,
+    pageHandle: handle ? (targetType === "page" ? handle : undefined) : undefined,
+  });
   if (handle) {
     revalidatePath(targetType === "page" ? `/p/${handle}` : `/u/${handle}`);
   }
@@ -101,13 +106,10 @@ export async function unpublishEventAction(
   });
 
   if (error) {
-    return { ok: false, error: error.message };
+    return { ok: false, error: messages.verification.dbError };
   }
 
-  revalidatePath("/");
-  if (slug) {
-    revalidatePath(`/e/${slug}`);
-  }
+  revalidatePublishedEvent({ slug });
 
   return { ok: true };
 }
@@ -137,10 +139,10 @@ export async function unpublishAllAction(
   });
 
   if (error) {
-    return { ok: false, error: error.message };
+    return { ok: false, error: messages.verification.dbError };
   }
 
-  revalidatePath("/");
+  revalidatePublishedEvent();
   return { ok: true, unpublishedCount: typeof data === "number" ? data : 0 };
 }
 
@@ -161,7 +163,7 @@ export async function listPublishedWithoutReview(
   });
 
   if (error) {
-    return { ok: false, error: error.message };
+    return { ok: false, error: messages.verification.dbError };
   }
 
   return { ok: true, items: (data ?? []) as PublishedWithoutReviewRow[] };

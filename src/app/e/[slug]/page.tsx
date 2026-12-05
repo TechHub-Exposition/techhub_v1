@@ -11,6 +11,10 @@ import {
 // Submitter/admin previews of pending/rejected events live on /me/events/[slug].
 export const revalidate = 3600;
 
+export async function generateStaticParams() {
+  return [];
+}
+
 type PageProps = {
   params: Promise<{ slug: string }>;
 };
@@ -26,7 +30,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return { title: messages.brand.name };
   }
   return {
-    title: `${event.title} | ${messages.brand.name}`,
+    title: event.title,
     description: event.summary,
     openGraph: {
       title: event.title,

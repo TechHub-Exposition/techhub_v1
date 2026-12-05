@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createUserClient } from "@/lib/supabase/server";
 
@@ -114,6 +115,16 @@ async function resolveLookupLabels(
       : Promise.resolve({ data: [] as TopicLabel[] }),
   ]);
 
+  if (subtypeRes.error) {
+    console.error("resolveLookupLabels: subtype fetch failed", subtypeRes.error);
+    throw subtypeRes.error;
+  }
+
+  if (topicsRes.error) {
+    console.error("resolveLookupLabels: topics fetch failed", topicsRes.error);
+    throw topicsRes.error;
+  }
+
   const topicMap = new Map(
     ((topicsRes.data ?? []) as TopicLabel[]).map((t) => [t.slug, t.name]),
   );
@@ -227,7 +238,7 @@ export async function listUpcomingEvents(): Promise<EventCard[]> {
  * FR-EVT-4 / FR-SEO-10: Determines whether /e/[slug] is 'ok', 'gone' (410), or 'not_found' (404).
  * Throws on Supabase/network errors so Next.js returns 5xx instead of a soft 404.
  */
-export async function getEventRouteStatus(slug: string): Promise<EventRouteStatus> {
+export const getEventRouteStatus = cache(async (slug: string): Promise<EventRouteStatus> => {
   const supabase = createPublicClient();
   const { data, error } = await supabase.rpc("event_route_status", { p_slug: slug });
   if (error || (data !== "ok" && data !== "gone" && data !== "not_found")) {
@@ -235,12 +246,12 @@ export async function getEventRouteStatus(slug: string): Promise<EventRouteStatu
     throw new Error(error?.message ?? "Unexpected event_route_status response");
   }
   return data;
-}
+});
 
 /**
  * Public cookie-less detail query for approved events (safe for ISR).
  */
-export async function getPublicEventBySlug(slug: string): Promise<EventDetail | null> {
+export const getPublicEventBySlug = cache(async (slug: string): Promise<EventDetail | null> => {
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("events")
@@ -258,7 +269,7 @@ export async function getPublicEventBySlug(slug: string): Promise<EventDetail | 
   const row = data as unknown as RawDetailRow;
   const { subtypeName, topicLabels } = await resolveLookupLabels(supabase, row);
   return mapDetailRow(row, subtypeName, topicLabels);
-}
+});
 
 /**
  * FR-EVT-4: Dynamic user-scoped query for /me/events/[slug] (submitter or admin viewing
