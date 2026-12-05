@@ -17,7 +17,7 @@ export function VerifiedBadge({ verified, className }: VerifiedBadgeProps) {
     <span
       className={
         className ??
-        "inline-flex items-center justify-center rounded-full bg-amber-400/20 px-1.5 py-0.5 text-xs font-semibold text-amber-300"
+        "inline-flex items-center justify-center rounded-full bg-gold-400/20 px-1.5 py-0.5 text-xs font-semibold text-gold-200"
       }
       aria-label={messages.verification.badgeLabel}
       title={messages.verification.badgeTitle}

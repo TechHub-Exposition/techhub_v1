@@ -1,6 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { messages } from "@/lib/messages/en";
 import { createUserClient } from "@/lib/supabase/server";
+import { revalidatePublishedEvent } from "@/modules/events";
 import {
   buildVerificationMessage,
   setVerifiedSchema,
@@ -31,6 +33,17 @@ export type PublishedWithoutReviewRow = {
   after: Record<string, unknown> | null;
 };
 
+function mapModerationError(rawMessage: string | undefined): string {
+  const msg = rawMessage ?? "";
+  if (msg.includes("forbidden")) return messages.errors.forbidden;
+  if (msg.includes("not_approved")) return messages.errors.notApproved;
+  if (msg.includes("not_found")) return messages.errors.notFound;
+  if (msg.includes("reason_required") || msg.includes("invalid_target_type")) {
+    return messages.errors.invalidInput;
+  }
+  return messages.errors.generic;
+}
+
 /**
  * FR-VER-1, FR-VER-6, FR-VER-8: Admin-only verification toggle via `public.set_verified`.
  * Postgres enforces `private.require_admin()` and writes to `audit_log`.
@@ -40,13 +53,13 @@ export async function setVerifiedAction(
 ): Promise<ActionResult<{ messageTemplate: VerificationMessageTemplate }>> {
   const parsed = setVerifiedSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
+    return { ok: false, error: messages.errors.invalidInput };
   }
 
   const supabase = await createUserClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
   if (authError || !claims?.claims?.sub) {
-    return { ok: false, error: "Authentication required" };
+    return { ok: false, error: messages.errors.authRequired };
   }
 
   const { targetType, targetId, verified, reason, handle } = parsed.data;
@@ -58,12 +71,14 @@ export async function setVerifiedAction(
   });
 
   if (error) {
-    return { ok: false, error: error.message };
+    return { ok: false, error: mapModerationError(error.message) };
   }
 
-  revalidatePath("/");
-  if (handle) {
-    revalidatePath(targetType === "page" ? `/p/${handle}` : `/u/${handle}`);
+  revalidatePublishedEvent({
+    pageHandle: targetType === "page" ? handle : undefined,
+  });
+  if (targetType === "profile" && handle) {
+    revalidatePath(`/u/${handle}`);
   }
 
   return {
@@ -84,13 +99,13 @@ export async function unpublishEventAction(
 ): Promise<ActionResult> {
   const parsed = unpublishEventSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
+    return { ok: false, error: messages.errors.invalidInput };
   }
 
   const supabase = await createUserClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
   if (authError || !claims?.claims?.sub) {
-    return { ok: false, error: "Authentication required" };
+    return { ok: false, error: messages.errors.authRequired };
   }
 
   const { eventId, reason, abuse, slug } = parsed.data;
@@ -101,35 +116,47 @@ export async function unpublishEventAction(
   });
 
   if (error) {
-    return { ok: false, error: error.message };
+    return { ok: false, error: mapModerationError(error.message) };
   }
 
-  revalidatePath("/");
-  if (slug) {
-    revalidatePath(`/e/${slug}`);
-  }
-
+  revalidatePublishedEvent({ slug });
   return { ok: true };
 }
 
 /**
- * FR-VER-6: Instant admin control to unpublish all upcoming approved events of an account or page.
+ * FR-VER-6: Instant admin control to unpublish all upcoming approved events of an account or page,
+ * revalidating /, every affected /e/<slug>, and the host /p/<handle>.
  */
 export async function unpublishAllAction(
   input: UnpublishAllInput,
 ): Promise<ActionResult<{ unpublishedCount: number }>> {
   const parsed = unpublishAllSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
+    return { ok: false, error: messages.errors.invalidInput };
   }
 
   const supabase = await createUserClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
   if (authError || !claims?.claims?.sub) {
-    return { ok: false, error: "Authentication required" };
+    return { ok: false, error: messages.errors.authRequired };
   }
 
   const { targetType, targetId, reason } = parsed.data;
+
+  // Collect affected slugs (and page handle) before unpublish_all flips them to pending.
+  const filterCol = targetType === "profile" ? "submitted_by" : "host_page_id";
+  const [eventsRes, pageRes] = await Promise.all([
+    supabase
+      .from("events")
+      .select("slug")
+      .eq("status", "approved")
+      .gt("ends_at", new Date().toISOString())
+      .eq(filterCol, targetId),
+    targetType === "page"
+      ? supabase.from("pages").select("handle").eq("id", targetId).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
   const { data, error } = await supabase.rpc("unpublish_all", {
     p_target_type: targetType,
     p_target_id: targetId,
@@ -137,10 +164,13 @@ export async function unpublishAllAction(
   });
 
   if (error) {
-    return { ok: false, error: error.message };
+    return { ok: false, error: mapModerationError(error.message) };
   }
 
-  revalidatePath("/");
+  const slugs = ((eventsRes.data ?? []) as { slug: string }[]).map((r) => r.slug);
+  const pageHandle = (pageRes.data as { handle: string } | null)?.handle;
+  revalidatePublishedEvent({ slugs, pageHandle });
+
   return { ok: true, unpublishedCount: typeof data === "number" ? data : 0 };
 }
 
@@ -153,7 +183,7 @@ export async function listPublishedWithoutReview(
   const supabase = await createUserClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
   if (authError || !claims?.claims?.sub) {
-    return { ok: false, error: "Authentication required" };
+    return { ok: false, error: messages.errors.authRequired };
   }
 
   const { data, error } = await supabase.rpc("published_without_review", {
@@ -161,7 +191,7 @@ export async function listPublishedWithoutReview(
   });
 
   if (error) {
-    return { ok: false, error: error.message };
+    return { ok: false, error: mapModerationError(error.message) };
   }
 
   return { ok: true, items: (data ?? []) as PublishedWithoutReviewRow[] };

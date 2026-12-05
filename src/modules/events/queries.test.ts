@@ -1,0 +1,97 @@
+import { describe, expect, it, vi } from "vitest";
+import { listUpcomingEvents } from "./queries";
+import { createPublicClient } from "@/lib/supabase/public";
+
+vi.mock("@/lib/supabase/public", () => ({
+  createPublicClient: vi.fn(),
+}));
+
+describe("listUpcomingEvents (FR-VER-1)", () => {
+  const mockSupabase = {
+    from: vi.fn().mockReturnThis(),
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    gte: vi.fn().mockReturnThis(),
+    order: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockImplementation(function (limit) {
+      return {
+        data: (this as any)._mockData,
+        error: null,
+      };
+    }),
+  };
+
+  it("correctly maps hostVerified for page-hosted events", async () => {
+    (createPublicClient as any).mockReturnValue(mockSupabase);
+    mockSupabase._mockData = [
+      {
+        slug: "event-1",
+        title: "Event 1",
+        starts_at: "2026-12-10T00:00:00Z",
+        auto_approved: true,
+        host_page: { name: "GDG Colombo", verified: true },
+        submitter: { display_name: "User 1", verified: false },
+      },
+      {
+        slug: "event-2",
+        title: "Event 2",
+        starts_at: "2026-12-11T00:00:00Z",
+        auto_approved: true,
+        host_page: { name: "Unverified Page", verified: false },
+        submitter: { display_name: "User 2", verified: true },
+      },
+    ];
+
+    const events = await listUpcomingEvents();
+    expect(events[0].hostName).toBe("GDG Colombo");
+    expect(events[0].hostVerified).toBe(true);
+    expect(events[1].hostName).toBe("Unverified Page");
+    expect(events[1].hostVerified).toBe(false);
+  });
+
+  it("correctly maps hostVerified for profile-submitted events (no host page)", async () => {
+    (createPublicClient as any).mockReturnValue(mockSupabase);
+    mockSupabase._mockData = [
+      {
+        slug: "event-3",
+        title: "Event 3",
+        starts_at: "2026-12-12T00:00:00Z",
+        auto_approved: true,
+        host_page: null,
+        submitter: { display_name: "Verified User", verified: true },
+      },
+      {
+        slug: "event-4",
+        title: "Event 4",
+        starts_at: "2026-12-13T00:00:00Z",
+        auto_approved: true,
+        host_page: null,
+        submitter: { display_name: "Unverified User", verified: false },
+      },
+    ];
+
+    const events = await listUpcomingEvents();
+    expect(events[0].hostName).toBe("Verified User");
+    expect(events[0].hostVerified).toBe(true);
+    expect(events[1].hostName).toBe("Unverified User");
+    expect(events[1].hostVerified).toBe(false);
+  });
+
+  it("handles events with no host or submitter", async () => {
+    (createPublicClient as any).mockReturnValue(mockSupabase);
+    mockSupabase._mockData = [
+      {
+        slug: "event-5",
+        title: "Event 5",
+        starts_at: "2026-12-14T00:00:00Z",
+        auto_approved: true,
+        host_page: null,
+        submitter: null,
+      },
+    ];
+
+    const events = await listUpcomingEvents();
+    expect(events[0].hostName).toBeNull();
+    expect(events[0].hostVerified).toBe(false);
+  });
+});

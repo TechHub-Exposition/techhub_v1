@@ -8,14 +8,14 @@ export const setVerifiedSchema = z.object({
   targetType: verificationTargetSchema,
   targetId: z.string().uuid(),
   verified: z.boolean(),
-  reason: z.string().trim().min(3, "Reason must be at least 3 characters").max(500),
+  reason: z.string().trim().min(3).max(500),
   handle: z.string().trim().min(1).max(60).optional(),
 });
 export type SetVerifiedInput = z.infer<typeof setVerifiedSchema>;
 
 export const unpublishEventSchema = z.object({
   eventId: z.string().uuid(),
-  reason: z.string().trim().min(3, "Reason must be at least 3 characters").max(1000),
+  reason: z.string().trim().min(3).max(1000),
   abuse: z.boolean().optional().default(false),
   slug: z.string().trim().min(1).max(140).optional(),
 });
@@ -24,7 +24,7 @@ export type UnpublishEventInput = z.infer<typeof unpublishEventSchema>;
 export const unpublishAllSchema = z.object({
   targetType: verificationTargetSchema,
   targetId: z.string().uuid(),
-  reason: z.string().trim().min(3, "Reason must be at least 3 characters").max(1000),
+  reason: z.string().trim().min(3).max(1000),
 });
 export type UnpublishAllInput = z.infer<typeof unpublishAllSchema>;
 
@@ -43,20 +43,24 @@ export function buildVerificationMessage(params: {
   displayName: string;
   verified: boolean;
 }): VerificationMessageTemplate {
-  const name = params.displayName.trim() || (params.targetType === "page" ? "your page" : "your account");
+  const defaultLabel =
+    params.targetType === "page"
+      ? messages.verification.defaultPageLabel
+      : messages.verification.defaultAccountLabel;
+  const name = params.displayName.trim() || defaultLabel;
 
   if (!params.verified) {
     return {
-      subject: `Techhub verification removed for ${name}`,
-      body: `Verification status has been removed for ${name}. New events and edits will go through normal admin review.`,
+      subject: `${messages.verification.emailRemovedSubjectPrefix} ${name}`,
+      body: `${name}: ${messages.verification.emailRemovedBodySuffix}`,
       checklist: messages.verification.checklist,
     };
   }
 
   return {
-    subject: `Techhub verification approved for ${name}`,
+    subject: `${messages.verification.emailApprovedSubjectPrefix} ${name}`,
     body: [
-      `${name} is now verified on Techhub.`,
+      `${name} ${messages.verification.emailApprovedBodySuffix}`,
       messages.verification.twoStepPromptBody,
     ].join("\n\n"),
     checklist: messages.verification.checklist,
