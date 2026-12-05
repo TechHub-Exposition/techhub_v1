@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createUserClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/safe-next";
 import { publicEnv } from "@/lib/env";
+import { postLoginPath } from "@/modules/identity";
 
 /** OAuth PKCE callback: exchange the code for a session, then return to a safe same-origin path. */
 export async function GET(request: NextRequest) {
@@ -14,7 +15,8 @@ export async function GET(request: NextRequest) {
     const supabase = await createUserClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      const res = NextResponse.redirect(`${origin}${next}`);
+      // FR-PRO-3: first login goes through onboarding, which then continues to `next`.
+      const res = NextResponse.redirect(`${origin}${await postLoginPath(supabase, next)}`);
       res.headers.set("Cache-Control", "private, no-store");
       return res;
     }
