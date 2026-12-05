@@ -186,19 +186,21 @@ select is((select created_by from public.pages where handle = 'carols_page'),
 -- list_orphaned_covers (NFR-COST-3): lists candidates only. Actually freeing the file is the
 -- Storage API's job (scripts/cleanup-orphaned-covers.ts), not testable at the SQL layer.
 -- ------------------------------------------------------------------------------------------------
+-- storage.objects.name is the bare `<uid>/<uuid>.ext` Storage RLS keys off (see issue #9's
+-- event-covers upload policy); app path columns store the full `<bucket_id>/<uid>/<uuid>.ext`.
 insert into storage.buckets (id, name) values ('event-covers', 'event-covers') on conflict (id) do nothing;
 insert into storage.objects (bucket_id, name, created_at) values
-  ('event-covers', 'event-covers/aaaaaaaa-0000-4000-8000-000000000001/bbbbbbbb-0000-4000-8000-000000000001.webp',
+  ('event-covers', 'aaaaaaaa-0000-4000-8000-000000000001/bbbbbbbb-0000-4000-8000-000000000001.webp',
    now() - interval '3 days'),   -- orphaned and old enough: should be listed
-  ('event-covers', 'event-covers/aaaaaaaa-0000-4000-8000-000000000002/bbbbbbbb-0000-4000-8000-000000000002.webp',
+  ('event-covers', 'aaaaaaaa-0000-4000-8000-000000000002/bbbbbbbb-0000-4000-8000-000000000002.webp',
    now() - interval '1 hour'),   -- orphaned but too recent: not listed
-  ('event-covers', 'event-covers/aaaaaaaa-0000-4000-8000-000000000003/bbbbbbbb-0000-4000-8000-000000000003.webp',
+  ('event-covers', 'aaaaaaaa-0000-4000-8000-000000000003/bbbbbbbb-0000-4000-8000-000000000003.webp',
    now() - interval '3 days'),   -- old, but referenced by an event: not listed
-  ('event-covers', 'event-covers/aaaaaaaa-0000-4000-8000-000000000004/bbbbbbbb-0000-4000-8000-000000000004.webp',
+  ('event-covers', 'aaaaaaaa-0000-4000-8000-000000000004/bbbbbbbb-0000-4000-8000-000000000004.webp',
    now() - interval '3 days'),   -- old, but referenced by an article: not listed
-  ('event-covers', 'event-covers/aaaaaaaa-0000-4000-8000-000000000005/bbbbbbbb-0000-4000-8000-000000000005.webp',
+  ('event-covers', 'aaaaaaaa-0000-4000-8000-000000000005/bbbbbbbb-0000-4000-8000-000000000005.webp',
    now() - interval '3 days'),   -- old, but a page's logo: not listed
-  ('event-covers', 'event-covers/aaaaaaaa-0000-4000-8000-000000000006/bbbbbbbb-0000-4000-8000-000000000006.webp',
+  ('event-covers', 'aaaaaaaa-0000-4000-8000-000000000006/bbbbbbbb-0000-4000-8000-000000000006.webp',
    now() - interval '3 days');   -- old, but referenced from event_review.previous_snapshot: not listed
 update public.events set cover_path =
   'event-covers/aaaaaaaa-0000-4000-8000-000000000003/bbbbbbbb-0000-4000-8000-000000000003.webp'
@@ -217,7 +219,7 @@ on conflict (event_id) do update set previous_snapshot = excluded.previous_snaps
 select is((select count(*) from private.list_orphaned_covers())::int, 1,
   'exactly one orphaned, stale cover is listed');
 select is((select name from private.list_orphaned_covers()),
-  'event-covers/aaaaaaaa-0000-4000-8000-000000000001/bbbbbbbb-0000-4000-8000-000000000001.webp',
+  'aaaaaaaa-0000-4000-8000-000000000001/bbbbbbbb-0000-4000-8000-000000000001.webp',
   'the listed cover is the one that is actually orphaned and old enough');
 
 select * from finish();

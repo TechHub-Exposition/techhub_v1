@@ -5,13 +5,21 @@
  * supabase/migrations/20261204120000_account_deletion_and_cover_cleanup.sql), then removes them
  * through the Storage API (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY), which is the only way to
  * actually free the backing file rather than just its storage.objects row. Each removal is
- * logged to audit_log via private.audit(), same connection as the list.
+ * logged to audit_log via private.log_orphaned_cover_deleted(), same connection as the list.
+ *
+ * Safety cap: if the orphan list for a bucket is an implausibly large share of that bucket, the
+ * path-matching convention (private.is_storage_path vs. the bucket's real RLS/upload policy) has
+ * probably drifted, and deleting on faith would wipe live covers. Abort everything, delete
+ * nothing, rather than guess.
  *
  * Run by .github/workflows/cleanup-orphaned-covers.yml on a weekly schedule, in the
  * `storage-cleanup` GitHub environment — never from an agent, per AGENTS.md rule 10.
  */
 import { createClient } from "@supabase/supabase-js";
 import postgres from "postgres";
+
+const SAFETY_MAX_SHARE = 0.2; // abort if orphans are more than this share of a bucket's objects
+const SAFETY_MAX_COUNT = 200; // ...or more than this many, regardless of share
 
 function usageError(message: string): never {
   console.error(`cleanup-orphaned-covers: ${message}`);
@@ -43,6 +51,22 @@ async function main() {
       byBucket.set(row.bucket_id, [...(byBucket.get(row.bucket_id) ?? []), row.name]);
     }
 
+    for (const [bucketId, names] of byBucket) {
+      const [{ count }] = await sql<{ count: string }[]>`
+        select count(*) from storage.objects where bucket_id = ${bucketId}
+      `;
+      const total = Number(count);
+      const share = total > 0 ? names.length / total : 1;
+      if (names.length > SAFETY_MAX_COUNT || share > SAFETY_MAX_SHARE) {
+        usageError(
+          `refusing to delete: ${names.length} of ${total} objects in "${bucketId}" look ` +
+            `orphaned (${(share * 100).toFixed(0)}%). That's an implausible share for live ` +
+            `covers, more likely a path-matching bug. Deleting nothing; check ` +
+            `private.list_orphaned_covers() against the bucket's actual upload convention first.`,
+        );
+      }
+    }
+
     let deleted = 0;
     for (const [bucketId, names] of byBucket) {
       const { data, error } = await storage.from(bucketId).remove(names);
@@ -58,7 +82,7 @@ async function main() {
           process.exitCode = 1;
           continue;
         }
-        await sql`select private.audit('storage.orphaned_cover_deleted', 'storage.objects', ${name}, null, ${sql.json({ bucket_id: bucketId })})`;
+        await sql`select private.log_orphaned_cover_deleted(${bucketId}, ${name})`;
         deleted += 1;
       }
     }

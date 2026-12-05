@@ -278,26 +278,58 @@ $$;
 -- page_review's previous_snapshot, which can still be the one shown during re-review after a
 -- newer upload replaced it. No upload flow (FR-SUB-6) exists yet, so right now every one of
 -- these is empty and this safely finds nothing — it's here so NFR-COST-3 is covered once it ships.
+--
+-- A path column stores the bucket-folder, not just storage.objects.name: a cover upload policy
+-- (see issue #9's event-covers bucket) scopes `name` to `<uid>/<uuid>.ext` so RLS can key off
+-- `storage.foldername(name)`, and is_storage_path checks `'<bucket_id>/' || name` against that
+-- same column. Matching o.name against the path column directly would make every live object
+-- look orphaned (and get deleted) the moment uploads ship, since the prefix never lines up.
+--
+-- Scanning is restricted to an explicit bucket allowlist: without it, any future bucket whose
+-- files aren't tracked by one of these columns (exports, OG images, anything else) would have
+-- every object older than p_max_age deleted.
 -- ------------------------------------------------------------------------------------------------
 create function private.list_orphaned_covers(p_max_age interval default '48 hours')
 returns table (bucket_id text, name text)
 language plpgsql stable security definer set search_path = ''
 as $$
+declare
+  v_allowed_buckets text[] := array['event-covers'];
 begin
   return query
   select o.bucket_id, o.name
   from storage.objects o
-  where o.created_at < now() - p_max_age
-    and not exists (select 1 from public.events e where e.cover_path = o.name)
-    and not exists (select 1 from public.articles a where a.cover_path = o.name)
+  where o.bucket_id = any(v_allowed_buckets)
+    and o.created_at < now() - p_max_age
+    and not exists (select 1 from public.events e
+                    where e.cover_path = o.bucket_id || '/' || o.name)
+    and not exists (select 1 from public.articles a
+                    where a.cover_path = o.bucket_id || '/' || o.name)
     and not exists (select 1 from public.pages pg
-                    where pg.logo_path = o.name or pg.banner_path = o.name)
-    and not exists (select 1 from public.event_orgs eo where eo.logo_path = o.name)
-    and not exists (select 1 from public.event_people ep where ep.photo_path = o.name)
-    and not exists (select 1 from public.event_review er where er.previous_snapshot ->> 'cover_path' = o.name)
+                    where pg.logo_path = o.bucket_id || '/' || o.name
+                       or pg.banner_path = o.bucket_id || '/' || o.name)
+    and not exists (select 1 from public.event_orgs eo
+                    where eo.logo_path = o.bucket_id || '/' || o.name)
+    and not exists (select 1 from public.event_people ep
+                    where ep.photo_path = o.bucket_id || '/' || o.name)
+    and not exists (select 1 from public.event_review er
+                    where er.previous_snapshot ->> 'cover_path' = o.bucket_id || '/' || o.name)
     and not exists (select 1 from public.page_review pr
-                    where pr.previous_snapshot ->> 'logo_path' = o.name
-                       or pr.previous_snapshot ->> 'banner_path' = o.name);
+                    where pr.previous_snapshot ->> 'logo_path' = o.bucket_id || '/' || o.name
+                       or pr.previous_snapshot ->> 'banner_path' = o.bucket_id || '/' || o.name);
+end;
+$$;
+
+-- Narrow wrapper so the cleanup job can log exactly this one kind of event, not any action
+-- against any target: granting private.audit() itself would let whoever holds the
+-- storage_cleanup credential forge an arbitrary audit_log row.
+create function private.log_orphaned_cover_deleted(p_bucket_id text, p_name text)
+returns void
+language plpgsql volatile security definer set search_path = ''
+as $$
+begin
+  perform private.audit('storage.orphaned_cover_deleted', 'storage.objects', p_name, null,
+    jsonb_build_object('bucket_id', p_bucket_id));
 end;
 $$;
 
@@ -308,6 +340,7 @@ $$;
 -- every other prod credential (docs/setup-accounts.md), and that connection string becomes the
 -- `SUPABASE_DB_URL` secret in a new `storage-cleanup` GitHub environment — deliberately not
 -- `production`, whose required-reviewer rule would leave every scheduled run waiting forever.
+-- (See docs/setup-accounts.md for the branch restriction this environment also needs.)
 do $$
 begin
   if not exists (select 1 from pg_roles where rolname = 'storage_cleanup') then
@@ -317,7 +350,7 @@ end;
 $$;
 grant usage on schema private to storage_cleanup;
 grant execute on function private.list_orphaned_covers(interval) to storage_cleanup;
-grant execute on function private.audit(text, text, text, jsonb, jsonb, text) to storage_cleanup;
+grant execute on function private.log_orphaned_cover_deleted(text, text) to storage_cleanup;
 
 revoke execute on all functions in schema private, public from public;
 grant execute on function public.delete_my_account() to authenticated;
