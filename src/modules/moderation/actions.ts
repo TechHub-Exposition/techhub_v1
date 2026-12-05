@@ -156,7 +156,7 @@ export async function unpublishAllAction(
   const { targetType, targetId, reason } = parsed.data;
 
   // Collect affected slugs (and page handle) before unpublish_all flips them to pending.
-  const filterCol = targetType === "profile" ? "submitted_ 동일하게" : "host_page_id";
+  const filterCol = targetType === "profile" ? "submitted_by" : "host_page_id";
   const [eventsRes, pageRes] = await Promise.all([
     supabase
       .from("events")
@@ -186,6 +186,7 @@ export async function unpublishAllAction(
   const slugs = ((eventsRes.data ?? []) as { slug: string }[]).map((r) => r.slug);
   const pageHandle = (pageRes.data as { handle: string } | null)?.handle;
   revalidatePublishedEvent({ slugs, pageHandle });
+
   return { ok: true, unpublishedCount: typeof data === "number" ? data : 0 };
 }
 

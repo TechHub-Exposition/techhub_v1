@@ -18,6 +18,17 @@ export type ReconfirmVerificationPage = {
   updated_at: string;
 };
 
+type AdminListPagesRow = {
+  page: {
+    id: string;
+    handle: string;
+    name: string;
+    owner_id: string;
+    updated_at: string;
+  };
+  owner_handle: string | null;
+};
+
 /**
  * Reads a public page's verification state using the cookie-less client (safe for ISR).
  */
@@ -53,7 +64,7 @@ export async function listPagesNeedingReconfirmation(): Promise<
 
   if (error || !data) return [];
 
-  return (data as { page: { id: string; handle: string; name: string; owner_id: string; updated_at: string }; owner_handle: string | null }[]).map((row) => ({
+  return (data as AdminListPagesRow[]).map((row) => ({
     id: row.page.id,
     handle: row.page.handle,
     name: row.page.name,
