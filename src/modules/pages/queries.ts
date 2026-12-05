@@ -53,7 +53,7 @@ export async function listPagesNeedingReconfirmation(): Promise<
 
   if (error || !data) return [];
 
-  return (data as any[]).map((row) => ({
+  return (data as { page: { id: string; handle: string; name: string; owner_id: string; updated_at: string }; owner_handle: string | null }[]).map((row) => ({
     id: row.page.id,
     handle: row.page.handle,
     name: row.page.name,
