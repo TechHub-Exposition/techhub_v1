@@ -215,7 +215,9 @@ and **D1: Edit** (the deploy writes the prebuilt pages to KV and creates the D1 
 
 1. Cloudflare Access (Zero Trust, free to 50 users): applications covering the `techhub-dev`
    workers.dev hostname and the preview hostnames, allowing the team's emails; a service token
-   for Playwright.
+   for Playwright. Add a **Service Auth** policy for that token to the same applications, then
+   store its Client ID and Secret as `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` in the
+   `preview` GitHub environment.
 2. Notifications: Workers usage alert at 70% of daily requests (NFR-COST-4). Watch **KV writes**
    in the account's Workers KV metrics: the Free limit is 1,000 writes/day across dev and prod
    together. That is why `/` revalidates hourly (`revalidate = 3600`); don't shorten ISR timers.
@@ -232,7 +234,7 @@ Environments (Settings > Environments):
 
 | Environment | Secrets | Variables |
 |---|---|---|
-| `preview` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | dev `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` |
+| `preview` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (Access service token for Playwright) | dev `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` |
 | `dev` | `SUPABASE_DB_URL` (dev), for migrations on `main`. **Not set yet**, so migrations are manual (see above). The dev Worker itself is deployed by Workers Build. | none |
 | `backup` | `SUPABASE_DB_URL` (prod, Session pooler) | `BACKUP_AGE_RECIPIENT` (age public key); no required reviewer; `main` only |
 | `production` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_DB_URL` (prod) | prod values; **required reviewer: the lead**; deployment tags `v*` only |
