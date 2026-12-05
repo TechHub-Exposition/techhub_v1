@@ -9,7 +9,7 @@ SUPABASE := $(NPX) supabase
 
 .PHONY: help install hooks dev lint typecheck test test-e2e check \
         db-start db-stop db-reset db-test db-lint db-diff db-types db-restore-test seed-import db-seed-dev \
-        build build-worker preview deploy-dev deploy-prod worker-size bundle-scan secret-scan cf-typegen clean
+        build build-worker preview deploy-dev deploy-prod worker-size bundle-scan cf-usage secret-scan cf-typegen clean
 
 help: ## List targets
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -65,6 +65,9 @@ cf-typegen: ## Generate cloudflare-env.d.ts from wrangler.jsonc
 
 bundle-scan: ## Fail if a server secret or service-role key appears in the client bundle (SEC-5)
 	@./scripts/bundle-secret-scan.sh
+
+cf-usage: ## Workers quota use and CPU-limit errors (NFR-COST-4). Needs CF_ANALYTICS_TOKEN, CF_ACCOUNT_ID
+	@./scripts/cf-usage-check.sh
 
 secret-scan: ## gitleaks over the working tree (SEC-13); needs gitleaks installed
 	gitleaks dir . --redact --no-banner
