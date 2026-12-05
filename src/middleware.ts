@@ -26,6 +26,7 @@ export async function middleware(request: NextRequest) {
           apikey: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
           Authorization: `Bearer ${env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}`,
         },
+        // @ts-expect-error - cf is a Cloudflare Worker specific property not in standard RequestInit
         cf: { cacheTtl: 300 },
       });
 

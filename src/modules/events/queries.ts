@@ -115,12 +115,12 @@ async function resolveLookupLabels(
       : Promise.resolve({ data: [] as TopicLabel[] }),
   ]);
 
-  if (subtypeRes.error) {
+  if (subtypeRes && 'error' in subtypeRes && subtypeRes.error) {
     console.error("resolveLookupLabels: subtype fetch failed", subtypeRes.error);
     throw subtypeRes.error;
   }
 
-  if (topicsRes.error) {
+  if (topicsRes && 'error' in topicsRes && topicsRes.error) {
     console.error("resolveLookupLabels: topics fetch failed", topicsRes.error);
     throw topicsRes.error;
   }

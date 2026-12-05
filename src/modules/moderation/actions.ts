@@ -64,8 +64,8 @@ export async function setVerifiedAction(
   }
 
   revalidatePublishedEvent({
-    slug: handle ? (targetType === "event" ? handle : undefined) : undefined,
-    pageHandle: handle ? (targetType === "page" ? handle : undefined) : undefined,
+    slug: handle && targetType === "event" ? handle : undefined,
+    pageHandle: handle && targetType === "page" ? handle : undefined,
   });
   if (handle) {
     revalidatePath(targetType === "page" ? `/p/${handle}` : `/u/${handle}`);

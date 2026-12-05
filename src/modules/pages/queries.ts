@@ -13,7 +13,7 @@ export type ReconfirmVerificationPage = {
   id: string;
   handle: string;
   name: string;
-  owner_id: string;
+  owner_id?: string;
   updated_at: string;
 };
 
