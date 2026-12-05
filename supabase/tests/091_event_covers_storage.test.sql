@@ -3,11 +3,15 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select no_plan();
 
+-- Allow direct SQL DELETE in this test transaction (bypasses storage.protect_delete() guard).
+select set_config('storage.allow_delete_query', 'true', true);
+
 -- Fixtures (as postgres) ------------------------------------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data) values
   ('10000000-0000-4000-8000-000000000001', 'admin@test.local', '{"full_name": "Ada Staff"}'),
   ('10000000-0000-4000-8000-000000000002', 'alice@test.local', '{"full_name": "Alice"}'),
-  ('10000000-0000-4000-8000-000000000003', 'bob@test.local', '{"full_name": "Bob"}');
+  ('10000000-0000-4000-8000-000000000003', 'bob@test.local', '{"full_name": "Bob"}'),
+  ('10000000-0000-4000-8000-000000000004', 'charlie@test.local', '{"full_name": "Charlie"}');
 insert into public.user_roles (user_id, role) values ('10000000-0000-4000-8000-000000000001', 'admin');
 
 -- Bucket & upload log configuration -------------------------------------------------------------
@@ -128,9 +132,6 @@ select is(
 select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000002", "role": "authenticated"}', true);
 set local role authenticated;
 
--- Allow direct SQL DELETE in this test transaction (bypasses storage.protect_delete() guard).
-select set_config('storage.allow_delete_query', 'true', true);
-
 select lives_ok(
   $$ delete from storage.objects
      where bucket_id = 'event-covers'
@@ -196,6 +197,31 @@ select throws_ok(
              auth.uid(),
              '{"size": 1024, "mimetype": "image/webp"}'::jsonb) $$,
   'P0001', 'rate_limited', '11th upload within 24h fails even after deletes (threat model §2.5, D)'
+);
+
+-- service_role Storage API insert quota test (auth.uid() is null, uses new.owner) -----------------
+reset role;
+select set_config('request.jwt.claims', '{"role": "service_role"}', true);
+set local role service_role;
+
+select lives_ok(
+  $$ insert into storage.objects (bucket_id, name, owner, metadata)
+     select
+       'event-covers',
+       '10000000-0000-4000-8000-000000000004/00000000-0000-4000-8000-' || lpad(g::text, 12, '0') || '.webp',
+       '10000000-0000-4000-8000-000000000004',
+       '{"size": 1024, "mimetype": "image/webp"}'::jsonb
+     from generate_series(1, 10) as g $$,
+  'service_role Storage API inserts count toward user daily quota via new.owner'
+);
+
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name, owner, metadata)
+     values ('event-covers',
+             '10000000-0000-4000-8000-000000000004/00000000-0000-4000-8000-000000000099.webp',
+             '10000000-0000-4000-8000-000000000004',
+             '{"size": 1024, "mimetype": "image/webp"}'::jsonb) $$,
+  'P0001', 'rate_limited', '11th service_role insert for same owner raises rate_limited'
 );
 
 -- authenticated user B (Bob) cannot update or delete Alice's seeded object ----------------------

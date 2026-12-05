@@ -64,6 +64,7 @@ create policy event_covers_owner_delete on storage.objects
 -- Per-user upload quota (SEC-1, threat model §2.5, D):
 --   * 10 uploads per user per 24 hours (tracked in private.event_cover_upload_log so deletes do not reset it)
 --   * 25 MiB live byte cap per user in event-covers
+--   * Uses new.owner / new.owner_id because Storage API inserts rows as service_role (auth.uid() is null).
 -- ------------------------------------------------------------------------------------------------
 create table private.event_cover_upload_log (
   id bigint generated always as identity primary key,
@@ -80,12 +81,21 @@ returns trigger
 language plpgsql security definer set search_path = ''
 as $$
 declare
-  v_uid uuid := auth.uid();
+  v_uid uuid := coalesce(new.owner, nullif(new.owner_id, '')::uuid);
   v_daily_count int;
   v_bytes bigint;
   v_new_bytes bigint := coalesce((new.metadata->>'size')::bigint, 0);
 begin
-  if v_uid is null or private.is_admin() then
+  if v_uid is null then
+    return new;
+  end if;
+
+  if private.is_admin() or exists (
+    select 1
+    from public.user_roles
+    where user_id = v_uid
+      and role = 'admin'
+  ) then
     return new;
   end if;
 
