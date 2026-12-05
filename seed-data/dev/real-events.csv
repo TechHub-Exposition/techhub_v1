@@ -1,0 +1,52 @@
+type,subtype,topics,title,summary,description_md,starts_at,ends_at,mode,venue_name,address,city,online_url,registration_mode,registration_url,price_lkr,capacity,tags,host_institution
+exhibitions,,robotics-hardware|ai-ml|iot-embedded,ReXtro 2025,"A national engineering and tech exhibition by the University of Ruhuna's Faculty of Engineering, with robotics, maths and RC aircraft competitions plus hands-on workshops.","The Silver Jubilee edition of ReXtro: an exhibition open to everyone, with competitions and workshops for school and university students.
+
+- Competitions: Xbotix (robotics), MathQuest, RC Model Aircraft
+- Workshops: AI, robotics, drones, embedded systems, software
+- Talks and networking with industry experts
+
+Rules differ by competition, so check the one you want before registering. It is an exhibition with competitions, not a coding hackathon.",2025-12-13T09:00:00+05:30,2025-12-15T18:00:00+05:30,in_person,"Faculty of Engineering, University of Ruhuna","Hapugala, Galle",galle,,url,https://www.rextro.lk,,,exhibition|robotics|students,university-of-ruhuna
+hackathons,,ai-ml|networking-infra|software-engineering,Eminence 5.0,"An inter-university engineering competition by IEEE WIE at the University of Ruhuna. Teams led by women tackle MATLAB, AI, Packet Tracer and innovation tasks in one day.","Teams of up to 4 from the same university. The team leader must be female and at least half of every team must be female.
+
+Teams join four prep webinars, submit an innovation proposal, then complete all four tasks on the main day and present to a panel of lecturers and graduates:
+
+- MATLAB power system simulation
+- Machine learning
+- Network simulation with Cisco Packet Tracer
+- Innovation challenge
+
+Cash prizes for the top three and a Best Innovation Award.",2025-10-04T08:30:00+05:30,2025-10-04T18:00:00+05:30,in_person,"New Computer Center, Faculty of Engineering, University of Ruhuna","Hapugala, Galle",galle,,url,https://eminence-registration.vercel.app,,,ieee|wie|inter-university,university-of-ruhuna
+hackathons,robotics,robotics-hardware|iot-embedded|ai-ml,SLIIT Robofest 2026,"The 16th edition of Sri Lanka's longest-running national robotics competition, with school, university and open categories at SLIIT Malabe.","Teams of up to 5, no experience needed.
+
+- School: line-following robot, fastest lap of the arena (free prep workshops)
+- University: Micro Mouse, a robot that solves a maze
+- Open: advanced challenges such as autonomous drone navigation
+
+Shortlisted teams compete in person in the finals. Champion, runner-up and consolation awards, plus sponsor prizes.",2026-09-27T09:00:00+05:30,2026-09-28T18:00:00+05:30,in_person,SLIIT Malabe Campus,"New Kandy Road, Malabe",malabe,,url,https://robofest.lk,,,robotics|micromouse|schools,sliit
+hackathons,software,ai-ml|startups,NeuroX 1.0,"A national hackathon by Hackathon Hub NSBM where undergraduate teams build working AI agents for business use, from an online qualifier to an in-person grand finale.","Teams of 3 to 4 undergraduates.
+
+1. Online qualifier (1-10 July): proposal, architecture diagram and feasibility assessment
+2. Remote build week (12-20 July): build a prototype with industry mentors
+3. Grand finale at NSBM Green University: pitch, live demo and judges' questions
+
+Total prize pool LKR 180,000, with incubation at the NSBM Innovation Hub for the champion.",2026-07-01T09:00:00+05:30,2026-07-31T18:00:00+05:30,hybrid,NSBM Green University,"Pitipana, Homagama",homagama,,url,https://neurox1-0.devpost.com,,,ai-agents|b2b|undergraduates,nsbm
+hackathons,startup,ai-ml|design-ux,PearlHack 4.0,"An island-wide hackathon for female undergraduates by IEEE WIE at Sabaragamuwa University, with Ideathon and Designathon tracks and finals alongside ICARC 2026.","Teams of exactly 4 women from the same institution pick one track.
+
+- Ideathon: proposal, prototype if shortlisted, then a live pitch
+- Designathon: proposal and prototype, improved for an updated scenario, then a design pitch
+
+Early rounds run online. The top 5 teams per track pitch in person at ICARC 2026. Prize pool LKR 180,000.",2025-12-12T09:00:00+05:30,2026-02-17T18:00:00+05:30,hybrid,Sabaragamuwa University of Sri Lanka,Belihuloya,ratnapura,,url,https://www.pearlhack.lk,,,ieee|wie|women-in-tech,sabaragamuwa-university
+hackathons,datathon,data|ai-ml|social-good,Data Odyssey 2026,"An inter-university AI and data science competition and exhibition by KDU's DatAInspire club, ending with Data Day and a live-judged grand finale.","Teams of 1 to 4 undergraduates, cross-university teams allowed, no tech degree needed.
+
+Focus areas: Human-AI Collaboration, Innovative Data Solutions, Societal Impact.
+
+Proposal, then a demo, then the top 12 present at an interactive exhibition. Data Day (18 Aug) has expert talks and networking; the grand finale is on 21 Aug. Prize pool LKR 50,000.",2026-08-18T09:00:00+05:30,2026-08-21T18:00:00+05:30,in_person,General Sir John Kotelawala Defence University,"Kandawala Estate, Ratmalana",dehiwala-mount-lavinia,,none,,,,data-science|exhibition,kdu
+conferences,industry,career|software-engineering|game-dev,Road to Legacy 2.0,"A one-day career guidance conference for first-year IT undergraduates, with industry talks and a panel of young professionals. No competition.","Organised by the IEEE Student Branch of the University of Sri Jayewardenepura with students from Moratuwa and Colombo.
+
+Sessions on software engineering, AI, game development and project management, a motivational talk, and a panel on early careers. Built for first-years who want a roadmap for their degree.",2025-05-31T09:00:00+05:30,2025-05-31T17:00:00+05:30,in_person,"Faculty of Technology, University of Sri Jayewardenepura","Pitipana, Homagama",homagama,,url,https://roadtolegacy.team,,,career|first-years|ieee,university-of-sri-jayewardenepura
+hackathons,coding-contest,software-engineering|career,DSA Hackathon (UCSC),"A beginner-friendly six-hour competitive programming hackathon for UCSC students by IEEE WIE UCSC. Six problems, one released every hour, no AI tools.","UCSC students only, in teams of 1 to 3. A DSA workshop runs before the event.
+
+Good practice for technical interviews and a first hackathon. Prizes: Rs. 15,000, 10,000 and 5,000 for the top three.",2025-01-10T09:00:00+05:30,2025-01-10T15:00:00+05:30,in_person,University of Colombo School of Computing,"Reid Avenue, Colombo 07",colombo,,none,,,,dsa|beginners|ieee,ucsc
+hackathons,software,software-engineering|startups,SpiritX 2.0,An inter-university innovation challenge by MoraSpirit where undergraduate teams build digital solutions to real problems in sport. Finals at the University of Moratuwa.,"Teams of 3 or 4 undergraduates from the same university, under 27 on 1 January 2027.
+
+Teams submit a written proposal, selected teams build a prototype with mentor workshops, and ten finalists present and demo in person on the final evaluation day.",2027-01-30T09:00:00+05:30,2027-01-30T18:00:00+05:30,hybrid,University of Moratuwa,"Katubedda, Moratuwa",moratuwa,,url,https://spiritx.moraspirit.com,,,sports-tech|inter-university,university-of-moratuwa

@@ -1,7 +1,11 @@
 import "server-only";
+<<<<<<< HEAD
 import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createUserClient } from "@/lib/supabase/server";
+=======
+import { createPublicClient } from "@/lib/supabase/public";
+>>>>>>> f6494409b55491995e52f87840183f70b408f070
 
 export type EventCard = {
   slug: string;
@@ -12,6 +16,7 @@ export type EventCard = {
   autoApproved: boolean;
 };
 
+<<<<<<< HEAD
 export type EventRouteStatus = "ok" | "gone" | "not_found";
 
 export type TopicLabel = {
@@ -55,6 +60,9 @@ export type EventDetail = {
 };
 
 type RawCardRow = {
+=======
+type RawEventRow = {
+>>>>>>> f6494409b55491995e52f87840183f70b408f070
   slug: string;
   title: string;
   starts_at: string;
@@ -62,6 +70,7 @@ type RawCardRow = {
   host_page: { name: string; verified: boolean } | null;
   submitter: { display_name: string | null; verified: boolean } | null;
 };
+<<<<<<< HEAD
 
 type RawDetailRow = {
   id: string;
@@ -190,6 +199,13 @@ function mapDetailRow(
  * Reads upcoming approved, non-cancelled, non-removed events via createPublicClient().
  * Throws at request time on DB/network errors so ISR keeps serving the last good page;
  * only falls back to [] during build-time prerender when Supabase is unreachable.
+=======
+
+/**
+ * Reads upcoming approved events via createPublicClient() (cookie-less) so cached public pages
+ * render identically for all visitors. Verified tick is derived strictly from pages.verified
+ * or profiles.verified (FR-VER-1).
+>>>>>>> f6494409b55491995e52f87840183f70b408f070
  */
 export async function listUpcomingEvents(): Promise<EventCard[]> {
   try {
@@ -207,10 +223,23 @@ export async function listUpcomingEvents(): Promise<EventCard[]> {
       .limit(20);
 
     if (error) {
+<<<<<<< HEAD
       throw new Error(error.message);
     }
 
     return ((data ?? []) as unknown as RawCardRow[]).map((row) => {
+=======
+      console.error("listUpcomingEvents rpc failed", error);
+      if (process.env.NEXT_PHASE !== "phase-production-build") {
+        throw error;
+      }
+      return [];
+    }
+
+    if (!data) return [];
+
+    return (data as unknown as RawEventRow[]).map((row) => {
+>>>>>>> f6494409b55491995e52f87840183f70b408f070
       const hostName = row.host_page?.name ?? row.submitter?.display_name ?? null;
       const hostVerified = row.host_page
         ? Boolean(row.host_page.verified)
@@ -225,6 +254,7 @@ export async function listUpcomingEvents(): Promise<EventCard[]> {
         autoApproved: Boolean(row.auto_approved),
       };
     });
+<<<<<<< HEAD
   } catch (err) {
     console.error("listUpcomingEvents failed:", err);
     if (process.env.NEXT_PHASE === "phase-production-build") {
@@ -295,4 +325,13 @@ export async function getRestrictedEventBySlug(slug: string): Promise<EventDetai
   const row = data as unknown as RawDetailRow;
   const { subtypeName, topicLabels } = await resolveLookupLabels(createPublicClient(), row);
   return mapDetailRow(row, subtypeName, topicLabels);
+=======
+  } catch (e) {
+    console.error("listUpcomingEvents failed", e);
+    if (process.env.NEXT_PHASE !== "phase-production-build") {
+      throw e;
+    }
+    return [];
+  }
+>>>>>>> f6494409b55491995e52f87840183f70b408f070
 }

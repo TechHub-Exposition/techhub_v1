@@ -30,9 +30,13 @@ export default async function HomePage() {
           <ul className="mt-4 flex flex-col gap-2">
             {events.map((e) => (
               <li key={e.slug} className="flex items-center justify-between gap-3">
+<<<<<<< HEAD
                 <Link href={`/e/${e.slug}`} className="font-medium text-fg hover:text-gold-200">
                   {e.title}
                 </Link>
+=======
+                <span className="font-medium text-fg">{e.title}</span>
+>>>>>>> f6494409b55491995e52f87840183f70b408f070
                 {e.hostName ? (
                   <span className="inline-flex items-center gap-1.5 text-sm text-fg-muted">
                     <span>{e.hostName}</span>

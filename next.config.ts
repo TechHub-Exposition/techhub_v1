@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+import { robotsHeaders } from "./src/lib/robots-headers";
 import { securityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
@@ -25,7 +26,12 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders() }];
+    return [
+      {
+        source: "/:path*",
+        headers: [...securityHeaders(), ...robotsHeaders(process.env.NEXT_PUBLIC_SITE_URL)],
+      },
+    ];
   },
 };
 
