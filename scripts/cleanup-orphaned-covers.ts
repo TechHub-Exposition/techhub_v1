@@ -2,7 +2,7 @@
 /**
  * NFR-COST-3: deletes orphaned event/page/article/sponsor images from Storage. Lists candidates
  * with private.list_orphaned_covers() (SUPABASE_DB_URL, the storage_cleanup role — see
- * supabase/migrations/20261204120000_account_deletion_and_cover_cleanup.sql), then removes them
+ * supabase/migrations/20261205130000_account_deletion_and_cover_cleanup.sql), then removes them
  * through the Storage API (SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY), which is the only way to
  * actually free the backing file rather than just its storage.objects row. Each removal is
  * logged to audit_log via private.log_orphaned_cover_deleted(), same connection as the list.
@@ -19,6 +19,7 @@ import { createClient } from "@supabase/supabase-js";
 import postgres from "postgres";
 
 const SAFETY_MAX_SHARE = 0.2; // abort if orphans are more than this share of a bucket's objects
+const SAFETY_MIN_BUCKET_FOR_SHARE = 50; // ...but only once the bucket is big enough for a share to mean anything
 const SAFETY_MAX_COUNT = 200; // ...or more than this many, regardless of share
 
 function usageError(message: string): never {
@@ -38,8 +39,8 @@ async function main() {
   const storage = createClient(supabaseUrl, serviceRoleKey).storage;
 
   try {
-    const orphans = await sql<{ bucket_id: string; name: string }[]>`
-      select bucket_id, name from private.list_orphaned_covers()
+    const orphans = await sql<{ bucket_id: string; name: string; bucket_total: string }[]>`
+      select bucket_id, name, bucket_total from private.list_orphaned_covers()
     `;
     if (orphans.length === 0) {
       console.log("cleanup-orphaned-covers: nothing to delete.");
@@ -47,17 +48,18 @@ async function main() {
     }
 
     const byBucket = new Map<string, string[]>();
+    const bucketTotals = new Map<string, number>();
     for (const row of orphans) {
       byBucket.set(row.bucket_id, [...(byBucket.get(row.bucket_id) ?? []), row.name]);
+      bucketTotals.set(row.bucket_id, Number(row.bucket_total));
     }
 
     for (const [bucketId, names] of byBucket) {
-      const [{ count }] = await sql<{ count: string }[]>`
-        select count(*) from storage.objects where bucket_id = ${bucketId}
-      `;
-      const total = Number(count);
+      // From list_orphaned_covers(): storage_cleanup can't read storage.objects directly.
+      const total = bucketTotals.get(bucketId) ?? 0;
       const share = total > 0 ? names.length / total : 1;
-      if (names.length > SAFETY_MAX_COUNT || share > SAFETY_MAX_SHARE) {
+      const shareTooHigh = total >= SAFETY_MIN_BUCKET_FOR_SHARE && share > SAFETY_MAX_SHARE;
+      if (names.length > SAFETY_MAX_COUNT || shareTooHigh) {
         usageError(
           `refusing to delete: ${names.length} of ${total} objects in "${bucketId}" look ` +
             `orphaned (${(share * 100).toFixed(0)}%). That's an implausible share for live ` +

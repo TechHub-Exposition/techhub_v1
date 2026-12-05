@@ -222,5 +222,32 @@ select is((select name from private.list_orphaned_covers()),
   'aaaaaaaa-0000-4000-8000-000000000001/bbbbbbbb-0000-4000-8000-000000000001.webp',
   'the listed cover is the one that is actually orphaned and old enough');
 
+select is((select bucket_total from private.list_orphaned_covers())::int, 6,
+  'list_orphaned_covers reports the bucket size the script''s safety cap needs');
+
+-- ------------------------------------------------------------------------------------------------
+-- storage_cleanup role: the weekly job's own credential. It may call exactly the two cleanup
+-- functions and read or write nothing else. Checked with has_*_privilege: pgTAP itself isn't
+-- callable as that role.
+-- ------------------------------------------------------------------------------------------------
+select ok(has_function_privilege('storage_cleanup', 'private.list_orphaned_covers(interval)', 'execute'),
+  'storage_cleanup can list orphaned covers');
+select ok(has_function_privilege('storage_cleanup', 'private.log_orphaned_cover_deleted(text, text)', 'execute'),
+  'storage_cleanup can log a cover deletion');
+select ok(not has_table_privilege('storage_cleanup', 'storage.objects', 'select'),
+  'storage_cleanup cannot read storage.objects directly (the script gets bucket_total from the function)');
+select ok(not has_table_privilege('storage_cleanup', 'public.events', 'select'),
+  'storage_cleanup cannot read app tables');
+select ok(not has_table_privilege('storage_cleanup', 'public.audit_log', 'select'),
+  'storage_cleanup cannot read the audit log');
+select ok(not has_function_privilege('storage_cleanup', 'private.audit(text, text, text, jsonb, jsonb, text)', 'execute'),
+  'storage_cleanup cannot write arbitrary audit rows');
+select ok(not has_function_privilege('storage_cleanup', 'public.delete_my_account()', 'execute'),
+  'storage_cleanup cannot call app RPCs');
+select private.log_orphaned_cover_deleted('event-covers', 'x/y.webp');
+select is((select count(*) from public.audit_log
+           where action = 'storage.orphaned_cover_deleted' and target_id = 'x/y.webp')::int, 1,
+  'the wrapper writes the fixed action only');
+
 select * from finish();
 rollback;
