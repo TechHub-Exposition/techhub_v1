@@ -6,6 +6,16 @@ vi.mock("@/lib/supabase/public", () => ({
   createPublicClient: vi.fn(),
 }));
 
+interface MockSupabase {
+  from: ReturnType<typeof vi.fn>;
+  select: ReturnType<typeof vi.fn>;
+  eq: ReturnType<typeof vi.fn>;
+  gte: ReturnType<typeof vi.fn>;
+  order: ReturnType<typeof vi.fn>;
+  limit: ReturnType<typeof vi.fn>;
+  _mockData: any;
+}
+
 describe("listUpcomingEvents (FR-VER-1)", () => {
   const mockSupabase = {
     from: vi.fn().mockReturnThis(),
@@ -13,13 +23,14 @@ describe("listUpcomingEvents (FR-VER-1)", () => {
     eq: vi.fn().mockReturnThis(),
     gte: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
-    limit: vi.fn().mockImplementation(function (limit) {
+    limit: vi.fn(function (this: MockSupabase) {
       return {
-        data: (this as any)._mockData,
+        data: this._mockData,
         error: null,
       };
     }),
-  };
+    _mockData: null as any,
+  } satisfies MockSupabase;
 
   it("correctly maps hostVerified for page-hosted events", async () => {
     (createPublicClient as any).mockReturnValue(mockSupabase);
