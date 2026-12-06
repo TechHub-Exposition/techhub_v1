@@ -451,6 +451,18 @@ const TOP_N = 6;
  * three small lookups, so it is cheap enough to render on every cached public page.
  */
 export async function getHubLinks(): Promise<HubLinks> {
+  try {
+    return await buildHubLinks();
+  } catch (err) {
+    console.error("getHubLinks failed:", err);
+    // Same rule as listUpcomingEvents: the build has no database, so prerender without hub links.
+    // At request time the error propagates and ISR keeps serving the last good page.
+    if (process.env.NEXT_PHASE === "phase-production-build") return { types: [], cities: [], topics: [] };
+    throw err;
+  }
+}
+
+async function buildHubLinks(): Promise<HubLinks> {
   const db = createPublicClient();
   const now = Date.now();
   const [events, types, cities, topics, copy] = await Promise.all([

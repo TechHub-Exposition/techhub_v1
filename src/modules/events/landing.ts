@@ -207,8 +207,12 @@ export function duplicatesParent(child: ListCounts, parent: ListCounts): boolean
 
 export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** `/events/<segment>` is a month when it looks like one, else a type slug (FR-SEO-8). */
+/**
+ * `/events/<segment>` is the online page, a month when it looks like one, else a type slug
+ * (FR-SEO-8). One dynamic route serves all three, so none of them is prerendered at build time.
+ */
 export function filterForSegment(segment: string): LandingFilter | null {
+  if (segment === "online") return { online: true };
   if (/^\d{4}-\d{2}$/.test(segment)) return { month: segment };
   return SLUG_RE.test(segment) ? { type: segment } : null;
 }
@@ -226,6 +230,35 @@ export type EventFacets = {
   mode: "in_person" | "online" | "hybrid";
   startsAt: string;
 };
+
+export type EventPathFacets = {
+  type: string;
+  subtype: string | null;
+  city: string | null;
+  topics: string[];
+  institutionSlug: string | null;
+  mode: "in_person" | "online" | "hybrid";
+  startsAt: string;
+};
+
+/**
+ * Every landing page whose list an event appears in. Used to tell IndexNow which landing URLs
+ * changed when the event was published, edited, cancelled or removed (FR-SEO-14).
+ */
+export function landingPathsForEvent(e: EventPathFacets): string[] {
+  const filters: LandingFilter[] = [{ type: e.type }];
+  if (e.subtype) filters.push({ type: e.type, subtype: e.subtype });
+  if (e.city) filters.push({ city: e.city }, { type: e.type, city: e.city });
+  for (const topic of e.topics) filters.push({ topic });
+  if (e.institutionSlug) filters.push({ institution: e.institutionSlug });
+  if (e.mode !== "in_person") filters.push({ online: true });
+  const month = monthOf(e.startsAt);
+  if (isValidMonth(month)) {
+    filters.push({ month });
+    if (e.city) filters.push({ type: e.type, city: e.city, month });
+  }
+  return [...new Set(filters.map(landingPath))];
+}
 
 /**
  * FR-SEO-13: the landing pages an event links to (type, subtype, topic, city, institution, month),

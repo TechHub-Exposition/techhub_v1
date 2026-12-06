@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   broaderFilters,
+  landingPathsForEvent,
   eventFacetLinks,
   filterForSegment,
   duplicatesParent,
@@ -146,6 +147,7 @@ describe("route segments", () => {
   it("reads a month or a type from /events/<segment>", () => {
     expect(filterForSegment("2026-12")).toEqual({ month: "2026-12" });
     expect(filterForSegment("hackathons")).toEqual({ type: "hackathons" });
+    expect(filterForSegment("online")).toEqual({ online: true });
     expect(filterForSegment("Hack Athons")).toBeNull();
     expect(filterForSegment("../x")).toBeNull();
   });
@@ -185,5 +187,37 @@ describe("event facet links (FR-SEO-13)", () => {
       "/events/online",
       "/events/2026-12",
     ]);
+  });
+});
+
+describe("landingPathsForEvent (FR-SEO-14)", () => {
+  const base = {
+    type: "hackathons",
+    subtype: "ctf",
+    city: "colombo",
+    topics: ["ai-ml", "web"],
+    institutionSlug: "uok",
+    mode: "in_person" as const,
+    startsAt: "2026-12-10T04:00:00Z",
+  };
+
+  it("lists every landing page the event appears in", () => {
+    expect(landingPathsForEvent(base)).toEqual([
+      "/events/hackathons",
+      "/events/hackathons/ctf",
+      "/events/in/colombo",
+      "/events/hackathons/in/colombo",
+      "/events/topic/ai-ml",
+      "/events/topic/web",
+      "/i/uok",
+      "/events/2026-12",
+      "/events/hackathons/in/colombo/2026-12",
+    ]);
+  });
+
+  it("adds the online page for hybrid events and skips missing facets", () => {
+    expect(
+      landingPathsForEvent({ ...base, mode: "online", city: null, subtype: null, institutionSlug: null, topics: [] }),
+    ).toEqual(["/events/hackathons", "/events/online", "/events/2026-12"]);
   });
 });
