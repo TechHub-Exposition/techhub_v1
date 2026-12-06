@@ -1,0 +1,53 @@
+# SEO: crawling, canonical URLs and IndexNow
+
+Owner: Discovery/SEO (issue #19). Covers FR-SEO-6, -7, -14, -16, -18.
+
+## What the app does by itself
+
+- **robots.txt** (`src/app/robots.ts`): allows public routes; disallows `/admin`, `/me`, `/submit`,
+  `/api`, `/search`; names `https://techhub.exposition.lk/sitemap.xml`. Identical on every
+  environment. Non-production builds stay out of the index with `X-Robots-Tag: noindex`
+  (`src/lib/robots-headers.ts`), which crawlers can only read if robots.txt lets them in.
+- **Canonical URLs** (`src/lib/canonical.ts`, applied in `src/middleware.ts`): for `/e`, `/p`,
+  `/events` and `/i`, uppercase, trailing slashes, duplicate slashes and tracking parameters
+  (`utm_*`, `fbclid`, `gclid`, ...) get a **301** to the canonical path. `skipTrailingSlashRedirect`
+  is on in `next.config.ts` so Next's own 308 doesn't pre-empt it. Page `<link rel="canonical">`
+  is absolute on the production origin.
+- **Removed events**: `410` for abuse removals (middleware), `404` for pending re-review.
+- **Language**: English only, `<html lang="en">`, no `hreflang` until `/si/` and `/ta/` exist.
+
+## IndexNow (FR-SEO-14, NFR-SEO-3)
+
+`revalidatePublishedEvent()` pings IndexNow with the event URL, host page URL and `/` after every
+publish, edit, cancel and unpublish. It logs `[indexnow] submitted N url(s) ...` and does nothing
+unless `NEXT_PUBLIC_SITE_URL` is the production origin **and** `INDEXNOW_KEY` is set.
+
+To turn it on in production (lead / Oshan, because it touches Worker config):
+
+1. Generate a key: 32 hex characters, e.g. `openssl rand -hex 16`.
+2. Add `INDEXNOW_KEY=<key>` as a plain variable on the production Worker (it is public by design;
+   it is served at `https://techhub.exposition.lk/<key>.txt`, which `next.config.ts` rewrites to
+   `src/app/indexnow/[key]/route.ts`). Add the same value as a build var if the platform needs it.
+3. Check `curl https://techhub.exposition.lk/<key>.txt` returns the key, then publish a test event
+   and look for the `[indexnow]` log line.
+
+Google does not use IndexNow and its Indexing API is not allowed for events. For Google, keep
+sitemap `lastmod` accurate (issue #23) and use Search Console.
+
+## Search bots must never be blocked (FR-SEO-18): Cloudflare settings
+
+Not code, set in the Cloudflare dashboard on the production zone:
+
+- **Bot Fight Mode** / Super Bot Fight Mode: leave **verified bots** on "Allow".
+- **WAF custom rules and the rate-limiting rule**: add `and not cf.client.bot` (verified bots) to
+  the expression, so Googlebot, Bingbot and social preview bots are never challenged.
+- Do not put Cloudflare Access in front of production (previews only).
+
+Acceptance: Google Search Console URL Inspection "Test live URL" on an event page fetches it
+without a challenge.
+
+## Known gap
+
+Page handle changes should 301 `/p/old` to `/p/new` (FR-SEO-7). That needs the `/p/[handle]` route
+(issue #31) and a record of old handles in the database; it lands with whichever of those arrives
+first.
