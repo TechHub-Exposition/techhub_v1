@@ -372,34 +372,57 @@ No. 9 of 2022 ("the PDPA").
 
 ## Data we collect
 
-- **Account data**: when you log in with Google or LinkedIn, we receive your name, email address
-  and profile photo from that provider. Your email is used only for sign-in and account
-  notifications - it is never shown on your public profile or to other users, and no page or API
-  response exposes it.
-- **Profile data you choose to add**: your handle, display name, institution, and whether to show
-  it on your profile.
-- **Content you submit**: events, comments, reports and page listings you create.
-- **Technical data**: a single session cookie that keeps you signed in. We set no analytics,
-  advertising or third-party tracking cookies, and load no third-party tracking or ad scripts.
+Each item says what it is for and who can see it.
+
+- **Name, email address and profile photo** from Google or LinkedIn when you log in: to create
+  your account and sign you in. Your name and photo are shown on your profile. Your email is
+  never shown on your profile or to other users; only our admins can look it up, when they need
+  to contact you about an event you submitted.
+- **Handle and display name**: your profile address and name. Public.
+- **Role, bio, organisation and links** (optional): so people know who they're talking to.
+  Public, on your profile.
+- **City and interests** (optional): city lets us show you events near you; interests power the
+  "For you" filter. Only you can see them.
+- **Institution** (optional): we use this to show you events hosted by your institution. It isn't
+  shown on your profile unless you turn on "Show my institution".
+- **Interested and Going reactions**: to keep your list and show totals on each event. Others see
+  counts only. Your upcoming Going events appear on your profile only if you turn on "Show events
+  I'm going to".
+- **Confirmation that you're 16 or older**: our minimum age for accounts (see the terms). Not
+  shown to anyone.
+- **Events, comments and page listings** you create: to publish them. Public once approved.
+- **Reports** you make: to moderate content. Only you and our admins.
+- **A sign-in session cookie**: to keep you signed in.
+
+We don't ask for your phone number or birthday. We set no analytics, advertising or third-party
+tracking cookies, and load no third-party tracking or ad scripts. Our admins can see the actions
+taken on content (who approved, edited or reported what) in an audit log.
 
 ## Why we use it
 
 To operate the directory (showing events, letting you submit and manage them), to moderate
 content (reviewing submissions and reports), and to keep accounts secure. We do not sell personal
-data, and we do not use it for advertising.
+data, and we do not use it for advertising. We don't send you emails today; if we start, we'll
+update this policy first.
 
 ## Where it is stored
 
-Our database and file storage (Supabase) run in the Mumbai (India) region; our web servers
-(Cloudflare Workers) run on a global edge network. Both are data processors acting on our
-instructions, not independent controllers of your data.
+Our database and file storage (Supabase) run in the Mumbai (India) region. Our web servers and
+bot protection (Cloudflare) run on a global edge network. Encrypted database backups are kept as
+GitHub Actions artifacts. Sign-in is handled by Google or LinkedIn under their own privacy
+policies. These providers process data on our instructions, which means your data is processed
+outside Sri Lanka.
 
 ## How long we keep it
 
-Account data is kept while your account is active. You can delete your account at any time from
-your profile; this removes your personal data, though your public comments are kept with the
-author shown as "Deleted user" so replies to them still make sense, and events you submitted stay
-up if a page or another organiser is also responsible for them.
+- Your account data: while your account is active. You can delete your account at any time from
+  your profile. That removes your profile, private profile fields, institution requests,
+  reactions and follows. Your comments stay with the author shown as "Deleted user", and events
+  you submitted stay published without your name attached.
+- Rejected event submissions: 90 days.
+- Institution requests: 90 days after we accept or decline them.
+- The audit log of admin and moderation actions: at least 1 year.
+- Encrypted backups: 35 days, so deleted data can remain in a backup until it expires.
 
 ## Your rights
 
@@ -420,6 +443,12 @@ For privacy questions, data requests, or to report a problem: **privacy@expositi
     termsMd: `_Last updated: December 2026._
 
 By using Techhub you agree to these terms.
+
+## Who can use Techhub
+
+Anyone can browse Techhub without an account. To create an account you must be 16 or older; you
+confirm this when you set up your account. If we learn that an account belongs to someone under
+16, we'll close it.
 
 ## What Techhub is
 
