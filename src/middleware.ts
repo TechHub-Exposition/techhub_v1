@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
+import { robotsHeaders } from "@/lib/robots-headers";
+import { baseSecurityHeaders, buildStaticCsp } from "@/lib/security-headers";
 import { updateSession } from "@/lib/supabase/middleware";
 
 // Edge `middleware` is kept on purpose instead of Next 16's Node `proxy`: OpenNext for
@@ -41,6 +43,8 @@ export async function middleware(request: NextRequest) {
               headers: {
                 "Content-Type": "text/html; charset=utf-8",
                 "Cache-Control": "public, max-age=300",
+                // A response built in middleware skips next.config.ts headers(): add them here (SEC-9).
+                ...goneSecurityHeaders(),
               },
             },
           );
@@ -50,7 +54,18 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  return updateSession(request);
+  // SEC-9: session routes get a per-request nonce CSP. /e/* above is ISR and keeps the static one.
+  const nonce = btoa(crypto.randomUUID());
+  return updateSession(request, nonce);
+}
+
+function goneSecurityHeaders(): Record<string, string> {
+  const list = [
+    ...baseSecurityHeaders(),
+    ...robotsHeaders(publicEnv().NEXT_PUBLIC_SITE_URL),
+    { key: "Content-Security-Policy-Report-Only", value: buildStaticCsp() },
+  ];
+  return Object.fromEntries(list.map((h) => [h.key, h.value]));
 }
 
 export const config = {

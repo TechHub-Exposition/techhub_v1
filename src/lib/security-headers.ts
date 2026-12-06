@@ -1,18 +1,18 @@
 /**
  * Baseline security headers for every route (SEC-9).
  *
- * T1 ships CSP as Report-Only with a host allowlist, because cached public pages cannot carry a
- * per-request nonce (it would force dynamic rendering and break the Workers CPU budget).
- * Dynamic routes (/submit, /me/*, /admin/*, /auth/*) get a nonce-based policy later; tracked in
- * CLAUDE.md. Switch to the enforcing header before T1.5.
+ * T1 ships CSP as Report-Only: cached public pages use a host allowlist (no per-request nonce,
+ * which would force dynamic rendering and break the Workers CPU budget), while dynamic routes
+ * (/submit, /me/*, /admin/*, /auth/*) use a per-request nonce from middleware. Switch to the
+ * enforcing header before T1.5.
  */
-export function securityHeaders(): { key: string; value: string }[] {
+function buildCsp(scriptSrc: string): string {
   const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   const turnstile = "https://challenges.cloudflare.com";
 
-  const csp = [
+  return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline' ${turnstile}`,
+    scriptSrc,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: ${supabase} https://lh3.googleusercontent.com https://media.licdn.com`,
     "font-src 'self'",
@@ -25,10 +25,27 @@ export function securityHeaders(): { key: string; value: string }[] {
     "frame-ancestors 'none'",
   ]
     .join("; ")
-    .replace(/\s+/g, " ");
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
+export function buildStaticCsp(): string {
+  return buildCsp("script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com");
+}
+
+/**
+ * Nonce policy for the session routes (set by src/middleware.ts). With 'strict-dynamic', CSP3
+ * browsers ignore 'self' and the host allowlist, Turnstile's host included; they stay only as a
+ * fallback for CSP2 browsers. So Turnstile on /submit must load through `next/script` (which gets
+ * the nonce) or from a nonced script: a plain <script src> reports violations now and breaks once
+ * CSP is enforced at T1.5.
+ */
+export function buildDynamicCsp(nonce: string): string {
+  return buildCsp(`script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com`);
+}
+
+export function baseSecurityHeaders(): { key: string; value: string }[] {
   return [
-    { key: "Content-Security-Policy-Report-Only", value: csp },
     { key: "X-Frame-Options", value: "DENY" },
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

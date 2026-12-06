@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import { robotsHeaders } from "./src/lib/robots-headers";
-import { securityHeaders } from "./src/lib/security-headers";
+import { baseSecurityHeaders, buildStaticCsp } from "./src/lib/security-headers";
+
+// Every path except the nonce-CSP session routes in src/middleware.ts's matcher (/e/* is in the
+// matcher but is ISR, so it stays here).
+const STATIC_CSP_SOURCE = "/((?!me(?:/|$)|submit(?:/|$)|admin(?:/|$)|auth(?:/|$)).*)";
 
 const nextConfig: NextConfig = {
   // Cache Components ("use cache") is NOT enabled: @opennextjs/cloudflare 1.20 warns that it is
@@ -29,7 +33,14 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/:path*",
-        headers: [...securityHeaders(), ...robotsHeaders(process.env.NEXT_PUBLIC_SITE_URL)],
+        headers: [...baseSecurityHeaders(), ...robotsHeaders(process.env.NEXT_PUBLIC_SITE_URL)],
+      },
+      {
+        // Routes in the middleware matcher (except /e/*, which is ISR) get a per-request nonce CSP
+        // from middleware; exclude them here so each response carries exactly one CSP header.
+        // Keep in sync with src/middleware.ts; e2e/security-headers.spec.ts checks both.
+        source: STATIC_CSP_SOURCE,
+        headers: [{ key: "Content-Security-Policy-Report-Only", value: buildStaticCsp() }],
       },
     ];
   },
