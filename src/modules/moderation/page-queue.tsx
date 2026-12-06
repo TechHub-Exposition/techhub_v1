@@ -43,7 +43,7 @@ function PageCard({
         </p>
       </div>
       <p className="text-sm text-fg">{item.description}</p>
-      <p className="text-sm text-fg-muted">Owner: {item.ownerHandle ?? "—"}</p>
+      <p className="text-sm text-fg-muted">{m.owner}: {item.ownerHandle ?? "—"}</p>
 
       {error && <p className="text-sm text-danger">{error}</p>}
 

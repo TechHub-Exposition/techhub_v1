@@ -309,5 +309,10 @@ export const messages = {
     facet: "Facet",
     key: "Key",
     introMarkdown: "Intro (Markdown)",
+    submittedBy: "Submitted by",
+    hostPage: "Host page",
+    claimedInstitution: "Claimed institution",
+    registrationDomain: "Registration domain",
+    owner: "Owner",
   },
 } as const;
