@@ -62,9 +62,11 @@ export type EventDetail = {
   hostIsPage: boolean;
   hostVerified: boolean;
   institutionName: string | null;
+  institutionSlug: string | null;
+  cityName: string | null;
 };
 
-type RawCardRow = {
+export type RawCardRow = {
   slug: string;
   title: string;
   starts_at: string;
@@ -104,11 +106,12 @@ type RawDetailRow = {
   event_type: { name: string; schema_org_type: string } | null;
   host_page: { handle: string; name: string; verified: boolean } | null;
   submitter: { handle: string | null; display_name: string | null; verified: boolean } | null;
-  institution: { name: string } | null;
+  institution: { name: string; slug: string } | null;
+  city_row: { name: string } | null;
 };
 
 const DETAIL_SELECT =
-  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, previous_starts_at, mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, approved_at, event_type:event_types(name, schema_org_type), host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), institution:institutions(name)";
+  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, previous_starts_at, mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, approved_at, event_type:event_types(name, schema_org_type), host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), institution:institutions(name, slug), city_row:cities(name)";
 
 async function resolveLookupLabels(
   supabase: ReturnType<typeof createPublicClient>,
@@ -240,6 +243,27 @@ function mapDetailRow(
     hostIsPage,
     hostVerified,
     institutionName: row.institution?.name ?? null,
+    institutionSlug: row.institution?.slug ?? null,
+    cityName: row.city_row?.name ?? null,
+  };
+}
+
+/** Shared by the feed and the landing pages so both show the same host and verified state. */
+export const EVENT_CARD_SELECT =
+  "slug, title, starts_at, auto_approved, host_page:pages(name, verified), submitter:profiles!events_submitted_by_fkey(display_name, verified)";
+
+export function mapCardRow(row: RawCardRow): EventCard {
+  const hostName = row.host_page?.name ?? row.submitter?.display_name ?? null;
+  const hostVerified = row.host_page
+    ? Boolean(row.host_page.verified)
+    : Boolean(row.submitter?.verified);
+  return {
+    slug: row.slug,
+    title: row.title,
+    startsAt: row.starts_at,
+    hostName,
+    hostVerified,
+    autoApproved: Boolean(row.auto_approved),
   };
 }
 
@@ -253,9 +277,7 @@ export async function listUpcomingEvents(): Promise<EventCard[]> {
     const supabase = createPublicClient();
     const { data, error } = await supabase
       .from("events")
-      .select(
-        "slug, title, starts_at, auto_approved, host_page:pages(name, verified), submitter:profiles!events_submitted_by_fkey(display_name, verified)",
-      )
+      .select(EVENT_CARD_SELECT)
       .eq("status", "approved")
       .is("cancelled_at", null)
       .is("removed_at", null)
@@ -267,21 +289,7 @@ export async function listUpcomingEvents(): Promise<EventCard[]> {
       throw new Error(error.message);
     }
 
-    return ((data ?? []) as unknown as RawCardRow[]).map((row) => {
-      const hostName = row.host_page?.name ?? row.submitter?.display_name ?? null;
-      const hostVerified = row.host_page
-        ? Boolean(row.host_page.verified)
-        : Boolean(row.submitter?.verified);
-
-      return {
-        slug: row.slug,
-        title: row.title,
-        startsAt: row.starts_at,
-        hostName,
-        hostVerified,
-        autoApproved: Boolean(row.auto_approved),
-      };
-    });
+    return ((data ?? []) as unknown as RawCardRow[]).map(mapCardRow);
   } catch (err) {
     console.error("listUpcomingEvents failed:", err);
     if (process.env.NEXT_PHASE === "phase-production-build") {

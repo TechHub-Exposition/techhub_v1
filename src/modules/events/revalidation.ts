@@ -2,6 +2,17 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { pingIndexNow } from "./indexnow";
 
+const LANDING_ROUTE_PATTERNS = [
+  "/events/online",
+  "/events/in/[city]",
+  "/events/topic/[topic]",
+  "/events/[type]",
+  "/events/[type]/[subtype]",
+  "/events/[type]/in/[city]",
+  "/events/[type]/in/[city]/[month]",
+  "/i/[slug]",
+];
+
 export type RevalidatePublishedEventParams = {
   slug?: string;
   slugs?: string[];
@@ -28,6 +39,9 @@ export function revalidatePublishedEvent(params: RevalidatePublishedEventParams 
 
   const changed = new Set<string>(["/"]);
   revalidatePath("/");
+  // Landing pages list events by facet, so any publish, edit, cancel or unpublish can change them
+  // (NFR-SEO-3). Patterns refresh lazily: nothing is rewritten until a page is next requested.
+  for (const pattern of LANDING_ROUTE_PATTERNS) revalidatePath(pattern, "page");
   for (const slug of slugs) {
     if (!slug) continue;
     revalidatePath(`/e/${slug}`);
