@@ -218,11 +218,22 @@ export async function upsertLandingCopyAction(input: UpsertLandingCopyInput): Pr
   const auth = await requireAuth();
   if (!auth.ok) return auth;
 
+  // Not .upsert(): PostgREST's ON CONFLICT DO UPDATE sets every sent column, and authenticated
+  // may only UPDATE intro_md (column grant), so an upsert fails with 42501 even for a new row.
   const supabase = await createUserClient();
-  const { error } = await supabase
+  const { data: updated, error: updateError } = await supabase
     .from("landing_copy")
-    .upsert({ facet: parsed.data.facet, key: parsed.data.key, intro_md: parsed.data.introMd });
-  if (error) return { ok: false, error: mapTaxonomyError(error.code, error.message) };
+    .update({ intro_md: parsed.data.introMd })
+    .eq("facet", parsed.data.facet)
+    .eq("key", parsed.data.key)
+    .select("key");
+  if (updateError) return { ok: false, error: mapTaxonomyError(updateError.code, updateError.message) };
+  if ((updated ?? []).length === 0) {
+    const { error } = await supabase
+      .from("landing_copy")
+      .insert({ facet: parsed.data.facet, key: parsed.data.key, intro_md: parsed.data.introMd });
+    if (error) return { ok: false, error: mapTaxonomyError(error.code, error.message) };
+  }
   revalidatePath("/admin/taxonomy");
   return { ok: true };
 }

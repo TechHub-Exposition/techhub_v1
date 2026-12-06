@@ -314,5 +314,14 @@ export const messages = {
     claimedInstitution: "Claimed institution",
     registrationDomain: "Registration domain",
     owner: "Owner",
+    auditWhen: "When",
+    auditActor: "Actor",
+    auditAction: "Action",
+    auditTarget: "Target",
+    auditReason: "Reason",
+    auditSystemActor: "system",
+    // Stored as the unpublish reason and shown to the event's owner (FR-VER-6).
+    sentToReviewReason: "An admin sent this event back for review.",
+    unpublishedReason: "An admin unpublished this event.",
   },
 } as const;

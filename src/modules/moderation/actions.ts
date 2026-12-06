@@ -61,7 +61,6 @@ function mapModerationError(rawMessage: string | undefined): string {
   if (msg.includes("not_approved")) return messages.errors.notApproved;
   if (msg.includes("not_found")) return messages.errors.notFound;
   if (msg.includes("nothing_to_revert")) return messages.admin.nothingToRevert;
-  if (msg.includes("nothing_to_revert")) return messages.admin.nothingToRevert;
   if (msg.includes("reason_required") || msg.includes("invalid_target_type")) {
     return messages.errors.invalidInput;
   }

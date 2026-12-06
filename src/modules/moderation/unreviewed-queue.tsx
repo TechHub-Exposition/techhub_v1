@@ -12,6 +12,16 @@ import {
 
 const m = messages.admin;
 
+// jsonb values (details, section rows) are objects: String() would print "[object Object]".
+function formatValue(value: unknown): string {
+  if (value === null || value === undefined) return "—";
+  return typeof value === "object" ? JSON.stringify(value) : String(value);
+}
+
+// revert_event_edit() only reverts edits of the events row itself; auto-publications have no
+// "before", and section edits can't be reverted through the events row.
+const REVERTIBLE_ACTIONS = new Set(["event.edited_unreviewed", "event.edited"]);
+
 function Diff({ before, after }: { before: Record<string, unknown> | null; after: Record<string, unknown> | null }) {
   const keys = Array.from(new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})]));
   if (keys.length === 0) return null;
@@ -20,8 +30,8 @@ function Diff({ before, after }: { before: Record<string, unknown> | null; after
       {keys.map((key) => (
         <div key={key} className="flex flex-wrap gap-2">
           <dt className="font-medium text-fg">{key}</dt>
-          <dd className="text-danger line-through">{String(before?.[key] ?? "—")}</dd>
-          <dd className="text-success">{String(after?.[key] ?? "—")}</dd>
+          <dd className="text-danger line-through">{formatValue(before?.[key])}</dd>
+          <dd className="text-success">{formatValue(after?.[key])}</dd>
         </div>
       ))}
     </dl>
@@ -79,7 +89,7 @@ function UnreviewedCard({ row }: { row: PublishedWithoutReviewRow }) {
           className="btn-secondary"
           disabled={pending}
           onClick={() =>
-            run(() => unpublishEventAction({ eventId: row.event_id, reason: "Sent to review by admin", abuse: false, slug: row.slug }))
+            run(() => unpublishEventAction({ eventId: row.event_id, reason: m.sentToReviewReason, abuse: false, slug: row.slug }))
           }
         >
           {m.sendToReview}
@@ -90,20 +100,22 @@ function UnreviewedCard({ row }: { row: PublishedWithoutReviewRow }) {
           disabled={pending}
           onClick={() =>
             run(() =>
-              unpublishEventAction({ eventId: row.event_id, reason: "Unpublished by admin", abuse: true, slug: row.slug }),
+              unpublishEventAction({ eventId: row.event_id, reason: m.unpublishedReason, abuse: true, slug: row.slug }),
             )
           }
         >
           {m.unpublish}
         </button>
-        <button
-          type="button"
-          className="btn-secondary"
-          disabled={pending}
-          onClick={() => run(() => revertEventEditAction({ auditId: row.audit_id, slug: row.slug }))}
-        >
-          {m.revert}
-        </button>
+        {REVERTIBLE_ACTIONS.has(row.action) && (
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={pending}
+            onClick={() => run(() => revertEventEditAction({ auditId: row.audit_id, slug: row.slug }))}
+          >
+            {m.revert}
+          </button>
+        )}
         <button type="button" className="btn-secondary" disabled={pending} onClick={showEmail}>
           {m.showEmail}
         </button>
