@@ -67,6 +67,13 @@ describe("parseEventCsv header check", () => {
   it("rejects a CSV missing required columns", () => {
     expect(() => parseEventCsv("type,title\nmeetups,X\n")).toThrow(RowValidationError);
   });
+
+  it("does not require the optional photo_album_url column", () => {
+    const header = Object.keys(validRow()).join(",");
+    const values = Object.values(validRow()).map((v) => `"${v}"`).join(",");
+    const [row] = parseEventCsv(`${header}\n${values}\n`);
+    expect(validateEventRow(row, lookups).photoAlbumUrl).toBeNull();
+  });
 });
 
 describe("validateEventRow (FR-SEED-2)", () => {
@@ -75,6 +82,16 @@ describe("validateEventRow (FR-SEED-2)", () => {
     expect(result.title).toBe("Colombo Web Dev Night");
     expect(result.topics).toEqual(["web"]);
     expect(result.registrationUrl).toBe("https://example.com/register");
+  });
+
+  it("imports an https photo album link and rejects an http one", () => {
+    expect(
+      validateEventRow(validRow({ photo_album_url: "https://flickr.com/photos/x/albums/1" }), lookups)
+        .photoAlbumUrl,
+    ).toBe("https://flickr.com/photos/x/albums/1");
+    expect(() =>
+      validateEventRow(validRow({ photo_album_url: "http://flickr.com/x" }), lookups),
+    ).toThrow(/photo_album_url/);
   });
 
   it("rejects an http:// registration URL (acceptance criterion)", () => {

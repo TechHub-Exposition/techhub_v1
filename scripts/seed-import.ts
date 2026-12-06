@@ -106,14 +106,15 @@ async function main() {
             insert into public.events (
               type, subtype, topics, title, summary, description_md, starts_at, ends_at, mode,
               venue_name, address, city, online_url, registration_mode, registration_url,
-              price_lkr, capacity, tags, host_institution_id, status, submitted_by, created_by,
-              approved_by, approved_at
+              price_lkr, capacity, tags, host_institution_id, photo_album_url, status, submitted_by,
+              created_by, approved_by, approved_at
             ) values (
               ${row.type}, ${row.subtype}, ${row.topics}, ${row.title}, ${row.summary},
               ${row.descriptionMd}, ${row.startsAt}, ${row.endsAt}, ${row.mode}, ${row.venueName},
               ${row.address}, ${row.city}, ${row.onlineUrl}, ${row.registrationMode},
               ${row.registrationUrl}, ${row.priceLkr}, ${row.capacity}, ${row.tags},
               ${row.hostInstitutionSlug ? sql`(select id from public.institutions where slug = ${row.hostInstitutionSlug})` : null},
+              ${row.photoAlbumUrl},
               'approved', ${by}, ${by}, ${by}, now()
             )
           `;
