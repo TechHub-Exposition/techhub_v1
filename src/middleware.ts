@@ -3,6 +3,7 @@ import { canonicalRedirectTarget, isCanonicalPath } from "@/lib/canonical";
 import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
 import { robotsHeaders } from "@/lib/robots-headers";
+import { lookupSlugRedirect } from "@/lib/slug-redirect";
 import { baseSecurityHeaders, buildStaticCsp } from "@/lib/security-headers";
 import { updateSession } from "@/lib/supabase/middleware";
 
@@ -17,6 +18,12 @@ export async function middleware(request: NextRequest) {
   const canonical = canonicalRedirectTarget(pathname, search);
   if (canonical) {
     return NextResponse.redirect(new URL(canonical, request.url), 301);
+  }
+
+  // FR-SEO-7: a page whose handle changed 301s from the old URL to the new one.
+  const moved = await lookupSlugRedirect(pathname);
+  if (moved) {
+    return NextResponse.redirect(new URL(moved, request.url), 301);
   }
 
   if (pathname.startsWith("/e/")) {
