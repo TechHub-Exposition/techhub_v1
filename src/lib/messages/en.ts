@@ -256,4 +256,51 @@ export const messages = {
       rateLimited: "You can only submit a few institution requests per day. Please try again tomorrow.",
     },
   },
+  // FR-SEO-8, FR-SEO-9, FR-SEO-12, FR-SEO-13: landing pages and internal links.
+  landing: {
+    breadcrumbHome: "Home",
+    eventsRoot: "Events",
+    online: "Online events",
+    h1: {
+      type: (type: string) => type,
+      typeSubtype: (subtype: string, type: string) => `${subtype} · ${type}`,
+      city: (city: string) => `Tech events in ${city}`,
+      online: "Online tech events",
+      typeCity: (type: string, city: string) => `${type} in ${city}`,
+      topic: (topic: string) => `${topic} events`,
+      institution: (name: string) => `Tech events at ${name}`,
+      month: (month: string) => `Tech events in ${month}`,
+      typeCityMonth: (type: string, city: string, month: string) => `${type} in ${city}, ${month}`,
+    },
+    breadcrumbCity: (city: string) => `Events in ${city}`,
+    // Templated intro with live facts (FR-SEO-9). `subject` is the plain-language label of the list.
+    introCounts: (subject: string, upcoming: number, past: number) =>
+      upcoming > 0
+        ? `${upcoming} upcoming ${subject} in Sri Lanka${past > 0 ? `, and ${past} more in the past year` : ""}.`
+        : past > 0
+          ? `No upcoming ${subject} are listed right now; ${past} took place in the past year.`
+          : `No ${subject} are listed yet.`,
+    introNext: (title: string, date: string) => `Next up: ${title} on ${date}.`,
+    introHosts: (hosts: string) => `Hosted by ${hosts}.`,
+    introTopics: (topics: string) => `Popular topics: ${topics}.`,
+    subjectAll: "tech events",
+    upcomingHeading: "Upcoming events",
+    pastHeading: "Recent past events",
+    noUpcoming: "No upcoming events right now.",
+    noPast: "No events in the past year.",
+    relatedHeading: "Related pages",
+    previousMonth: "Previous month",
+    nextMonth: "Next month",
+    sameTypeOtherCities: (type: string) => `${type} in other cities`,
+    moreSubtypes: (type: string) => `More ${type}`,
+    browseHeading: "Browse events",
+    browseTypes: "By type",
+    browseCities: "By city",
+    browseTopics: "By topic",
+    facetsHeading: "More events like this",
+    joinList: (items: string[]) =>
+      items.length <= 1
+        ? (items[0] ?? "")
+        : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`,
+  },
 } as const;
