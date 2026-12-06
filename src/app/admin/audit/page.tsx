@@ -18,18 +18,18 @@ export default async function AdminAuditPage() {
         <table className="w-full text-left text-sm">
           <thead>
             <tr className="border-b border-line text-fg-muted">
-              <th className="py-2 pr-4">When</th>
-              <th className="py-2 pr-4">Actor</th>
-              <th className="py-2 pr-4">Action</th>
-              <th className="py-2 pr-4">Target</th>
-              <th className="py-2 pr-4">Reason</th>
+              <th className="py-2 pr-4">{messages.admin.auditWhen}</th>
+              <th className="py-2 pr-4">{messages.admin.auditActor}</th>
+              <th className="py-2 pr-4">{messages.admin.auditAction}</th>
+              <th className="py-2 pr-4">{messages.admin.auditTarget}</th>
+              <th className="py-2 pr-4">{messages.admin.auditReason}</th>
             </tr>
           </thead>
           <tbody>
             {items.map((row) => (
               <tr key={row.id} className="border-b border-line/50 align-top">
                 <td className="py-2 pr-4 whitespace-nowrap">{formatEventDateTimeSlt(row.at)}</td>
-                <td className="py-2 pr-4">{row.actorHandle ?? "system"}</td>
+                <td className="py-2 pr-4">{row.actorHandle ?? messages.admin.auditSystemActor}</td>
                 <td className="py-2 pr-4">{row.action}</td>
                 <td className="py-2 pr-4">
                   {row.targetTable}
