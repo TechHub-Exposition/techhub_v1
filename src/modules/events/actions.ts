@@ -1,5 +1,6 @@
 "use server";
 
+import type { z } from "zod";
 import { messages } from "@/lib/messages/en";
 import { createUserClient } from "@/lib/supabase/server";
 import {
@@ -15,6 +16,16 @@ import {
   type SubmitEventInput,
   type ActionResult,
 } from "./schemas";
+
+/** Zod failure: generic message from en.ts plus the first offending field for the form. */
+function invalid(error: z.ZodError): { ok: false; error: string; field?: string } {
+  const path = error.issues[0]?.path[0];
+  return {
+    ok: false,
+    error: messages.errors.invalidInput,
+    ...(typeof path === "string" ? { field: path } : {}),
+  };
+}
 
 function mapEventError(rawMessage: string | undefined): string {
   const msg = rawMessage ?? "";
@@ -46,9 +57,7 @@ export async function submitEventAction(
   input: SubmitEventInput,
 ): Promise<ActionResult<{ slug: string; status: string; autoApproved: boolean }>> {
   const parsed = submitEventSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: messages.errors.invalidInput };
-  }
+  if (!parsed.success) return invalid(parsed.error);
 
   const supabase = await createUserClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
@@ -75,7 +84,7 @@ export async function submitEventAction(
   const { data, error } = await supabase
     .from("events")
     .insert(insertPayload)
-    .select("slug, status, auto_approved, host_page_id")
+    .select("slug, status, auto_approved, host_page_id, submitted_by")
     .single();
 
   if (error) {
@@ -83,8 +92,11 @@ export async function submitEventAction(
   }
 
   if (publishedOnInsert(data)) {
-    const pageHandle = await resolvePageHandle(supabase, data.host_page_id);
-    revalidateSafely({ slug: data.slug, pageHandle });
+    const [pageHandle, profileHandle] = await Promise.all([
+      resolvePageHandle(supabase, data.host_page_id),
+      resolveProfileHandle(supabase, data.submitted_by),
+    ]);
+    revalidateSafely({ slug: data.slug, pageHandle, profileHandle });
   }
 
   return {
@@ -103,9 +115,7 @@ export async function editEventAction(
   input: EditEventInput,
 ): Promise<ActionResult<{ slug: string; status: string; publishedWithoutReview: boolean }>> {
   const parsed = editEventSchema.safeParse(input);
-  if (!parsed.success) {
-    return { ok: false, error: messages.errors.invalidInput };
-  }
+  if (!parsed.success) return invalid(parsed.error);
 
   const { eventId, ...updates } = parsed.data;
 
@@ -117,7 +127,7 @@ export async function editEventAction(
 
   const { data: currentEvent, error: readError } = await supabase
     .from("events")
-    .select("slug, status, host_page_id")
+    .select("slug, status, host_page_id, submitted_by")
     .eq("id", eventId)
     .maybeSingle();
 
@@ -138,7 +148,7 @@ export async function editEventAction(
     .from("events")
     .update(updatePayload)
     .eq("id", eventId)
-    .select("slug, status, host_page_id")
+    .select("slug, status, host_page_id, submitted_by")
     .single();
 
   if (error) {
@@ -154,7 +164,8 @@ export async function editEventAction(
     const pageHandles = (
       await Promise.all([...hostPageIds].map((id) => resolvePageHandle(supabase, id)))
     ).filter((handle): handle is string => Boolean(handle));
-    revalidateSafely({ slug: data.slug, pageHandles });
+    const profileHandle = await resolveProfileHandle(supabase, data.submitted_by);
+    revalidateSafely({ slug: data.slug, pageHandles, profileHandle });
   }
 
   return {
@@ -168,6 +179,15 @@ export async function editEventAction(
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                           */
 /* ------------------------------------------------------------------ */
+
+async function resolveProfileHandle(
+  supabase: Awaited<ReturnType<typeof createUserClient>>,
+  profileId: string | null,
+): Promise<string | undefined> {
+  if (!profileId) return undefined;
+  const { data } = await supabase.from("profiles").select("handle").eq("id", profileId).maybeSingle();
+  return data?.handle ?? undefined;
+}
 
 async function resolvePageHandle(
   supabase: Awaited<ReturnType<typeof createUserClient>>,
