@@ -2,6 +2,7 @@ import Link from "next/link";
 import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
 import { listUpcomingEvents } from "@/modules/events";
+import { InstitutionFeedSection } from "@/modules/institutions";
 
 // ISR (NFR-PERF-3): rendered once, stored in the KV incremental cache, refreshed in the background
 // at most hourly (SRS §4 time-based staleness; KV Free has 1k writes/day) or on demand via
@@ -21,6 +22,8 @@ export default async function HomePage() {
           <span className="text-gold-gradient">{messages.brand.tagline}</span>
         </h1>
       </div>
+
+      <InstitutionFeedSection />
 
       <div className="card">
         <h2 className="text-xl font-bold text-fg">{messages.home.upcoming}</h2>

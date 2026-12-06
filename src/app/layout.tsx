@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Inter, Space_Mono } from "next/font/google";
 import { messages } from "@/lib/messages/en";
 import { AuthProvider, AuthStatus, LoginRequiredLink } from "@/modules/identity";
+import { InstitutionBadge } from "@/modules/institutions";
 import "./globals.css";
 
 // Satoshi is the primary face (design tokens). It must be self-hosted with next/font/local once the
@@ -27,8 +28,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <AuthProvider>
           <header className="sticky top-4 z-10 mx-auto mt-4 flex w-full max-w-5xl items-center justify-between nav-pill">
-            <Link href="/" className="text-lg font-bold text-fg">
+            <Link href="/" className="flex items-center text-lg font-bold text-fg">
               {messages.brand.name} <span className="eyebrow ml-1">{messages.brand.parent}</span>
+              <InstitutionBadge />
             </Link>
             <div className="flex items-center gap-2">
               {/* FR-AUTH-3: logged out, this opens the login sheet and lands on /submit afterwards. */}
