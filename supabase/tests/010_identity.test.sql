@@ -121,5 +121,52 @@ select is((select i.name from public.profile_private pp join public.institutions
            where pp.user_id = '10000000-0000-4000-8000-000000000003'), 'Some Institute 1',
   'accepting creates the institution and links the user (FR-ADM-10)');
 
+-- merge_institution (FR-ADM-10): every path column that can point at an institution moves to the
+-- target, same single-column UPDATE for each (pages.institution_id and events.host_institution_id
+-- follow the identical pattern, not both re-tested here).
+insert into public.pages (handle, name, type, description, status, owner_id, approved_at, institution_id) values
+  ('inst_merge_page', 'Institution Merge Page', 'community', 'Fixture for merge_institution.', 'approved',
+   '10000000-0000-4000-8000-000000000003', now(), (select id from public.institutions where slug = 'cinec'));
+update public.profile_private set institution_id = (select id from public.institutions where slug = 'cinec')
+  where user_id = '10000000-0000-4000-8000-000000000003';
+update public.institution_requests set institution_id = (select id from public.institutions where slug = 'cinec'),
+  status = 'accepted' where name = 'Some Institute 2';
+
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
+set local role authenticated;
+select throws_ok($$ select public.merge_institution(
+                     (select id from public.institutions where slug = 'cinec'),
+                     (select id from public.institutions where slug = 'horizon-campus')) $$,
+  '42501', null, 'a non-admin cannot merge institutions');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000001", "role": "authenticated"}', true);
+set local role authenticated;
+select throws_ok($$ select public.merge_institution(
+                     (select id from public.institutions where slug = 'cinec'),
+                     (select id from public.institutions where slug = 'cinec')) $$,
+  '22023', 'same_institution', 'merging an institution into itself fails');
+select throws_ok($$ select public.merge_institution('00000000-0000-4000-8000-000000000099'::uuid,
+                     (select id from public.institutions where slug = 'horizon-campus')) $$,
+  'P0002', 'not_found', 'merging a non-existent institution fails');
+select lives_ok($$ select public.merge_institution(
+                     (select id from public.institutions where slug = 'cinec'),
+                     (select id from public.institutions where slug = 'horizon-campus')) $$,
+  'admin merges two institutions');
+reset role;
+
+select is((select count(*) from public.institutions where slug = 'cinec')::int, 0, 'the merged institution is gone');
+select is((select institution_id from public.pages where handle = 'inst_merge_page'),
+  (select id from public.institutions where slug = 'horizon-campus'),
+  'the page''s institution moves to the target');
+select is((select institution_id from public.profile_private where user_id = '10000000-0000-4000-8000-000000000003'),
+  (select id from public.institutions where slug = 'horizon-campus'),
+  'the profile''s institution moves to the target');
+select is((select institution_id from public.institution_requests where name = 'Some Institute 2'),
+  (select id from public.institutions where slug = 'horizon-campus'),
+  'the accepted request''s institution moves to the target');
+select is((select reason from public.audit_log where action = 'institution.merged' order by at desc limit 1),
+  'merge into horizon-campus', 'the merge is audited with its reason');
+
 select * from finish();
 rollback;
