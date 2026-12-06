@@ -1,19 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { buildDynamicCsp, securityHeaders } from "./security-headers";
+import { baseSecurityHeaders, buildDynamicCsp, buildStaticCsp } from "./security-headers";
 
-describe("securityHeaders (SEC-9)", () => {
-  it("includes static Report-Only CSP with unsafe-inline and frame-ancestors 'none', plus baseline headers", () => {
-    const headers = new Map(securityHeaders().map((h) => [h.key, h.value]));
+const scriptSrc = (csp: string) =>
+  csp
+    .split(";")
+    .map((d) => d.trim())
+    .find((d) => d.startsWith("script-src "));
 
-    const csp = headers.get("Content-Security-Policy-Report-Only");
-    expect(csp).toBeDefined();
-    expect(csp).toContain("script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com");
-    expect(csp).toContain("frame-ancestors 'none'");
+describe("baseSecurityHeaders (SEC-9)", () => {
+  it("sets the baseline headers and no CSP (CSP is per route: next.config.ts or middleware)", () => {
+    const headers = new Map(baseSecurityHeaders().map((h) => [h.key, h.value]));
 
+    expect(headers.has("Content-Security-Policy-Report-Only")).toBe(false);
+    expect(headers.has("Content-Security-Policy")).toBe(false);
     expect(headers.get("X-Frame-Options")).toBe("DENY");
     expect(headers.get("X-Content-Type-Options")).toBe("nosniff");
     expect(headers.get("Referrer-Policy")).toBe("strict-origin-when-cross-origin");
     expect(headers.get("Strict-Transport-Security")).toBe("max-age=63072000; includeSubDomains");
+  });
+});
+
+describe("buildStaticCsp (SEC-9)", () => {
+  it("allows inline scripts for cached pages and keeps frame-ancestors 'none'", () => {
+    const csp = buildStaticCsp();
+
+    expect(scriptSrc(csp)).toBe("script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com");
+    expect(csp).not.toContain("nonce-");
+    expect(csp).toContain("frame-ancestors 'none'");
   });
 });
 
@@ -22,9 +35,8 @@ describe("buildDynamicCsp (SEC-9)", () => {
     const nonce = "test-nonce-123";
     const csp = buildDynamicCsp(nonce);
 
-    const scriptSrc = csp.split(";").map((d) => d.trim()).find((d) => d.startsWith("script-src "));
-    expect(scriptSrc).toBe(`script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com`);
-    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    expect(scriptSrc(csp)).toBe(`script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com`);
+    expect(scriptSrc(csp)).not.toContain("'unsafe-inline'");
     expect(csp).toContain("frame-ancestors 'none'");
   });
 });

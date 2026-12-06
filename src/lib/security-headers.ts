@@ -33,6 +33,13 @@ export function buildStaticCsp(): string {
   return buildCsp("script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com");
 }
 
+/**
+ * Nonce policy for the session routes (set by src/middleware.ts). With 'strict-dynamic', CSP3
+ * browsers ignore 'self' and the host allowlist, Turnstile's host included; they stay only as a
+ * fallback for CSP2 browsers. So Turnstile on /submit must load through `next/script` (which gets
+ * the nonce) or from a nonced script: a plain <script src> reports violations now and breaks once
+ * CSP is enforced at T1.5.
+ */
 export function buildDynamicCsp(nonce: string): string {
   return buildCsp(`script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com`);
 }
@@ -44,12 +51,5 @@ export function baseSecurityHeaders(): { key: string; value: string }[] {
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
     { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-  ];
-}
-
-export function securityHeaders(): { key: string; value: string }[] {
-  return [
-    { key: "Content-Security-Policy-Report-Only", value: buildStaticCsp() },
-    ...baseSecurityHeaders(),
   ];
 }
