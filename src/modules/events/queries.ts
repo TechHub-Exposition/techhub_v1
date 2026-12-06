@@ -33,6 +33,7 @@ export type EventDetail = {
   descriptionMd: string | null;
   startsAt: string;
   endsAt: string;
+  previousStartsAt: string | null;
   mode: "in_person" | "online" | "hybrid";
   venueName: string | null;
   address: string | null;
@@ -75,6 +76,7 @@ type RawDetailRow = {
   description_md: string | null;
   starts_at: string;
   ends_at: string;
+  previous_starts_at: string | null;
   mode: "in_person" | "online" | "hybrid";
   venue_name: string | null;
   address: string | null;
@@ -97,7 +99,7 @@ type RawDetailRow = {
 };
 
 const DETAIL_SELECT =
-  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, event_type:event_types(name, schema_org_type), host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), institution:institutions(name)";
+  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, previous_starts_at, mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, event_type:event_types(name, schema_org_type), host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), institution:institutions(name)";
 
 async function resolveLookupLabels(
   supabase: ReturnType<typeof createPublicClient>,
@@ -166,6 +168,7 @@ function mapDetailRow(
     descriptionMd: row.description_md,
     startsAt: row.starts_at,
     endsAt: row.ends_at,
+    previousStartsAt: row.previous_starts_at,
     mode: row.mode,
     venueName: row.venue_name,
     address: row.address,

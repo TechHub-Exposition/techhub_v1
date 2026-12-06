@@ -85,6 +85,7 @@ export function EventDetailView({ event }: { event: EventDetail }) {
     city: event.city,
     priceLkr: event.priceLkr,
     cancelledAt: event.cancelledAt,
+    previousStartsAt: event.previousStartsAt,
     registrationUrl: event.registrationUrl,
     hostName: event.hostName,
     siteUrl,
