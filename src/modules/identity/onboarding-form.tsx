@@ -2,8 +2,16 @@
 import { useActionState } from "react";
 import { messages } from "@/lib/messages/en";
 import { completeOnboardingAction, type ProfileFormState } from "./profile-actions";
-import { CityField, FormError, HandleField, InterestsField, RoleField, submitWithoutReset } from "./profile-fields";
-import type { MyProfile, Option } from "./my-profile";
+import {
+  CityField,
+  FormError,
+  HandleField,
+  InstitutionField,
+  InterestsField,
+  RoleField,
+  submitWithoutReset,
+} from "./profile-fields";
+import type { MyProfile, ProfileOptions } from "./my-profile";
 
 const o = messages.onboarding;
 const initial: ProfileFormState = { status: "idle", errors: {} };
@@ -15,15 +23,14 @@ const initial: ProfileFormState = { status: "idle", errors: {} };
  */
 export function OnboardingForm({
   profile,
-  topics,
-  cities,
+  options,
   next,
 }: {
   profile: MyProfile;
-  topics: Option[];
-  cities: Option[];
+  options: ProfileOptions;
   next: string;
 }) {
+  const { topics, cities, institutions } = options;
   const [state, action, pending] = useActionState(completeOnboardingAction, initial);
   const e = state.errors;
 
@@ -34,7 +41,13 @@ export function OnboardingForm({
       <RoleField value={profile.role} error={e.role} />
       <InterestsField value={profile.interests} topics={topics} error={e.interests} />
       <CityField value={profile.city} cities={cities} error={e.city} />
-      <p className="text-xs text-fg-muted">{messages.profileForm.institutionLater}</p>
+      <InstitutionField
+        value={profile.institutionId}
+        pending={profile.pendingInstitution}
+        institutions={institutions}
+        error={e.institution}
+        requestError={e.institutionRequest}
+      />
 
       <div className="flex flex-col gap-1.5 rounded-lg border border-line-gold p-4">
         <label className="flex items-center gap-3">

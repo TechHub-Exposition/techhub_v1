@@ -67,6 +67,38 @@ const interestsSchema = z
   .transform((a) => [...new Set(a)].sort())
   .refine((a) => a.length <= 13, m.tooManyInterests);
 
+/**
+ * FR-INST-3: the institution picker. A listed institution's id, "" for none, or OTHER_INSTITUTION
+ * with a typed name that goes to institution_requests. The institution itself stays empty until an
+ * admin accepts the request (resolve_institution_request sets it).
+ */
+export const OTHER_INSTITUTION = "other";
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const institutionChoice = z
+  .string()
+  .refine((s) => s === "" || s === OTHER_INSTITUTION || UUID_RE.test(s), m.invalid);
+/** Mirrors the institution_requests.name CHECK (2 to 120 after trim). */
+const institutionRequestName = z.string().transform((s) => s.trim());
+
+type InstitutionInput = { institution: string; institutionRequest: string };
+type InstitutionOutput = { institutionId: string | null; institutionRequest: string | null };
+
+function institutionResult<T extends InstitutionInput>(
+  v: T,
+  ctx: z.RefinementCtx,
+): Omit<T, keyof InstitutionInput> & InstitutionOutput {
+  const { institution, institutionRequest, ...rest } = v;
+  if (institution === OTHER_INSTITUTION) {
+    const n = codePoints(institutionRequest);
+    if (n < 2 || n > 120) {
+      ctx.addIssue({ code: "custom", path: ["institutionRequest"], message: m.institutionRequestLength });
+      return z.NEVER;
+    }
+    return { ...rest, institutionId: null, institutionRequest };
+  }
+  return { ...rest, institutionId: institution === "" ? null : institution, institutionRequest: null };
+}
+
 const checkbox = z
   .union([z.literal("on"), z.null()])
   .transform((v) => v === "on");
@@ -86,8 +118,11 @@ export const profileFormSchema = z.object({
   website: optionalUrl((s) => WEBSITE_RE.test(s) && codePoints(s) <= 300, m.website),
   city: citySchema,
   interests: interestsSchema,
+  institution: institutionChoice,
+  institutionRequest: institutionRequestName,
+  showInstitution: checkbox,
   showGoing: checkbox,
-});
+}).transform(institutionResult);
 export type ProfileFormInput = z.output<typeof profileFormSchema>;
 
 export const onboardingSchema = z.object({
@@ -98,7 +133,9 @@ export const onboardingSchema = z.object({
   role: roleSchema,
   city: citySchema,
   interests: interestsSchema,
-});
+  institution: institutionChoice,
+  institutionRequest: institutionRequestName,
+}).transform(institutionResult);
 export type OnboardingInput = z.output<typeof onboardingSchema>;
 
 /** FormData → plain object for the schemas above. Missing text fields become "". */
@@ -118,6 +155,9 @@ export function profileFormFields(form: FormData) {
     website: text("website"),
     city: text("city"),
     interests: form.getAll("interests").filter((v): v is string => typeof v === "string"),
+    institution: text("institution"),
+    institutionRequest: text("institutionRequest"),
+    showInstitution: form.get("showInstitution") === "on" ? "on" : null,
     showGoing: form.get("showGoing") === "on" ? "on" : null,
   };
 }
@@ -131,6 +171,8 @@ export function onboardingFields(form: FormData) {
     role: all.role,
     city: all.city,
     interests: all.interests,
+    institution: all.institution,
+    institutionRequest: all.institutionRequest,
   };
 }
 
@@ -141,6 +183,17 @@ export function linksObject(input: Pick<ProfileFormInput, "linkedin" | "github" 
   if (input.github) out.github = input.github;
   if (input.website) out.website = input.website;
   return out;
+}
+
+/** Errors from inserting an institution request (FR-INST-3: 3 per user per day, DB-enforced). */
+export function mapInstitutionRequestDbError(err: { code?: string; message?: string }): {
+  field: string;
+  message: string;
+} {
+  const msg = err.message ?? "";
+  if (msg.includes("rate_limited")) return { field: "institutionRequest", message: m.institutionRequestRateLimited };
+  if (err.code === "23514") return { field: "institutionRequest", message: m.institutionRequestLength };
+  return { field: "institutionRequest", message: messages.errors.generic };
 }
 
 export type FieldErrors = Partial<Record<string, string>>;
@@ -169,6 +222,10 @@ export function mapProfileDbError(err: { code?: string; message?: string; detail
   if (msg.includes("rate_limited")) return { field: "handle", message: m.handleRateLimited };
   if (msg.includes("unknown_topic")) return { field: "interests", message: m.invalid };
   if (err.code === "23505") return { field: "handle", message: m.handleTaken };
+  // profile_private.institution_id FK: the institution was removed or merged since the page loaded.
+  if (err.code === "23503" && (err.message ?? "").includes("institution")) {
+    return { field: "institution", message: m.invalid };
+  }
   if (err.code === "23514" || err.code === "23503" || err.code === "22023") return { message: m.invalid };
   return { message: messages.errors.generic };
 }

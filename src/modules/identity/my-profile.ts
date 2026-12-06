@@ -16,24 +16,42 @@ export type MyProfile = {
   onboarded: boolean;
   city: string | null;
   interests: string[];
+  institutionId: string | null;
+  showInstitution: boolean;
+  /** The caller's latest open "Other, request it" name (FR-INST-3), shown until an admin decides. */
+  pendingInstitution: string | null;
   showGoing: boolean;
 };
 
 export type Option = { slug: string; name: string };
+export type InstitutionOption = { id: string; name: string };
 
 /** Owner-only read: RLS on profile_private returns the caller's row and nobody else's (FR-PRO-6). */
 export async function getMyProfile(userId: string): Promise<MyProfile | null> {
   const supabase = await createUserClient();
-  const [{ data: p, error: pErr }, { data: pp, error: ppErr }] = await Promise.all([
+  const [{ data: p, error: pErr }, { data: pp, error: ppErr }, { data: req, error: reqErr }] = await Promise.all([
     supabase
       .from("profiles")
       .select("id, handle, display_name, avatar_url, role, bio, organisation, links, onboarded_at")
       .eq("id", userId)
       .maybeSingle(),
-    supabase.from("profile_private").select("city, interests, show_going").eq("user_id", userId).maybeSingle(),
+    supabase
+      .from("profile_private")
+      .select("city, interests, institution_id, show_institution, show_going")
+      .eq("user_id", userId)
+      .maybeSingle(),
+    supabase
+      .from("institution_requests")
+      .select("name")
+      .eq("user_id", userId)
+      .eq("status", "open")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
   ]);
   if (pErr) throw new Error(`profiles read failed: ${pErr.code ?? pErr.message}`);
   if (ppErr) throw new Error(`profile_private read failed: ${ppErr.code ?? ppErr.message}`);
+  if (reqErr) throw new Error(`institution_requests read failed: ${reqErr.code ?? reqErr.message}`);
   if (!p) return null;
   return {
     id: p.id,
@@ -47,19 +65,32 @@ export async function getMyProfile(userId: string): Promise<MyProfile | null> {
     onboarded: p.onboarded_at != null,
     city: pp?.city ?? null,
     interests: pp?.interests ?? [],
+    institutionId: pp?.institution_id ?? null,
+    showInstitution: pp?.show_institution ?? false,
+    pendingInstitution: req?.name ?? null,
     showGoing: pp?.show_going ?? false,
   };
 }
 
-/** Topics and cities for the pickers. Public lookup tables. */
-export async function getProfileOptions(): Promise<{ topics: Option[]; cities: Option[] }> {
+export type ProfileOptions = { topics: Option[]; cities: Option[]; institutions: InstitutionOption[] };
+
+/** Topics, cities and institutions (FR-INST-1) for the pickers. Public lookup tables. */
+export async function getProfileOptions(): Promise<ProfileOptions> {
   const supabase = await createUserClient();
-  const [topics, cities] = await Promise.all([
+  const [topics, cities, institutions] = await Promise.all([
     supabase.from("topics").select("slug, name").order("sort").order("name"),
     supabase.from("cities").select("slug, name").order("sort").order("name"),
+    supabase.from("institutions").select("id, name, short_name").order("name"),
   ]);
-  if (topics.error || cities.error) throw new Error("lookup read failed");
-  return { topics: topics.data ?? [], cities: cities.data ?? [] };
+  if (topics.error || cities.error || institutions.error) throw new Error("lookup read failed");
+  return {
+    topics: topics.data ?? [],
+    cities: cities.data ?? [],
+    institutions: (institutions.data ?? []).map((i) => ({
+      id: i.id,
+      name: i.short_name && !i.name.includes(i.short_name) ? `${i.name} (${i.short_name})` : i.name,
+    })),
+  };
 }
 
 export function onboardingPath(next: string): string {

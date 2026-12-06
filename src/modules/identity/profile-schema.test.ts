@@ -3,7 +3,9 @@ import { messages } from "@/lib/messages/en";
 import {
   isReservedDisplayName,
   linksObject,
+  mapInstitutionRequestDbError,
   mapProfileDbError,
+  OTHER_INSTITUTION,
   onboardingFields,
   onboardingSchema,
   profileFormFields,
@@ -78,6 +80,59 @@ describe("profileFormSchema (FR-PRO-4)", () => {
     expect(profileFormSchema.safeParse(profileFormFields(form({ ...valid, role: "admin" }))).success).toBe(false);
     const many = Array.from({ length: 14 }, (_, i) => `t${i}`);
     expect(profileFormSchema.safeParse(profileFormFields(form({ ...valid, interests: many }))).success).toBe(false);
+  });
+});
+
+describe("institution picker (FR-INST-3)", () => {
+  const uoc = "3f2c7f5e-8d1a-4c1e-9b7a-0a1b2c3d4e5f";
+
+  it("saves a listed institution and the privacy switch, off by default", () => {
+    expect(profileFormSchema.parse(profileFormFields(form(valid)))).toMatchObject({
+      institutionId: null,
+      institutionRequest: null,
+      showInstitution: false,
+    });
+    const r = profileFormSchema.parse(profileFormFields(form({ ...valid, institution: uoc, showInstitution: "on" })));
+    expect(r).toMatchObject({ institutionId: uoc, institutionRequest: null, showInstitution: true });
+  });
+
+  it("ignores a typed name unless Other is chosen", () => {
+    const r = profileFormSchema.parse(profileFormFields(form({ ...valid, institution: uoc, institutionRequest: "X" })));
+    expect(r.institutionRequest).toBeNull();
+  });
+
+  it("Other files a request and leaves the institution empty until accepted", () => {
+    const r = profileFormSchema.parse(
+      profileFormFields(form({ ...valid, institution: OTHER_INSTITUTION, institutionRequest: "  Horizon Campus " })),
+    );
+    expect(r).toMatchObject({ institutionId: null, institutionRequest: "Horizon Campus" });
+  });
+
+  it("Other needs a 2 to 120 character name", () => {
+    for (const name of ["", " a ", "x".repeat(121)]) {
+      const r = profileFormSchema.safeParse(
+        profileFormFields(form({ ...valid, institution: OTHER_INSTITUTION, institutionRequest: name })),
+      );
+      expect(r.error?.issues[0]).toMatchObject({ path: ["institutionRequest"], message: e.institutionRequestLength });
+    }
+  });
+
+  it("rejects anything that isn't an id, empty or Other", () => {
+    expect(profileFormSchema.safeParse(profileFormFields(form({ ...valid, institution: "ucsc" }))).success).toBe(false);
+  });
+
+  it("onboarding: Continue takes an institution; Skip's institution is never written (action ignores it)", () => {
+    const r = onboardingSchema.parse(
+      onboardingFields(form({ intent: "continue", ageConfirmed: "on", handle: "abc", institution: uoc })),
+    );
+    expect(r.institutionId).toBe(uoc);
+  });
+
+  it("maps the 4th request in a day to the request field", () => {
+    expect(mapInstitutionRequestDbError({ code: "P0001", message: "rate_limited" })).toEqual({
+      field: "institutionRequest",
+      message: e.institutionRequestRateLimited,
+    });
   });
 });
 

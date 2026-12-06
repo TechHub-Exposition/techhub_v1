@@ -1,7 +1,7 @@
 import { startTransition, type FormEvent, type ReactNode } from "react";
 import { messages } from "@/lib/messages/en";
-import { PROFILE_ROLES, type ProfileRole } from "./profile-schema";
-import type { Option } from "./my-profile";
+import { OTHER_INSTITUTION, PROFILE_ROLES, type ProfileRole } from "./profile-schema";
+import type { InstitutionOption, Option } from "./my-profile";
 
 const f = messages.profileForm;
 
@@ -111,6 +111,72 @@ export function CityField({ value, cities, error }: { value: string | null; citi
         ))}
       </select>
     </Field>
+  );
+}
+
+/**
+ * FR-INST-3, FR-INST-4: pick an institution from the list, or "Other, request it" and type a name.
+ * The name box is shown by CSS (:has on the selected option), so it works without JavaScript.
+ */
+export function InstitutionField({
+  value,
+  pending,
+  institutions,
+  error,
+  requestError,
+}: {
+  value: string | null;
+  pending: string | null;
+  institutions: InstitutionOption[];
+  error?: string;
+  requestError?: string;
+}) {
+  return (
+    <div className="group flex flex-col gap-3">
+      <Field id="institution" label={f.institution} help={f.institutionHelp} error={error}>
+        <select
+          id="institution"
+          name="institution"
+          className="input"
+          defaultValue={value ?? ""}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy("institution", true, error)}
+        >
+          <option value="">{f.institutionNone}</option>
+          {institutions.map((i) => (
+            <option key={i.id} value={i.id}>
+              {i.name}
+            </option>
+          ))}
+          <option value={OTHER_INSTITUTION} className="inst-other">
+            {f.institutionOther}
+          </option>
+        </select>
+      </Field>
+      {pending && (
+        <p className="text-xs text-fg-muted" data-testid="institution-pending">
+          {f.institutionPending} {pending}
+        </p>
+      )}
+      <div className={`flex-col gap-1.5 ${requestError ? "flex" : "hidden"} group-has-[.inst-other:checked]:flex`}>
+        <Field
+          id="institutionRequest"
+          label={f.institutionRequest}
+          help={f.institutionRequestHelp}
+          error={requestError}
+        >
+          <input
+            id="institutionRequest"
+            name="institutionRequest"
+            className="input"
+            maxLength={120}
+            autoComplete="organization"
+            aria-invalid={requestError ? true : undefined}
+            aria-describedby={describedBy("institutionRequest", true, requestError)}
+          />
+        </Field>
+      </div>
+    </div>
   );
 }
 
