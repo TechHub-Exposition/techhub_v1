@@ -246,6 +246,7 @@ Environments (Settings > Environments):
 | `backup` | `SUPABASE_DB_URL` (prod, Session pooler) | `BACKUP_AGE_RECIPIENT` (age public key); no required reviewer; `main` only |
 | `monitoring` | `CF_ANALYTICS_TOKEN` (Account Analytics: Read only), `CLOUDFLARE_ACCOUNT_ID` | `ALERT_ASSIGNEES` (GitHub logins); no required reviewer; `main` only. See `docs/runbooks/monitoring.md` |
 | `production` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_DB_URL` (prod) | prod values; **required reviewer: the lead**; deployment tags `v*` only |
+| `storage-cleanup` | `SUPABASE_DB_URL` (prod, `storage_cleanup` role, not the migration owner), `SUPABASE_SERVICE_ROLE_KEY` (prod) | `NEXT_PUBLIC_SUPABASE_URL` (prod); no required reviewer (unattended weekly schedule); deployment branches restricted to `main` only — set under Settings > Environments > storage-cleanup > Deployment branches and tags (or via the REST API: `PUT repos/{owner}/{repo}/environments/storage-cleanup` with `deployment_branch_policy`) |
 
 Security: Dependabot alerts and security updates on; secret scanning and push protection on.
 

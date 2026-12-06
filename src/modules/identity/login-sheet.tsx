@@ -5,6 +5,13 @@ import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { messages } from "@/lib/messages/en";
 import { safeNextPath } from "@/lib/safe-next";
 import { LoginForm } from "./login-form";
+import {
+  clearPendingAction,
+  savePendingAction,
+  takePendingAction,
+  type PendingAction,
+  type PendingReplay,
+} from "./pending-action";
 
 /**
  * Client-side session state for cached public pages (NFR-PERF-3, SEC-14): the server HTML is the
@@ -18,8 +25,12 @@ export type ClientUser = { id: string; name: string | null } | null | undefined;
 export type LoginSheetRequest = {
   /** Where to land after login. Defaults to the current page. Always passed through safeNextPath. */
   next?: string;
-  // T1.5 (#43, FR-AUTH-4) adds the pending action here (e.g. Interested/Going) and replays it
-  // after login. Keep this an options object so that stays a non-breaking change.
+  /**
+   * FR-AUTH-4: what the user tried, handed back after login on the `next` page through
+   * usePendingAction. A reaction is replayed; a comment only comes back as a draft. Set it from
+   * the user's own click only, never from URL parameters (threat model E).
+   */
+  action?: PendingAction;
 };
 
 type AuthContextValue = {
@@ -65,7 +76,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const openLoginSheet = useCallback((request?: LoginSheetRequest) => {
     openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setNext(safeNextPath(request?.next ?? currentPath()));
+    const target = safeNextPath(request?.next ?? currentPath());
+    if (request?.action) savePendingAction(window.sessionStorage, request.action, target);
+    else clearPendingAction(window.sessionStorage);
+    setNext(target);
   }, []);
 
   // Open after the form has rendered with the right `next`, so the hidden input is never stale.
@@ -75,6 +89,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [next]);
 
   const onClose = useCallback(() => {
+    // Closed without logging in: forget the action, so it can't fire on a later login.
+    clearPendingAction(window.sessionStorage);
     setNext(null);
     openerRef.current?.focus();
   }, []);
@@ -156,4 +172,23 @@ export function LoginRequiredLink({
       {children}
     </Link>
   );
+}
+
+/**
+ * FR-AUTH-4: once the user is logged in, hands back the action they tried on this page for this
+ * event, once. `mode: "replay"` is an idempotent reaction to set (never toggle); `mode:
+ * "restore-draft"` is comment text to put back in the composer. Never post it: the user presses
+ * Send. Used by the engagement module's reaction buttons and comment composer.
+ */
+export function usePendingAction(eventId: string, onTake: (replay: PendingReplay) => void) {
+  const { user } = useAuth();
+  const onTakeRef = useRef(onTake);
+  useEffect(() => {
+    onTakeRef.current = onTake;
+  });
+  useEffect(() => {
+    if (!user) return;
+    const replay = takePendingAction(window.sessionStorage, window.location.pathname + window.location.search, eventId);
+    if (replay) onTakeRef.current(replay);
+  }, [user, eventId]);
 }

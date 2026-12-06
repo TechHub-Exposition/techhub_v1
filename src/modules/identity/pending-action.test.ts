@@ -1,0 +1,80 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  PENDING_KEY,
+  PENDING_TTL_MS,
+  savePendingAction,
+  takePendingAction,
+  type PendingAction,
+} from "./pending-action";
+
+class MemoryStorage {
+  map = new Map<string, string>();
+  getItem(k: string) {
+    return this.map.get(k) ?? null;
+  }
+  setItem(k: string, v: string) {
+    this.map.set(k, v);
+  }
+  removeItem(k: string) {
+    this.map.delete(k);
+  }
+}
+
+const EVENT = "11111111-1111-4111-8111-111111111111";
+const OTHER = "22222222-2222-4222-8222-222222222222";
+const going: PendingAction = { kind: "reaction", eventId: EVENT, reaction: "going" };
+const draft: PendingAction = { kind: "comment-draft", eventId: EVENT, parentId: null, body: "See you there" };
+
+describe("pending action (FR-AUTH-4)", () => {
+  let s: MemoryStorage;
+  beforeEach(() => {
+    s = new MemoryStorage();
+  });
+
+  it("replays a reaction once, on the page it came from", () => {
+    savePendingAction(s, going, "/e/meetup#comments", 1000);
+    expect(takePendingAction(s, "/e/meetup", EVENT, 2000)).toEqual({ mode: "replay", action: going });
+    expect(takePendingAction(s, "/e/meetup", EVENT, 2000)).toBeNull();
+  });
+
+  it("never replays a comment: it only restores the draft", () => {
+    savePendingAction(s, draft, "/e/meetup", 1000);
+    expect(takePendingAction(s, "/e/meetup", EVENT, 2000)).toEqual({ mode: "restore-draft", action: draft });
+  });
+
+  it("drops an action from another page or after the TTL", () => {
+    savePendingAction(s, going, "/e/meetup", 1000);
+    expect(takePendingAction(s, "/e/other", EVENT, 2000)).toBeNull();
+    expect(s.getItem(PENDING_KEY)).toBeNull();
+
+    savePendingAction(s, going, "/e/meetup", 1000);
+    expect(takePendingAction(s, "/e/meetup", EVENT, 1000 + PENDING_TTL_MS + 1)).toBeNull();
+    expect(s.getItem(PENDING_KEY)).toBeNull();
+  });
+
+  it("leaves another event's action on the same page for that event", () => {
+    savePendingAction(s, going, "/", 1000);
+    expect(takePendingAction(s, "/", OTHER, 2000)).toBeNull();
+    expect(takePendingAction(s, "/", EVENT, 2000)?.mode).toBe("replay");
+  });
+
+  it("ignores tampered or malformed storage, including a comment dressed as a reaction", () => {
+    for (const raw of [
+      "not json",
+      JSON.stringify({ action: { kind: "comment", eventId: EVENT, body: "spam" }, path: "/", createdAt: 1000 }),
+      JSON.stringify({ action: { kind: "reaction", eventId: EVENT, reaction: "toggle" }, path: "/", createdAt: 1000 }),
+      JSON.stringify({ action: going, path: "https://evil.example/", createdAt: 1000 }),
+      JSON.stringify({ action: going, path: "/", createdAt: 5000 }), // from the future
+    ]) {
+      s.setItem(PENDING_KEY, raw);
+      expect(takePendingAction(s, "/", EVENT, 2000)).toBeNull();
+      expect(s.getItem(PENDING_KEY)).toBeNull();
+    }
+  });
+
+  it("refuses to store an invalid action", () => {
+    expect(savePendingAction(s, { ...draft, body: "" }, "/")).toBe(false);
+    expect(savePendingAction(s, { ...going, eventId: "not-a-uuid" }, "/")).toBe(false);
+    expect(s.getItem(PENDING_KEY)).toBeNull();
+  });
+});

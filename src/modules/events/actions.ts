@@ -1,0 +1,203 @@
+"use server";
+
+import type { z } from "zod";
+import { messages } from "@/lib/messages/en";
+import { createUserClient } from "@/lib/supabase/server";
+import {
+  needsPublicRevalidation,
+  publishedOnInsert,
+  publishedWithoutReview,
+} from "./lifecycle";
+import { revalidatePublishedEvent } from "./revalidation";
+import {
+  editEventSchema,
+  submitEventSchema,
+  type EditEventInput,
+  type SubmitEventInput,
+  type ActionResult,
+} from "./schemas";
+
+/** Zod failure: generic message from en.ts plus the first offending field for the form. */
+function invalid(error: z.ZodError): { ok: false; error: string; field?: string } {
+  const path = error.issues[0]?.path[0];
+  return {
+    ok: false,
+    error: messages.errors.invalidInput,
+    ...(typeof path === "string" ? { field: path } : {}),
+  };
+}
+
+function mapEventError(rawMessage: string | undefined): string {
+  const msg = rawMessage ?? "";
+  if (msg) console.error("event action failed", msg);
+  if (msg.includes("forbidden")) return messages.errors.forbidden;
+  if (msg.includes("rate_limited")) return messages.errors.rateLimited;
+  if (msg.includes("not_found")) return messages.errors.notFound;
+  if (msg.includes("row-level security")) return messages.errors.forbidden;
+  return messages.errors.generic;
+}
+
+/**
+ * Revalidation is best effort: the write already committed, and the hourly ISR refresh is the
+ * fallback. A failed cache write must not tell the submitter their event was not saved.
+ */
+function revalidateSafely(params: Parameters<typeof revalidatePublishedEvent>[0]): void {
+  try {
+    revalidatePublishedEvent(params);
+  } catch (err) {
+    console.error("event revalidation failed", err);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Submit event (FR-VER-2: auto-publish revalidation)                */
+/* ------------------------------------------------------------------ */
+
+export async function submitEventAction(
+  input: SubmitEventInput,
+): Promise<ActionResult<{ slug: string; status: string; autoApproved: boolean }>> {
+  const parsed = submitEventSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const insertPayload = {
+    ...parsed.data,
+    subtype: parsed.data.subtype === "" ? null : parsed.data.subtype,
+    description_md: parsed.data.description_md === "" ? null : parsed.data.description_md,
+    venue_name: parsed.data.venue_name === "" ? null : parsed.data.venue_name,
+    address: parsed.data.address === "" ? null : parsed.data.address,
+    city: parsed.data.city === "" ? null : parsed.data.city,
+    online_url: parsed.data.online_url === "" ? null : parsed.data.online_url,
+    registration_url: parsed.data.registration_url === "" ? null : parsed.data.registration_url,
+    cover_path: parsed.data.cover_path === "" ? null : parsed.data.cover_path,
+    host_page_suggestion:
+      parsed.data.host_page_suggestion === "" ? null : parsed.data.host_page_suggestion,
+    host_page_id: parsed.data.host_page_id ?? null,
+    host_institution_id: parsed.data.host_institution_id ?? null,
+  };
+
+  const { data, error } = await supabase
+    .from("events")
+    .insert(insertPayload)
+    .select("slug, status, auto_approved, host_page_id, submitted_by")
+    .single();
+
+  if (error) {
+    return { ok: false, error: mapEventError(error.message) };
+  }
+
+  if (publishedOnInsert(data)) {
+    const [pageHandle, profileHandle] = await Promise.all([
+      resolvePageHandle(supabase, data.host_page_id),
+      resolveProfileHandle(supabase, data.submitted_by),
+    ]);
+    revalidateSafely({ slug: data.slug, pageHandle, profileHandle });
+  }
+
+  return {
+    ok: true,
+    slug: data.slug,
+    status: data.status,
+    autoApproved: data.auto_approved,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/*  Edit event (FR-VER-3: publish without re-review revalidation)     */
+/* ------------------------------------------------------------------ */
+
+export async function editEventAction(
+  input: EditEventInput,
+): Promise<ActionResult<{ slug: string; status: string; publishedWithoutReview: boolean }>> {
+  const parsed = editEventSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+
+  const { eventId, ...updates } = parsed.data;
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { data: currentEvent, error: readError } = await supabase
+    .from("events")
+    .select("slug, status, host_page_id, submitted_by")
+    .eq("id", eventId)
+    .maybeSingle();
+
+  if (readError) {
+    return { ok: false, error: mapEventError(readError.message) };
+  }
+  if (!currentEvent) {
+    return { ok: false, error: messages.errors.notFound };
+  }
+
+  const updatePayload: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(updates)) {
+    if (value === undefined) continue;
+    updatePayload[key] = typeof value === "string" && value === "" ? null : value;
+  }
+
+  const { data, error } = await supabase
+    .from("events")
+    .update(updatePayload)
+    .eq("id", eventId)
+    .select("slug, status, host_page_id, submitted_by")
+    .single();
+
+  if (error) {
+    return { ok: false, error: mapEventError(error.message) };
+  }
+
+  // The DB keeps status 'approved' only when the edit needed no re-review; a slug is locked once
+  // approved, so the event page URL does not change under us.
+  if (needsPublicRevalidation(currentEvent, data)) {
+    const hostPageIds = new Set(
+      [currentEvent.host_page_id, data.host_page_id].filter((id): id is string => Boolean(id)),
+    );
+    const pageHandles = (
+      await Promise.all([...hostPageIds].map((id) => resolvePageHandle(supabase, id)))
+    ).filter((handle): handle is string => Boolean(handle));
+    const profileHandle = await resolveProfileHandle(supabase, data.submitted_by);
+    revalidateSafely({ slug: data.slug, pageHandles, profileHandle });
+  }
+
+  return {
+    ok: true,
+    slug: data.slug,
+    status: data.status,
+    publishedWithoutReview: publishedWithoutReview(currentEvent, data),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/*  Helpers                                                           */
+/* ------------------------------------------------------------------ */
+
+async function resolveProfileHandle(
+  supabase: Awaited<ReturnType<typeof createUserClient>>,
+  profileId: string | null,
+): Promise<string | undefined> {
+  if (!profileId) return undefined;
+  const { data } = await supabase.from("profiles").select("handle").eq("id", profileId).maybeSingle();
+  return data?.handle ?? undefined;
+}
+
+async function resolvePageHandle(
+  supabase: Awaited<ReturnType<typeof createUserClient>>,
+  hostPageId: string | null,
+): Promise<string | undefined> {
+  if (!hostPageId) return undefined;
+  const { data: pageData } = await supabase
+    .from("pages")
+    .select("handle")
+    .eq("id", hostPageId)
+    .maybeSingle();
+  return pageData?.handle ?? undefined;
+}
