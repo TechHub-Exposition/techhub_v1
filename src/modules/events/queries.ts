@@ -19,6 +19,9 @@ export type TopicLabel = {
   name: string;
 };
 
+/** A person or organisation shown on the event, with an optional https link. */
+export type EventParty = { name: string; url: string | null };
+
 export type EventDetail = {
   id: string;
   slug: string;
@@ -49,6 +52,11 @@ export type EventDetail = {
   coverPath: string | null;
   status: "pending" | "approved" | "rejected";
   cancelledAt: string | null;
+  approvedAt: string | null;
+  /** Speakers, instructors and panelists, for `performer` JSON-LD (FR-SEO-4). */
+  performers: EventParty[];
+  /** Sponsor organisations, for `sponsor` JSON-LD (FR-SEO-4). */
+  sponsors: EventParty[];
   hostName: string | null;
   hostHandle: string | null;
   hostIsPage: boolean;
@@ -92,6 +100,7 @@ type RawDetailRow = {
   cover_path: string | null;
   status: "pending" | "approved" | "rejected";
   cancelled_at: string | null;
+  approved_at: string | null;
   event_type: { name: string; schema_org_type: string } | null;
   host_page: { handle: string; name: string; verified: boolean } | null;
   submitter: { handle: string | null; display_name: string | null; verified: boolean } | null;
@@ -99,7 +108,7 @@ type RawDetailRow = {
 };
 
 const DETAIL_SELECT =
-  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, previous_starts_at, mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, event_type:event_types(name, schema_org_type), host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), institution:institutions(name)";
+  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, previous_starts_at, mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, approved_at, event_type:event_types(name, schema_org_type), host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), institution:institutions(name)";
 
 async function resolveLookupLabels(
   supabase: ReturnType<typeof createPublicClient>,
@@ -142,10 +151,49 @@ async function resolveLookupLabels(
   };
 }
 
+type Sections = { performers: EventParty[]; sponsors: EventParty[] };
+
+const PERFORMER_ROLES = ["speaker", "instructor", "panelist"];
+
+/** People and sponsors for structured data. RLS makes them as visible as the parent event. */
+async function loadSections(
+  supabase: ReturnType<typeof createPublicClient>,
+  eventId: string,
+): Promise<Sections> {
+  const [people, orgs] = await Promise.all([
+    supabase
+      .from("event_people")
+      .select("name, link_url")
+      .eq("event_id", eventId)
+      .in("role", PERFORMER_ROLES)
+      .order("sort"),
+    supabase
+      .from("event_orgs")
+      .select("name, link_url")
+      .eq("event_id", eventId)
+      .eq("kind", "sponsor")
+      .order("sort"),
+  ]);
+  if (people.error || orgs.error) {
+    const error = people.error ?? orgs.error;
+    console.error("loadSections failed:", error);
+    throw new Error(error!.message);
+  }
+  const toParty = (r: { name: string; link_url: string | null }): EventParty => ({
+    name: r.name,
+    url: r.link_url,
+  });
+  return {
+    performers: (people.data ?? []).map(toParty),
+    sponsors: (orgs.data ?? []).map(toParty),
+  };
+}
+
 function mapDetailRow(
   row: RawDetailRow,
   subtypeName: string | null,
   topicLabels: TopicLabel[],
+  sections: Sections,
 ): EventDetail {
   const hostIsPage = Boolean(row.host_page);
   const hostName = row.host_page?.name ?? row.submitter?.display_name ?? null;
@@ -184,6 +232,9 @@ function mapDetailRow(
     coverPath: row.cover_path,
     status: row.status,
     cancelledAt: row.cancelled_at,
+    approvedAt: row.approved_at,
+    performers: sections.performers,
+    sponsors: sections.sponsors,
     hostName,
     hostHandle,
     hostIsPage,
@@ -273,8 +324,11 @@ export const getPublicEventBySlug = cache(async (slug: string): Promise<EventDet
   if (!data) return null;
 
   const row = data as unknown as RawDetailRow;
-  const { subtypeName, topicLabels } = await resolveLookupLabels(supabase, row);
-  return mapDetailRow(row, subtypeName, topicLabels);
+  const [{ subtypeName, topicLabels }, sections] = await Promise.all([
+    resolveLookupLabels(supabase, row),
+    loadSections(supabase, row.id),
+  ]);
+  return mapDetailRow(row, subtypeName, topicLabels, sections);
 });
 
 /**
@@ -299,6 +353,10 @@ export async function getRestrictedEventBySlug(slug: string): Promise<EventDetai
   if (!data) return null;
 
   const row = data as unknown as RawDetailRow;
-  const { subtypeName, topicLabels } = await resolveLookupLabels(createPublicClient(), row);
-  return mapDetailRow(row, subtypeName, topicLabels);
+  const publicClient = createPublicClient();
+  const [{ subtypeName, topicLabels }, sections] = await Promise.all([
+    resolveLookupLabels(publicClient, row),
+    loadSections(supabase, row.id),
+  ]);
+  return mapDetailRow(row, subtypeName, topicLabels, sections);
 }
