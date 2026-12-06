@@ -46,8 +46,9 @@ Not code, set in the Cloudflare dashboard on the production zone:
 Acceptance: Google Search Console URL Inspection "Test live URL" on an event page fetches it
 without a challenge.
 
-## Known gap
+## Page handle changes (FR-SEO-7)
 
-Page handle changes should 301 `/p/old` to `/p/new` (FR-SEO-7). That needs the `/p/[handle]` route
-(issue #31) and a record of old handles in the database; it lands with whichever of those arrives
-first.
+When an approved page's handle changes (or two pages merge), the database writes
+`/p/<old> -> /p/<new>` into `public.slug_redirects`. `src/middleware.ts` looks the old path up
+(`src/lib/slug-redirect.ts`, cached 5 minutes at the edge) and answers **301**. The target is
+re-validated as a same-site path, and a failed lookup never blocks the page.
