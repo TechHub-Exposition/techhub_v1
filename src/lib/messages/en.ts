@@ -337,4 +337,141 @@ export const messages = {
     key: "Key",
     introMarkdown: "Intro (Markdown)",
   },
+  // FR-LEGAL-1, FR-LEGAL-2, NFR-PRIV-4: legal pages. Draft text against the SRS and Sri Lanka
+  // PDPA No. 9 of 2022; the lead reviews the actual wording before launch (see
+  // docs/setup-accounts.md "Pending").
+  legal: {
+    contactEmail: "privacy@exposition.lk",
+    footerPrivacy: "Privacy policy",
+    footerTerms: "Terms of use",
+    footerGuidelines: "Community guidelines",
+    footerContact: "Contact",
+    footerCopyright: "Techhub by Exposition",
+    privacyTitle: "Privacy policy",
+    privacyMd: `_Last updated: December 2026._
+
+Techhub ("we", "us") is operated by Exposition. This policy explains what personal data we
+collect, why, and the rights you have over it under Sri Lanka's Personal Data Protection Act,
+No. 9 of 2022 ("the PDPA").
+
+## Data we collect
+
+- **Account data**: when you log in with Google or LinkedIn, we receive your name, email address
+  and profile photo from that provider. Your email is used only for sign-in and account
+  notifications - it is never shown on your public profile or to other users, and no page or API
+  response exposes it.
+- **Profile data you choose to add**: your handle, display name, institution, and whether to show
+  it on your profile.
+- **Content you submit**: events, comments, reports and page listings you create.
+- **Technical data**: a single session cookie that keeps you signed in. We set no analytics,
+  advertising or third-party tracking cookies, and load no third-party tracking or ad scripts.
+
+## Why we use it
+
+To operate the directory (showing events, letting you submit and manage them), to moderate
+content (reviewing submissions and reports), and to keep accounts secure. We do not sell personal
+data, and we do not use it for advertising.
+
+## Where it is stored
+
+Our database and file storage (Supabase) run in the Mumbai (India) region; our web servers
+(Cloudflare Workers) run on a global edge network. Both are data processors acting on our
+instructions, not independent controllers of your data.
+
+## How long we keep it
+
+Account data is kept while your account is active. You can delete your account at any time from
+your profile; this removes your personal data, though your public comments are kept with the
+author shown as "Deleted user" so replies to them still make sense, and events you submitted stay
+up if a page or another organiser is also responsible for them.
+
+## Your rights
+
+Under the PDPA you can ask us to access, correct, or erase your personal data, or object to how
+it is processed. Most of this is self-service: edit your profile or delete your account directly.
+For anything else - including removal requests from someone named in an event's People section
+who isn't a Techhub user themselves - contact us (below).
+
+## Changes
+
+We'll update this page if what we collect or why changes, and keep the "last updated" date
+current.
+
+## Contact
+
+For privacy questions, data requests, or to report a problem: **privacy@exposition.lk**.`,
+    termsTitle: "Terms of use",
+    termsMd: `_Last updated: December 2026._
+
+By using Techhub you agree to these terms.
+
+## What Techhub is
+
+Techhub is a directory of tech events in Sri Lanka. Anyone can browse it; a logged-in account
+lets you submit events, comment, and manage your own listings.
+
+## Your content
+
+You're responsible for what you submit. Event listings must be genuine, accurate, and for an
+event you're actually organising or authorised to list. Don't submit scams, spam, duplicate
+listings, or misleading registration links. We may edit, reject, unpublish, or remove content
+that violates these terms or our community guidelines, and may suspend or close accounts that
+abuse the platform.
+
+## Moderation and reports
+
+We review submissions and act on reports at our discretion. A report does not automatically
+unpublish anything; our team reviews it first.
+
+## No warranty
+
+Techhub is provided "as is". We don't guarantee that any listed event will happen, that
+information submitted by organisers is accurate, or that the service will be uninterrupted. We
+are not a party to any event you register for and are not responsible for what happens there.
+
+## Liability
+
+To the extent permitted by law, Exposition is not liable for indirect or consequential losses
+arising from your use of Techhub.
+
+## Governing law
+
+These terms are governed by the laws of Sri Lanka.
+
+## Changes
+
+We may update these terms; continued use after a change means you accept the update.
+
+## Contact
+
+**privacy@exposition.lk**.`,
+    guidelinesTitle: "Community guidelines",
+    guidelinesMd: `We want Techhub to stay a trustworthy, useful directory. A few rules:
+
+## Submitting events
+
+- List only events that are real, happening, and that you're organising or authorised to list.
+- Give accurate dates, venue, and registration details - don't use a misleading registration
+  link, and don't list the same event twice.
+- Cover images and descriptions should represent the event honestly.
+
+## Comments
+
+- Be respectful. No harassment, hate speech, or spam.
+- Don't post scam or suspicious links.
+
+## If something looks wrong
+
+Use **Report this event** on any live event page, or report a comment, if you spot a scam,
+wrong information, spam, a duplicate listing, or anything else that breaks these guidelines.
+Our admins review every report.
+
+## Enforcement
+
+Depending on severity, we may edit or reject a submission, unpublish an event, hide a comment, or
+suspend an account. Repeated or serious violations can lead to a permanent account suspension.`,
+    contactTitle: "Contact",
+    contactIntro:
+      "For privacy requests, takedown requests, page ownership claims, or anything a report on the site doesn't cover, email us directly.",
+  },
 } as const;
