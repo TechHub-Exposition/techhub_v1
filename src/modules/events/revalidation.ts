@@ -3,7 +3,6 @@ import { revalidatePath } from "next/cache";
 import { pingIndexNow } from "./indexnow";
 
 const LANDING_ROUTE_PATTERNS = [
-  "/events/online",
   "/events/in/[city]",
   "/events/topic/[topic]",
   "/events/[type]",
@@ -57,5 +56,5 @@ export function revalidatePublishedEvent(params: RevalidatePublishedEventParams 
   }
 
   // /u/ profiles are noindex (FR-SEO-17), so they are revalidated but not submitted.
-  pingIndexNow(changed);
+  pingIndexNow(changed, slugs);
 }

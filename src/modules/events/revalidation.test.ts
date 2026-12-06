@@ -61,6 +61,8 @@ describe("IndexNow ping (FR-SEO-14)", () => {
     revalidatePublishedEvent({ slug: "ai-meetup-2026-12-10", pageHandle: "gdg", profileHandle: "sam" });
     expect(pingMock).toHaveBeenCalledTimes(1);
     expect([...pingMock.mock.calls[0][0]]).toEqual(["/", "/e/ai-meetup-2026-12-10", "/p/gdg"]);
+    // The slugs are passed too, so the ping can add the event's landing pages.
+    expect([...(pingMock.mock.calls[0][1] ?? [])]).toEqual(["ai-meetup-2026-12-10"]);
   });
 });
 
@@ -69,7 +71,6 @@ describe("landing page revalidation (FR-SEO-8, NFR-SEO-3)", () => {
     revalidatePublishedEvent({ slug: "ai-meetup-2026-12-10" });
     const patterns = revalidatePathMock.mock.calls.filter(([, type]) => type === "page").map(([p]) => p);
     expect(patterns).toEqual([
-      "/events/online",
       "/events/in/[city]",
       "/events/topic/[topic]",
       "/events/[type]",

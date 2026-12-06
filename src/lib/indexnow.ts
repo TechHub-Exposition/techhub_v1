@@ -14,6 +14,11 @@ export function isValidIndexNowKey(key: string | undefined): key is string {
   return typeof key === "string" && KEY_PATTERN.test(key);
 }
 
+/** True only for the production origin with a valid key; everything else must not even look up URLs. */
+export function isIndexNowEnabled(siteUrl: string | undefined, key: string | undefined): boolean {
+  return buildIndexNowRequest(siteUrl, key, ["/"]) !== null;
+}
+
 export type IndexNowRequest = { url: string; init: { method: "POST"; headers: Record<string, string>; body: string } };
 
 /**
