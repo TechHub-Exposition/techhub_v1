@@ -58,6 +58,9 @@ export function ReactionButtons({
     return (
       <div className="flex gap-3 text-xs text-fg-muted">
         {REACTION_KINDS.map((kind) => (
+          // TODO(FR-AUTH-4): once the identity-barrel split lets a client component outside
+          // identity use its pending-action replay, send a logged-out click through the shared
+          // login sheet (with the reaction replayed after sign-in) instead of this redirect.
           <Link key={kind} href={`/login?next=${encodeURIComponent(target)}`} className="nav-link underline">
             {m[kind]} ({counts[kind]})
           </Link>

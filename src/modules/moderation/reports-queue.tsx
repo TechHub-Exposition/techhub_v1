@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { startTransition, useState } from "react";
 import Link from "next/link";
 import { messages } from "@/lib/messages/en";
+import { unpublishEventAction } from "./actions";
 import { resolveReportAction, unhideCommentReportAction } from "./reports-actions";
 import type { AdminReportGroup } from "./reports";
 
@@ -14,6 +15,7 @@ function ReportCard({ group }: { group: AdminReportGroup }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resolved, setResolved] = useState(false);
+  const [reason, setReason] = useState("");
 
   function resolve(action: "actioned" | "dismiss") {
     setPending(true);
@@ -24,6 +26,38 @@ function ReportCard({ group }: { group: AdminReportGroup }) {
           ? { targetType: "event", targetId: group.targetId, action }
           : { targetType: "comment", targetId: group.targetId, action: action === "actioned" ? "hide" : "dismiss" },
       );
+      setPending(false);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setResolved(true);
+      router.refresh();
+    });
+  }
+
+  // FR-VER-6 + FR-VER-7: a report is only "actioned" if the admin can act on it from here. Unpublish
+  // (back to pending, reason shown to the owner), then close every open report on the event.
+  function unpublishAndResolve() {
+    if (reason.trim().length < 3) {
+      setError(m.unpublishReasonRequired);
+      return;
+    }
+    setPending(true);
+    setError(null);
+    startTransition(async () => {
+      const unpublished = await unpublishEventAction({
+        eventId: group.targetId,
+        reason: reason.trim(),
+        abuse: false,
+        slug: group.eventSlug ?? undefined,
+      });
+      if (!unpublished.ok) {
+        setPending(false);
+        setError(unpublished.error);
+        return;
+      }
+      const result = await resolveReportAction({ targetType: "event", targetId: group.targetId, action: "actioned" });
       setPending(false);
       if (!result.ok) {
         setError(result.error);
@@ -85,6 +119,20 @@ function ReportCard({ group }: { group: AdminReportGroup }) {
           </li>
         ))}
       </ul>
+      {group.targetType === "event" && group.eventSlug ? (
+        <div className="flex flex-wrap items-end gap-2">
+          <input
+            className="input"
+            placeholder={m.reasonLabel}
+            value={reason}
+            onChange={(ev) => setReason(ev.target.value)}
+            disabled={pending}
+          />
+          <button type="button" className="btn-danger" disabled={pending} onClick={unpublishAndResolve}>
+            {m.unpublishAndResolve}
+          </button>
+        </div>
+      ) : null}
       <div className="flex gap-2">
         {group.targetType === "comment" && group.commentHidden ? (
           <button type="button" className="btn-secondary" disabled={pending} onClick={unhide}>

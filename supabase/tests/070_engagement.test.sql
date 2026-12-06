@@ -7,9 +7,13 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('10000000-0000-4000-8000-000000000001', 'admin@test.local', '{"full_name": "Ada Staff"}'),
   ('10000000-0000-4000-8000-000000000002', 'alice@test.local', '{"full_name": "Alice"}'),
   ('10000000-0000-4000-8000-000000000003', 'bob@test.local', '{"full_name": "Bob"}'),
-  ('10000000-0000-4000-8000-000000000004', 'carol@test.local', '{"full_name": "Carol"}');
+  ('10000000-0000-4000-8000-000000000004', 'carol@test.local', '{"full_name": "Carol"}'),
+  ('10000000-0000-4000-8000-000000000005', 'dave@test.local', '{"full_name": "Dave"}');
 insert into public.user_roles (user_id, role) values ('10000000-0000-4000-8000-000000000001', 'admin');
 update public.profiles set verified = true where id = '10000000-0000-4000-8000-000000000002';
+-- Reacting users need age_confirmed_at set (FR-RX age gate below); dave is left unconfirmed.
+update public.profiles set age_confirmed_at = now()
+  where id in ('10000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000004');
 
 insert into public.events (id, type, topics, title, summary, starts_at, ends_at, mode, registration_mode, status,
   submitted_by, approved_at, cancelled_at) values
@@ -30,10 +34,15 @@ insert into public.events (id, type, topics, title, summary, starts_at, ends_at,
    '10000000-0000-4000-8000-000000000003', now(), null);
 
 -- Reactions ---------------------------------------------------------------------------------------
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000005", "role": "authenticated"}', true);
+set local role authenticated;
+select throws_ok($$ insert into public.reactions (event_id, kind) values ('30000000-0000-4000-8000-000000000001', 'interested') $$,
+  '42501', 'forbidden', 'a user who has not confirmed their age cannot react (FR-RX age gate)');
+reset role;
 select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000004", "role": "authenticated"}', true);
 set local role authenticated;
 select lives_ok($$ insert into public.reactions (event_id, kind) values ('30000000-0000-4000-8000-000000000001', 'interested') $$,
-  'user reacts');
+  'an age-confirmed user reacts (FR-RX age gate)');
 select throws_ok($$ insert into public.reactions (event_id, kind) values ('30000000-0000-4000-8000-000000000001', 'going') $$,
   '23505', null, 'one reaction per user per event (FR-RX-2)');
 select lives_ok($$ update public.reactions set kind = 'going' where event_id = '30000000-0000-4000-8000-000000000001' $$,
