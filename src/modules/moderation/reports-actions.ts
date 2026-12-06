@@ -43,10 +43,20 @@ export async function listOpenReports(): Promise<ActionResult<{ groups: AdminRep
 
   const rows = (data ?? []) as unknown as ReportRow[];
 
-  const eventIds = [...new Set(rows.filter((r) => r.target_type === "event").map((r) => r.target_id))];
+  const eventIds = new Set(rows.filter((r) => r.target_type === "event").map((r) => r.target_id));
+  const commentIds = [...new Set(rows.filter((r) => r.target_type === "comment").map((r) => r.target_id))];
+  const commentById = new Map<string, { event_id: string; hidden: boolean }>();
+  if (commentIds.length > 0) {
+    const { data: comments } = await supabase.from("comments").select("id, event_id, hidden").in("id", commentIds);
+    for (const c of (comments ?? []) as { id: string; event_id: string; hidden: boolean }[]) {
+      commentById.set(c.id, { event_id: c.event_id, hidden: c.hidden });
+      eventIds.add(c.event_id);
+    }
+  }
+
   const eventById = new Map<string, { title: string; slug: string }>();
-  if (eventIds.length > 0) {
-    const { data: events } = await supabase.from("events").select("id, title, slug").in("id", eventIds);
+  if (eventIds.size > 0) {
+    const { data: events } = await supabase.from("events").select("id, title, slug").in("id", [...eventIds]);
     for (const e of (events ?? []) as { id: string; title: string; slug: string }[]) {
       eventById.set(e.id, { title: e.title, slug: e.slug });
     }
@@ -55,7 +65,8 @@ export async function listOpenReports(): Promise<ActionResult<{ groups: AdminRep
   const groupByKey = new Map<string, AdminReportGroup>();
   for (const row of rows) {
     const key = `${row.target_type}:${row.target_id}`;
-    const event = row.target_type === "event" ? eventById.get(row.target_id) : undefined;
+    const comment = row.target_type === "comment" ? commentById.get(row.target_id) : undefined;
+    const event = row.target_type === "event" ? eventById.get(row.target_id) : comment ? eventById.get(comment.event_id) : undefined;
     let group = groupByKey.get(key);
     if (!group) {
       group = {
@@ -64,6 +75,7 @@ export async function listOpenReports(): Promise<ActionResult<{ groups: AdminRep
         priority: row.priority,
         eventTitle: event?.title ?? null,
         eventSlug: event?.slug ?? null,
+        commentHidden: comment?.hidden ?? null,
         items: [],
       };
       groupByKey.set(key, group);
@@ -103,5 +115,30 @@ export async function resolveReportAction(input: ResolveReportInput): Promise<Ac
     p_action: parsed.data.action,
   });
   if (error) return { ok: false, error: mapReportsError(error.message) };
+  return { ok: true };
+}
+
+/**
+ * FR-CMT-10: reverse a hide. Not part of resolve_report (which closes reports; it doesn't also
+ * touch visibility), since this comment may have been hidden directly by the event owner outside
+ * any report at all - so this also dismisses whatever open reports remain on it, same as a normal
+ * review decision would.
+ */
+export async function unhideCommentReportAction(input: { targetId: string }): Promise<ActionResult> {
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { error: unhideError } = await supabase.rpc("unhide_comment", { p_comment_id: input.targetId });
+  if (unhideError) return { ok: false, error: mapReportsError(unhideError.message) };
+
+  const { error: dismissError } = await supabase.rpc("resolve_report", {
+    p_target_type: "comment",
+    p_target_id: input.targetId,
+    p_action: "dismiss",
+  });
+  if (dismissError) return { ok: false, error: mapReportsError(dismissError.message) };
   return { ok: true };
 }

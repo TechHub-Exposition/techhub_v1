@@ -24,7 +24,10 @@ insert into public.events (id, type, topics, title, summary, starts_at, ends_at,
    '10000000-0000-4000-8000-000000000003', null, null),
   ('30000000-0000-4000-8000-000000000004', 'meetups', '{web}', 'Cancelled Event', 'A cancelled event without comments.',
    now() + interval '10 days', now() + interval '10 days 2 hours', 'online', 'none', 'approved',
-   '10000000-0000-4000-8000-000000000003', now(), now());
+   '10000000-0000-4000-8000-000000000003', now(), now()),
+  ('30000000-0000-4000-8000-000000000005', 'meetups', '{web}', 'Long Ended Event', 'Ended over 30 days ago.',
+   now() - interval '32 days', now() - interval '31 days', 'online', 'none', 'approved',
+   '10000000-0000-4000-8000-000000000003', now(), null);
 
 -- Reactions ---------------------------------------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000004", "role": "authenticated"}', true);
@@ -68,6 +71,8 @@ select throws_ok($$ insert into public.comments (event_id, parent_id, body)
                     select event_id, id, 'Too deep' from public.comments
                     where author_id = auth.uid() and parent_id is not null $$,
   '22023', 'invalid_parent', 'a reply to a reply fails (FR-CMT-1)');
+select throws_ok($$ insert into public.comments (event_id, body) values ('30000000-0000-4000-8000-000000000005', 'Late') $$,
+  'P0001', 'comments_closed', 'no comments more than 30 days after the event ends (FR-CMT-11)');
 select throws_ok($$ select body from public.comments $$, '42501', null, 'comment bodies are not readable from the table');
 select throws_ok($$ update public.comments set hidden = true $$, '42501', null, 'users cannot update hidden (FR-CMT-9)');
 reset role;
@@ -88,16 +93,28 @@ select throws_ok($$ insert into public.comments (event_id, body) values ('300000
 -- alice owns event 1, not event 2
 select throws_ok($$ select public.hide_comment(current_setting('test.c1')::uuid) $$,
   '42501', 'forbidden', 'the owner of another event cannot hide this comment (FR-CMT-9)');
+select is(public.can_moderate_event_comments('30000000-0000-4000-8000-000000000002'), false,
+  'a non-owner, non-admin cannot moderate comments on it (FR-CMT-3, FR-CMT-9)');
 reset role;
 
 select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
 set local role authenticated;
+select is(public.can_moderate_event_comments('30000000-0000-4000-8000-000000000002'), true,
+  'the event owner can moderate comments on it (FR-CMT-3, FR-CMT-9)');
 select lives_ok($$ select public.hide_comment(current_setting('test.c1')::uuid) $$, 'the event owner hides a comment');
 select is((select is_organiser from public.list_comments('30000000-0000-4000-8000-000000000002') where id = current_setting('test.c1')::uuid),
   false, 'the commenter is not the organiser');
 reset role;
 select is((select count(*) from public.audit_log where action = 'comment.hidden'
            and target_id = current_setting('test.c1'))::int, 1, 'hiding is audited (FR-ADM-8)');
+
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
+set local role authenticated;
+select lives_ok($$ select public.unhide_comment(current_setting('test.c1')::uuid) $$, 'the event owner unhides it again');
+select lives_ok($$ select public.hide_comment(current_setting('test.c1')::uuid) $$, 're-hides it for the later tests');
+reset role;
+select is((select count(*) from public.audit_log where action = 'comment.hidden'
+           and target_id = current_setting('test.c1'))::int, 2, 're-hiding is audited again (FR-ADM-8)');
 
 select set_config('request.jwt.claims', '{"role": "anon"}', true);
 set local role anon;
@@ -161,6 +178,8 @@ select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000
 set local role authenticated;
 select is((select body from public.list_comments('30000000-0000-4000-8000-000000000002') where id = current_setting('test.c1')::uuid),
   'First!', 'admins see hidden bodies for moderation');
+select is(public.can_moderate_event_comments('30000000-0000-4000-8000-000000000002'), true,
+  'an admin can moderate comments on any event (FR-CMT-3, FR-CMT-9)');
 select is(public.resolve_report('comment', current_setting('test.c1')::uuid, 'dismiss'), 1,
   'dismissing closes the open reports on the comment (FR-CMT-10)');
 select is((select count(*) from public.reports where status = 'open' and target_type = 'comment')::int, 0, 'no open comment reports remain');
