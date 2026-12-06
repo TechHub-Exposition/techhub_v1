@@ -129,6 +129,15 @@ insert into public.pages (handle, name, type, description, status, owner_id, app
    '10000000-0000-4000-8000-000000000003', now(), (select id from public.institutions where slug = 'cinec'));
 update public.profile_private set institution_id = (select id from public.institutions where slug = 'cinec')
   where user_id = '10000000-0000-4000-8000-000000000003';
+-- An approved event hosted by the institution: events is the one table whose UPDATE runs extra
+-- triggers (validation, re-review, audit), so the merge must get through them unchanged.
+insert into public.events (id, type, topics, title, summary, starts_at, ends_at, mode, registration_mode, status,
+  submitted_by, created_by, approved_by, approved_at, host_institution_id) values
+  ('40000000-0000-4000-8000-0000000000a1', 'meetups', '{web}', 'Institution Merge Event',
+   'An approved event hosted by the institution being merged.', now() + interval '10 days',
+   now() + interval '10 days 2 hours', 'online', 'none', 'approved',
+   '10000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000003',
+   '10000000-0000-4000-8000-000000000001', now(), (select id from public.institutions where slug = 'cinec'));
 update public.institution_requests set institution_id = (select id from public.institutions where slug = 'cinec'),
   status = 'accepted' where name = 'Some Institute 2';
 
@@ -159,6 +168,11 @@ select is((select count(*) from public.institutions where slug = 'cinec')::int, 
 select is((select institution_id from public.pages where handle = 'inst_merge_page'),
   (select id from public.institutions where slug = 'horizon-campus'),
   'the page''s institution moves to the target');
+select is((select host_institution_id from public.events where id = '40000000-0000-4000-8000-0000000000a1'),
+  (select id from public.institutions where slug = 'horizon-campus'),
+  'the event''s host institution moves to the target');
+select is((select status from public.events where id = '40000000-0000-4000-8000-0000000000a1'), 'approved',
+  'the merge does not send the event back to review');
 select is((select institution_id from public.profile_private where user_id = '10000000-0000-4000-8000-000000000003'),
   (select id from public.institutions where slug = 'horizon-campus'),
   'the profile''s institution moves to the target');
