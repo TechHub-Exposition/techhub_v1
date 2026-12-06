@@ -359,6 +359,10 @@ export const messages = {
     // Stored as the unpublish reason and shown to the event's owner (FR-VER-6).
     sentToReviewReason: "An admin sent this event back for review.",
     unpublishedReason: "An admin unpublished this event.",
+    removedForAbuseReason: "An admin removed this event for breaking the community guidelines.",
+    removeForAbuse: "Remove for abuse",
+    removeForAbuseConfirm:
+      "Remove this event for abuse? It goes back to pending and its link answers \"gone\" until it is approved again.",
   },
   // FR-LEGAL-1, FR-LEGAL-2, NFR-PRIV-4: legal pages. Draft text against the SRS and Sri Lanka
   // PDPA No. 9 of 2022; the lead reviews the actual wording before launch (see
