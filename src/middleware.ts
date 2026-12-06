@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { canonicalRedirectTarget, isCanonicalPath } from "@/lib/canonical";
 import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
 import { robotsHeaders } from "@/lib/robots-headers";
@@ -8,7 +9,15 @@ import { updateSession } from "@/lib/supabase/middleware";
 // Edge `middleware` is kept on purpose instead of Next 16's Node `proxy`: OpenNext for
 // Cloudflare marks Node middleware as experimental. See docs/decisions/0001-opennext-spike.md.
 export async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
+
+  // FR-SEO-7: uppercase, trailing slashes, duplicate slashes and tracking parameters 301 to the
+  // canonical URL before anything else runs. (next.config.ts sets skipTrailingSlashRedirect so
+  // Next's own 308 doesn't pre-empt this 301.)
+  const canonical = canonicalRedirectTarget(pathname, search);
+  if (canonical) {
+    return NextResponse.redirect(new URL(canonical, request.url), 301);
+  }
 
   if (pathname.startsWith("/e/")) {
     let slug: string | undefined;
@@ -54,6 +63,10 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Other canonical-form public routes (/p, /events, /i) only needed the redirect check above.
+  // They are ISR and keep the static CSP from next.config.ts, like /e/*.
+  if (isCanonicalPath(pathname)) return NextResponse.next();
+
   // SEC-9: session routes get a per-request nonce CSP. /e/* above is ISR and keeps the static one.
   const nonce = btoa(crypto.randomUUID());
   return updateSession(request, nonce);
@@ -69,6 +82,19 @@ function goneSecurityHeaders(): Record<string, string> {
 }
 
 export const config = {
-  // Session-reading routes + /e/:path* for direct HTTP 410 Gone checks (FR-SEO-10).
-  matcher: ["/e/:path*", "/me/:path*", "/submit/:path*", "/admin/:path*", "/auth/:path*"],
+  // Session-reading routes, /e/:path* for direct HTTP 410 Gone checks (FR-SEO-10), and the other
+  // public routes that need canonical-URL redirects (FR-SEO-7).
+  matcher: [
+    // Next's matcher is case-sensitive, and /E/Slug must still reach the redirect (FR-SEO-7), so
+    // the canonical-form prefixes are written as character classes. Literal on purpose: Next
+    // needs the matcher to be statically analysable.
+    "/([eE])/:path*",
+    "/([pP])/:path*",
+    "/([eE][vV][eE][nN][tT][sS])/:path*",
+    "/([iI])/:path*",
+    "/me/:path*",
+    "/submit/:path*",
+    "/admin/:path*",
+    "/auth/:path*",
+  ],
 };
