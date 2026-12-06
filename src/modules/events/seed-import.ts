@@ -73,6 +73,8 @@ const baseRowSchema = z.object({
   capacity: z.string().optional().or(z.literal("")),
   tags: listField(),
   host_institution: z.string().trim().optional().or(z.literal("")),
+  // Optional column: not in EVENT_CSV_COLUMNS, so CSVs written before it existed still import.
+  photo_album_url: httpsUrl().optional().or(z.literal("")),
 });
 
 export type ValidatedEventRow = {
@@ -95,6 +97,7 @@ export type ValidatedEventRow = {
   capacity: number | null;
   tags: string[];
   hostInstitutionSlug: string | null;
+  photoAlbumUrl: string | null;
 };
 
 /** One field error, so the CLI can report "row N: field: message". */
@@ -221,6 +224,7 @@ export function validateEventRow(raw: RawCsvRow, lookups: SeedImportLookups): Va
     capacity,
     tags: row.tags.map((t) => t.toLowerCase()),
     hostInstitutionSlug,
+    photoAlbumUrl: emptyToNull(row.photo_album_url),
   };
 }
 

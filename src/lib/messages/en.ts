@@ -125,6 +125,8 @@ export const messages = {
     freeNoRegistration: "Free entry, no registration",
     aboutHeading: "About this event",
     sectionsHeading: "Event details",
+    photoAlbumHeading: "Photos from past editions",
+    photoAlbumLink: "View the album on",
     pendingBanner: "Pending review — only visible to you and Techhub admins.",
     rejectedBanner: "Rejected — not publicly visible.",
     cancelledBanner: "Cancelled — this event will no longer take place.",

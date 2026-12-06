@@ -310,6 +310,21 @@ export function EventDetailView({ event }: { event: EventDetail }) {
         </div>
       ) : null}
 
+      {/* FR-EVT-1: link to an external album of past editions; Techhub hosts no event photos */}
+      {isSafeHttpsUrl(event.photoAlbumUrl) ? (
+        <section className="card flex flex-col gap-2">
+          <h2 className="text-lg font-semibold text-fg">{messages.eventDetail.photoAlbumHeading}</h2>
+          <a
+            href={event.photoAlbumUrl}
+            target="_blank"
+            rel="noopener noreferrer nofollow ugc"
+            className="text-sm text-gold-400 underline hover:text-gold-200"
+          >
+            {messages.eventDetail.photoAlbumLink} {getHostname(event.photoAlbumUrl)}
+          </a>
+        </section>
+      ) : null}
+
       {/* FR-TYPE-10: Event Details Sections */}
       {Object.entries(event.details).length > 0 ? (
         <section className="card flex flex-col gap-4">

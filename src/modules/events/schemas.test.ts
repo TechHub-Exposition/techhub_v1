@@ -44,6 +44,22 @@ describe("submitEventSchema", () => {
     expect(issuePaths(r)).toContain("online_url");
   });
 
+  it("accepts an optional https photo album link, or none (FR-SUB-1)", () => {
+    expect(
+      submitEventSchema.safeParse({ ...valid, photo_album_url: "https://flickr.com/photos/x/albums/1" })
+        .success,
+    ).toBe(true);
+    expect(submitEventSchema.safeParse({ ...valid, photo_album_url: "" }).success).toBe(true);
+  });
+
+  it.each(["http://example.com/album", "javascript:alert(1)", `https://example.com/${"a".repeat(500)}`])(
+    "rejects photo album link %s (rule 8, DB CHECK)",
+    (url) => {
+      const r = submitEventSchema.safeParse({ ...valid, photo_album_url: url });
+      expect(issuePaths(r)).toContain("photo_album_url");
+    },
+  );
+
   it("rejects an end before the start (events_time_order)", () => {
     const r = submitEventSchema.safeParse({ ...valid, ends_at: "2026-12-20T17:00:00+05:30" });
     expect(issuePaths(r)).toEqual(["ends_at"]);
@@ -95,6 +111,16 @@ describe("editEventSchema", () => {
 
   it("accepts a partial edit without cross-field fields", () => {
     expect(editEventSchema.safeParse({ eventId, title: "New title here" }).success).toBe(true);
+  });
+
+  it("validates a photo album link edit", () => {
+    expect(
+      editEventSchema.safeParse({ eventId, photo_album_url: "https://photos.app.goo.gl/abc" }).success,
+    ).toBe(true);
+    expect(editEventSchema.safeParse({ eventId, photo_album_url: "" }).success).toBe(true);
+    expect(
+      issuePaths(editEventSchema.safeParse({ eventId, photo_album_url: "http://x.com/a" })),
+    ).toContain("photo_album_url");
   });
 
   it("checks time order when both times are sent", () => {

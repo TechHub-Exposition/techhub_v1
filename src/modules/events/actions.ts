@@ -74,6 +74,7 @@ export async function submitEventAction(
     city: parsed.data.city === "" ? null : parsed.data.city,
     online_url: parsed.data.online_url === "" ? null : parsed.data.online_url,
     registration_url: parsed.data.registration_url === "" ? null : parsed.data.registration_url,
+    photo_album_url: parsed.data.photo_album_url === "" ? null : parsed.data.photo_album_url,
     cover_path: parsed.data.cover_path === "" ? null : parsed.data.cover_path,
     host_page_suggestion:
       parsed.data.host_page_suggestion === "" ? null : parsed.data.host_page_suggestion,

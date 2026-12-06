@@ -40,6 +40,7 @@ export type EventDetail = {
   onlineUrl: string | null;
   registrationMode: "url" | "none";
   registrationUrl: string | null;
+  photoAlbumUrl: string | null;
   priceLkr: number | null;
   capacity: number | null;
   tags: string[];
@@ -81,6 +82,7 @@ type RawDetailRow = {
   online_url: string | null;
   registration_mode: "url" | "none";
   registration_url: string | null;
+  photo_album_url: string | null;
   price_lkr: number | null;
   capacity: number | null;
   tags: string[];
@@ -95,7 +97,7 @@ type RawDetailRow = {
 };
 
 const DETAIL_SELECT =
-  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, mode, venue_name, address, city, online_url, registration_mode, registration_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, event_type:event_types(name, schema_org_type), host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), institution:institutions(name)";
+  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, event_type:event_types(name, schema_org_type), host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), institution:institutions(name)";
 
 async function resolveLookupLabels(
   supabase: ReturnType<typeof createPublicClient>,
@@ -171,6 +173,7 @@ function mapDetailRow(
     onlineUrl: row.online_url,
     registrationMode: row.registration_mode,
     registrationUrl: row.registration_url,
+    photoAlbumUrl: row.photo_album_url,
     priceLkr: row.price_lkr,
     capacity: row.capacity,
     tags: row.tags ?? [],

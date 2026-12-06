@@ -46,6 +46,8 @@ export const eventFields = {
   online_url: httpsUrl().optional().or(z.literal("")),
   registration_mode: z.enum(["url", "none"]),
   registration_url: httpsUrl().optional().or(z.literal("")),
+  /** Link to an external album of past editions; Techhub hosts no event photos (FR-SUB-1). */
+  photo_album_url: httpsUrl().optional().or(z.literal("")),
   price_lkr: z.number().int().nonnegative().nullable().optional(),
   capacity: z.number().int().min(1).max(100000).nullable().optional(),
   tags: z
