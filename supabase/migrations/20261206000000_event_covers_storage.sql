@@ -63,7 +63,7 @@ create policy event_covers_owner_delete on storage.objects
 -- ------------------------------------------------------------------------------------------------
 -- Per-user upload quota (SEC-1, threat model §2.5, D):
 --   * 10 uploads per user per 24 hours (tracked in private.event_cover_upload_log so deletes do not reset it)
---   * 25 MiB live byte cap per user in event-covers
+--   * 25 MiB live byte cap per user in event-covers (10 uploads x 2 MiB = 20 MiB, so it only binds across days)
 --   * Uses new.owner / new.owner_id because Storage API inserts rows as service_role (auth.uid() is null).
 -- ------------------------------------------------------------------------------------------------
 create table private.event_cover_upload_log (
