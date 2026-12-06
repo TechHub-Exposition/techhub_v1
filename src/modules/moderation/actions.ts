@@ -13,6 +13,22 @@ import {
   type UnpublishEventInput,
   type VerificationMessageTemplate,
 } from "./verification";
+import {
+  approveEventSchema,
+  approvePageSchema,
+  linkPageInstitutionSchema,
+  mergePageSchema,
+  rejectEventSchema,
+  rejectPageSchema,
+  type ApproveEventInput,
+  type ApprovePageInput,
+  type EventQueueItem,
+  type LinkPageInstitutionInput,
+  type MergePageInput,
+  type PageQueueItem,
+  type RejectEventInput,
+  type RejectPageInput,
+} from "./queue";
 
 export type ActionResult<T = void> =
   | (T extends void ? { ok: true } : { ok: true } & T)
@@ -211,4 +227,230 @@ export async function listPublishedWithoutReview(
   }
 
   return { ok: true, items: (data ?? []) as PublishedWithoutReviewRow[] };
+}
+
+// --- Admin approval queue (FR-ADM-1..7) -----------------------------------------------------
+
+type EventRow = {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  starts_at: string;
+  ends_at: string;
+  mode: string;
+  venue_name: string | null;
+  city: string | null;
+  registration_url: string | null;
+  registration_mode: string;
+  cover_path: string | null;
+  created_at: string;
+};
+
+function mapEventQueueRow(row: {
+  event: EventRow;
+  submitter_handle: string | null;
+  host_page_name: string | null;
+  host_institution_name: string | null;
+  submitter_note: string | null;
+  is_resubmission: boolean;
+  possible_duplicate: boolean;
+}): EventQueueItem {
+  const e = row.event;
+  return {
+    id: e.id,
+    slug: e.slug,
+    title: e.title,
+    summary: e.summary,
+    startsAt: e.starts_at,
+    endsAt: e.ends_at,
+    mode: e.mode,
+    venueName: e.venue_name,
+    city: e.city,
+    registrationUrl: e.registration_url,
+    registrationMode: e.registration_mode,
+    coverPath: e.cover_path,
+    createdAt: e.created_at,
+    submitterHandle: row.submitter_handle,
+    hostPageName: row.host_page_name,
+    hostInstitutionName: row.host_institution_name,
+    submitterNote: row.submitter_note,
+    isResubmission: row.is_resubmission,
+    possibleDuplicate: row.possible_duplicate,
+  };
+}
+
+/** FR-ADM-2, -6: the pending-events queue, oldest first, with the review checklist's inputs. */
+export async function listPendingEvents(): Promise<ActionResult<{ items: EventQueueItem[] }>> {
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { data, error } = await supabase.rpc("admin_list_events", { p_status: "pending" });
+  if (error) return { ok: false, error: mapModerationError(error.message) };
+  return { ok: true, items: ((data ?? []) as Parameters<typeof mapEventQueueRow>[0][]).map(mapEventQueueRow) };
+}
+
+/** FR-ADM-3: approve a pending event; publishing revalidates / and the event page. */
+export async function approveEventAction(input: ApproveEventInput): Promise<ActionResult> {
+  const parsed = approveEventSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { data: event } = await supabase.from("events").select("slug").eq("id", parsed.data.eventId).maybeSingle();
+  const { error } = await supabase.rpc("approve_event", { p_event_id: parsed.data.eventId });
+  if (error) return { ok: false, error: mapModerationError(error.message) };
+
+  revalidatePublishedEvent({ slug: (event as { slug: string } | null)?.slug });
+  return { ok: true };
+}
+
+/** FR-ADM-3: reject a pending event with a required reason. */
+export async function rejectEventAction(input: RejectEventInput): Promise<ActionResult> {
+  const parsed = rejectEventSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { error } = await supabase.rpc("reject_event", {
+    p_event_id: parsed.data.eventId,
+    p_reason: parsed.data.reason,
+  });
+  if (error) return { ok: false, error: mapModerationError(error.message) };
+  return { ok: true };
+}
+
+function mapPageQueueRow(row: {
+  page: {
+    id: string;
+    handle: string;
+    name: string;
+    type: string;
+    description: string;
+    status: string;
+    institution_id: string | null;
+    created_at: string;
+  };
+  owner_handle: string | null;
+}): PageQueueItem {
+  const p = row.page;
+  return {
+    id: p.id,
+    handle: p.handle,
+    name: p.name,
+    type: p.type,
+    description: p.description,
+    status: p.status,
+    ownerHandle: row.owner_handle,
+    institutionId: p.institution_id,
+    createdAt: p.created_at,
+  };
+}
+
+/** FR-ADM-5: pages awaiting approval (or another status, for the pages admin list). */
+export async function listPendingPages(
+  status: string | null = "pending",
+): Promise<ActionResult<{ items: PageQueueItem[] }>> {
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { data, error } = await supabase.rpc("admin_list_pages", { p_status: status });
+  if (error) return { ok: false, error: mapModerationError(error.message) };
+  return { ok: true, items: ((data ?? []) as Parameters<typeof mapPageQueueRow>[0][]).map(mapPageQueueRow) };
+}
+
+/** FR-ADM-5: approve a pending page. */
+export async function approvePageAction(input: ApprovePageInput): Promise<ActionResult> {
+  const parsed = approvePageSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { data: page } = await supabase.from("pages").select("handle").eq("id", parsed.data.pageId).maybeSingle();
+  const { error } = await supabase.rpc("approve_page", { p_page_id: parsed.data.pageId });
+  if (error) return { ok: false, error: mapModerationError(error.message) };
+
+  const handle = (page as { handle: string } | null)?.handle;
+  if (handle) revalidatePath(`/p/${handle}`);
+  return { ok: true };
+}
+
+/** FR-ADM-5: reject a pending page with a required reason. */
+export async function rejectPageAction(input: RejectPageInput): Promise<ActionResult> {
+  const parsed = rejectPageSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { error } = await supabase.rpc("reject_page", {
+    p_page_id: parsed.data.pageId,
+    p_reason: parsed.data.reason,
+  });
+  if (error) return { ok: false, error: mapModerationError(error.message) };
+  return { ok: true };
+}
+
+/** FR-ADM-5: merge page A into page B; moves A's events and followers, redirects /p/a to /p/b. */
+export async function mergePageAction(input: MergePageInput): Promise<ActionResult> {
+  const parsed = mergePageSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { data: pages } = await supabase
+    .from("pages")
+    .select("id, handle")
+    .in("id", [parsed.data.fromId, parsed.data.toId]);
+  const { error } = await supabase.rpc("merge_page", { p_from: parsed.data.fromId, p_to: parsed.data.toId });
+  if (error) return { ok: false, error: mapModerationError(error.message) };
+
+  for (const p of (pages as { id: string; handle: string }[] | null) ?? []) {
+    revalidatePath(`/p/${p.handle}`);
+  }
+  return { ok: true };
+}
+
+/** FR-ADM-5: link (or clear) a page's claimed host institution. */
+export async function linkPageInstitutionAction(input: LinkPageInstitutionInput): Promise<ActionResult> {
+  const parsed = linkPageInstitutionSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { error } = await supabase.rpc("link_page_institution", {
+    p_page_id: parsed.data.pageId,
+    p_institution_id: parsed.data.institutionId,
+  });
+  if (error) return { ok: false, error: mapModerationError(error.message) };
+  return { ok: true };
 }

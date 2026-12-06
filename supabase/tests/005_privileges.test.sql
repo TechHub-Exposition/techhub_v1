@@ -19,11 +19,11 @@ select is(
    where n.nspname in ('public', 'private') and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
   'private.can_edit_event, private.has_role, private.is_admin, private.is_event_submitter, private.is_https_url, '
   'private.is_page_member, '
-  'private.is_page_owner, private.is_storage_path, public.admin_list_pages, public.admin_transfer, '
+  'private.is_page_owner, private.is_storage_path, public.admin_list_events, public.admin_list_pages, public.admin_transfer, '
   'public.approve_event, public.approve_page, public.cancel_event, public.cancel_transfer, '
   'public.delete_comment, public.delete_my_account, public.event_reaction_counts, public.event_route_status, '
   'public.get_article_body, '
-  'public.get_public_profile, public.get_submitter_contact, public.hide_comment, public.institution_feed, '
+  'public.get_public_profile, public.get_submitter_contact, public.hide_comment, public.institution_feed, public.is_current_admin, '
   'public.link_page_institution, public.list_comments, public.mark_institution_seen, public.merge_institution, public.merge_page, '
   'public.my_pages, public.page_follower_counts, public.possible_duplicates, public.published_without_review, '
   'public.reject_event, public.reject_page, public.resolve_institution_request, public.resolve_report, '

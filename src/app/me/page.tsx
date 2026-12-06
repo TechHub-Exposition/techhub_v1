@@ -6,6 +6,7 @@ import {
   getCurrentUser,
   getMyProfile,
   getProfileOptions,
+  isCurrentUserAdmin,
   onboardingPath,
   ProfileEditor,
   signOut,
@@ -21,6 +22,7 @@ export default async function MePage() {
   if (!profile) redirect("/login?next=/me");
   // The age confirmation is collected once, at onboarding (NFR-PRIV-6).
   if (!profile.onboarded) redirect(onboardingPath("/me"));
+  const isAdmin = await isCurrentUserAdmin();
 
   return (
     <div className="flex flex-col gap-6">
@@ -35,6 +37,11 @@ export default async function MePage() {
           <Link href={`/u/${profile.handle}`} className="btn-secondary">
             {messages.me.viewProfile}
           </Link>
+          {isAdmin && (
+            <Link href="/admin" className="btn-secondary" data-testid="admin-link">
+              {messages.admin.navTitle}
+            </Link>
+          )}
         </nav>
       </div>
       <ProfileEditor profile={profile} options={options} />

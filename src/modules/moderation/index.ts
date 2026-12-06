@@ -3,13 +3,39 @@
  * Public API of the module. Other modules and src/app import ONLY from "@/modules/moderation".
  */
 export {
+  approveEventAction,
+  approvePageAction,
+  linkPageInstitutionAction,
+  listPendingEvents,
+  listPendingPages,
   listPublishedWithoutReview,
+  mergePageAction,
+  rejectEventAction,
+  rejectPageAction,
   setVerifiedAction,
   unpublishAllAction,
   unpublishEventAction,
   type ActionResult,
   type PublishedWithoutReviewRow,
 } from "./actions";
+export {
+  approveEventSchema,
+  approvePageSchema,
+  linkPageInstitutionSchema,
+  mergePageSchema,
+  rejectEventSchema,
+  rejectPageSchema,
+  type ApproveEventInput,
+  type ApprovePageInput,
+  type EventQueueItem,
+  type LinkPageInstitutionInput,
+  type MergePageInput,
+  type PageQueueItem,
+  type RejectEventInput,
+  type RejectPageInput,
+} from "./queue";
+export { EventQueue } from "./event-queue";
+export { PageQueue } from "./page-queue";
 export {
   buildVerificationMessage,
   setVerifiedSchema,
