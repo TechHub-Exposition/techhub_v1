@@ -314,6 +314,8 @@ export const messages = {
     highPriorityBadge: "High priority",
     resolveAction: "Mark actioned",
     dismissAction: "Dismiss",
+    unpublishAndResolve: "Unpublish and mark actioned",
+    unpublishReasonRequired: "A reason of at least 3 characters is required; the owner sees it.",
     resolvedConfirm: "Resolved.",
     verifiedBadge: "Verified / trusted",
     sendToReview: "Send to review",
