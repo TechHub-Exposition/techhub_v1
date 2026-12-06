@@ -2,4 +2,45 @@
  * events: event types, subtypes, topics, submission, editing, lifecycle, sections, feed, search,
  * landing pages, calendar export. Public API of the module.
  */
-export { listUpcomingEvents, type EventCard } from "./queries";
+export { EventDetailView } from "./event-detail-view";
+export {
+  getEventRouteStatus,
+  getPublicEventBySlug,
+  getRestrictedEventBySlug,
+  listUpcomingEvents,
+  type EventCard,
+  type EventDetail,
+  type EventRouteStatus,
+  type TopicLabel,
+} from "./queries";
+export { revalidatePublishedEvent, type RevalidatePublishedEventParams } from "./revalidation";
+export {
+  needsPublicRevalidation,
+  publishedOnInsert,
+  publishedWithoutReview,
+  unpublishedByEdit,
+  type EventLifecycleSnapshot,
+} from "./lifecycle";
+export { submitEventAction, editEventAction } from "./actions";
+export {
+  submitEventSchema,
+  editEventSchema,
+  type SubmitEventInput,
+  type EditEventInput,
+  type ActionResult,
+} from "./schemas";
+export {
+  EVENT_CSV_COLUMNS,
+  parseCsv,
+  parseEventCsv,
+  validateEventRow,
+  RowValidationError,
+  type EventCsvColumn,
+  type RawCsvRow,
+  type SeedImportLookups,
+  type ValidatedEventRow,
+} from "./seed-import";
+export { listHostedEvents, listMySubmissions, type HostedEvents, type Submission } from "./profile-queries";
+export { type HostedEvent, type SubmissionStatus } from "./lists";
+export { eventPath, eventPreviewPath, eventEditPath } from "./paths";
+export { formatEventDate } from "./format";

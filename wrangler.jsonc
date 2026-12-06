@@ -23,8 +23,11 @@
 
   // Dev is reached on https://techhub-dev.<subdomain>.workers.dev. Gate it with Cloudflare Access
   // (Worker > Settings > Domains & Routes > workers.dev > Enable Cloudflare Access) before sharing.
+  // Access is deferred until the account has a card (docs/setup-accounts.md §6): dev is public now.
   "workers_dev": true,
-  "preview_urls": false,
+  // Worker Previews (`wrangler preview`, preview.yml) only get a URL when this is on. It applies when
+  // main is deployed (Workers Build). Every dev version then has a public *.workers.dev URL, like dev.
+  "preview_urls": true,
 
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },

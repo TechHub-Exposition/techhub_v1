@@ -1,0 +1,101 @@
+# NFR-COST-4 (threat model P0): alert when Workers requests reach 70% of the Workers Free daily
+# quota (100,000/day per account, resets 00:00 UTC) or when CPU-limit errors (1102) appear.
+# Cloudflare's Free-plan notifications cannot do either, so this polls the GraphQL Analytics API
+# with a read-only token. Setup and response: docs/runbooks/monitoring.md.
+#
+# Alert = an issue labelled `ops-alert`, one per UTC day and kind (later runs comment on it).
+# Assignees in the ALERT_ASSIGNEES variable get it by email. The run also fails, which emails
+# whoever last changed this schedule.
+#
+# Every 3 hours, not hourly: the repo is private and Actions minutes are capped at 2,000/month
+# (each run bills at least a minute, so hourly would cost ~720). At an even traffic rate, 70%
+# still leaves ~7 hours before the quota runs out.
+name: Usage alert
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      alert_pct:
+        description: "Alert threshold, % of the daily quota. 0 sends a test alert."
+        default: "70"
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: usage-alert
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Workers quota and CPU-limit errors
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: monitoring
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: scripts/cf-usage-check.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Query Cloudflare analytics
+        id: usage
+        env:
+          CF_ANALYTICS_TOKEN: ${{ secrets.CF_ANALYTICS_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          QUOTA_ALERT_PCT: ${{ inputs.alert_pct || '70' }}
+        run: |
+          case "$QUOTA_ALERT_PCT" in ''|*[!0-9]*) echo "::error::alert_pct must be a whole number"; exit 1 ;; esac
+          ./scripts/cf-usage-check.sh | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update the alert issue
+        if: steps.usage.outputs.alert != 'none'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ALERT: ${{ steps.usage.outputs.alert }}
+          PCT: ${{ steps.usage.outputs.pct }}
+          REPORT: ${{ steps.usage.outputs.report }}
+          ASSIGNEES: ${{ vars.ALERT_ASSIGNEES }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TEST: ${{ inputs.alert_pct == '0' }}
+        run: |
+          gh label create ops-alert --color B60205 \
+            --description "Automated monitoring alert (NFR-COST-4)" 2>/dev/null || true
+          day=$(date -u +%F)
+          case "$ALERT" in
+            quota) what="Workers requests at ${PCT}% of the daily quota" ;;
+            cpu) what="Workers CPU-limit errors" ;;
+            *) what="Workers requests at ${PCT}% of the daily quota, and CPU-limit errors" ;;
+          esac
+          [ "$TEST" = "true" ] && what="TEST: $what"
+          title="[ops-alert] $what ($day UTC)"
+          # One issue per UTC day and alert kind, found by a marker in its body.
+          key="$ALERT"; [ "$TEST" = "true" ] && key="test-$ALERT"
+          marker="<!-- ops-alert:$day:$key -->"
+          body="$marker
+          $(cat "$REPORT")
+
+          What to do: docs/runbooks/monitoring.md. Run: $RUN_URL"
+          existing=$(gh issue list --label ops-alert --state open --limit 50 --json number,body \
+            --jq "map(select(.body | contains(\"$marker\"))) | .[0].number // empty")
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+            echo "Commented on #$existing"
+          else
+            args=(--title "$title" --label ops-alert --body "$body")
+            [ -n "$ASSIGNEES" ] && args+=(--assignee "$ASSIGNEES")
+            gh issue create "${args[@]}"
+          fi
+
+      - name: Fail the run so it shows red
+        if: steps.usage.outputs.alert != 'none'
+        env:
+          ALERT: ${{ steps.usage.outputs.alert }}
+          PCT: ${{ steps.usage.outputs.pct }}
+        run: |
+          echo "::error::Alert: $ALERT ($PCT% of quota). See the ops-alert issue."
+          exit 1

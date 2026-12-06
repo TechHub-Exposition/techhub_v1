@@ -51,6 +51,31 @@ pnpm exec supabase db push                                    # dry run first: a
 Never `link` to the prod project from a laptop. Prod is migrated once at cutover and afterwards
 only by the `v*` tag pipeline. Coding agents never run `db push` (AGENTS.md rule 10: read-only).
 
+### Seed data on the dev project
+
+`make db-seed-dev` fills `techhub-dev` with test data: the synthetic fixtures in
+`supabase/seed.sql` (FR-SEED-4: every type, subtype, topic and status, plus an XSS fixture) and the
+real events in `seed-data/dev/*.csv` (imported through `scripts/seed-import.ts`, FR-SEED-2). A human
+runs it with the dev connection string from the lead; coding agents never do (AGENTS.md rule 10).
+
+```sh
+export SUPABASE_DB_URL='postgresql://postgres.iwyeyeupaaclvgndlhaw:<dev-password>@<pooler-host>:5432/postgres'
+make db-seed-dev   # shows a dry run, asks y/N, then pushes migrations + seed.sql and imports the CSVs
+```
+
+- It refuses any URL that isn't the dev project, so it can't plant the synthetic admin in prod.
+- It also applies pending migrations (same as `db push`).
+- The CLI runs `seed.sql` once per content hash. If `seed.sql` changes later, the CLI only updates
+  the stored hash; the new rows don't reach dev. Its dates are relative to the day it ran, so the
+  "upcoming" fixtures become past events after about six weeks.
+- The CSV import skips rows whose title and start time already exist, so re-running is safe and
+  new rows appended to a CSV get imported.
+- `seed-admin@example.com` holds the admin role on dev. It has no password or identity, and nobody
+  can verify an `example.com` address, so Google identity linking can't attach to it. Keep seed
+  emails on `example.com`.
+- If a real dev user already has a seeded handle (`nimali`, `kasun`, `colombo_devs`, ...), the seed
+  fails and rolls back whole.
+
 ### Admins (FR-ADM-9, SEC-11)
 
 Admins are Roshini and Kavinda (OC, not the dev team). They get no Supabase, Cloudflare,
@@ -101,7 +126,7 @@ Two Workers, both defined in `wrangler.jsonc`:
 |---|---|---|
 | Worker name | `techhub-dev` (top level of `wrangler.jsonc`) | `techhub` (`env.prod`) |
 | Deployed by | Cloudflare Workers Build, every push to `main` | GitHub Actions `deploy.yml`, `v*` tag only |
-| URL | `https://techhub-dev.techhub-exposition.workers.dev` (Access-gated) | `https://techhub.exposition.lk` |
+| URL | `https://techhub-dev.techhub-exposition.workers.dev` (public until Access is enabled, see §6) | `https://techhub.exposition.lk` |
 | Supabase | `techhub-dev` | `techhub-prod` |
 | KV (incremental cache) | `techhub-dev-opennext-cache` | `techhub-prod-opennext-cache` |
 | D1 (tag cache) | `techhub-dev-tag-cache` | `techhub-prod-tag-cache` |
@@ -154,7 +179,7 @@ Worker `techhub-dev` > **Settings > Build**:
 | Build command | `pnpm exec opennextjs-cloudflare build` |
 | Deploy command | `pnpm exec opennextjs-cloudflare deploy --env=""` |
 | Builds for non-production branches | Off (PR previews come from `preview.yml`) |
-| Preview URLs (Domains & Routes) | Off (matches `"preview_urls": false`) |
+| Preview URLs (Domains & Routes) | On (matches `"preview_urls": true`; PR previews need it) |
 | Root directory | `/` |
 
 `--env=""` explicitly selects the top-level (dev) config. Do not use `--env prod` here.
@@ -172,7 +197,7 @@ and stored as **plain text**:
 Never put a secret key, a `service_role` key or a prod value here, or anywhere in Cloudflare.
 
 **Settings > Domains & Routes > workers.dev**: enable Cloudflare Access so only the team can open
-dev (ENV-6). Add the same URL to the dev Supabase redirect list (above).
+dev (ENV-6), once Access is available (§6; deferred for now). Add the same URL to the dev Supabase redirect list (above).
 
 ### 4. Production Worker
 
@@ -188,18 +213,27 @@ and **D1: Edit** (the deploy writes the prebuilt pages to KV and creates the D1 
 
 ### 6. Access and alerts
 
-1. Cloudflare Access (Zero Trust, free to 50 users): applications covering the `techhub-dev`
-   workers.dev hostname and the preview hostnames, allowing the team's emails; a service token
-   for Playwright.
-2. Notifications: Workers usage alert at 70% of daily requests (NFR-COST-4). Watch **KV writes**
+1. Cloudflare Access (Zero Trust, free to 50 users) is **deferred**: activating Zero Trust needs
+   a payment card on the account, which we can't add yet. Until then `techhub-dev` and every PR
+   preview are **publicly reachable** by anyone with the URL. They send
+   `X-Robots-Tag: noindex, nofollow` (`src/lib/robots-headers.ts`), so search engines skip them,
+   but treat dev data as public: no real personal data in dev. Playwright runs against previews
+   without Access headers. When a card is available: create applications covering the
+   `techhub-dev` workers.dev hostname and the preview hostnames, allowing the team's emails; add
+   a service token with a **Service Auth** policy on the same applications, and store its Client
+   ID and Secret as `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` in the `preview` GitHub
+   environment. The e2e job sends them automatically when set.
+2. Alerts: Cloudflare's Free notifications can't alert at 70% of daily requests or on CPU-limit
+   errors, so `.github/workflows/usage-alert.yml` does (NFR-COST-4), plus an UptimeRobot check on
+   `/` (NFR-REL-5). Setup: `docs/runbooks/monitoring.md`. Watch **KV writes**
    in the account's Workers KV metrics: the Free limit is 1,000 writes/day across dev and prod
    together. That is why `/` revalidates hourly (`revalidate = 3600`); don't shorten ISR timers.
 
-### Backups (NFR-REL-1, open)
+### Backups (NFR-REL-1)
 
-The SRS and threat model put nightly `pg_dump` backups in a private R2 bucket. Without R2 this
-needs a no-card alternative (for example an encrypted dump stored as a GitHub Actions artifact or
-committed to a private backup repository). Not decided yet; tracked in #13.
+R2 needs a card, so the nightly prod dump is an `age`-encrypted GitHub Actions artifact kept 35
+days (`.github/workflows/backup.yml`). Setup, restore drill and recovery:
+`docs/runbooks/backup-restore.md`.
 
 ## GitHub (repo settings)
 
@@ -207,9 +241,12 @@ Environments (Settings > Environments):
 
 | Environment | Secrets | Variables |
 |---|---|---|
-| `preview` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | dev `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` |
+| `preview` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (optional; only once Access is enabled, §6) | dev `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` |
 | `dev` | `SUPABASE_DB_URL` (dev), for migrations on `main`. **Not set yet**, so migrations are manual (see above). The dev Worker itself is deployed by Workers Build. | none |
+| `backup` | `SUPABASE_DB_URL` (prod, Session pooler) | `BACKUP_AGE_RECIPIENT` (age public key); no required reviewer; `main` only |
+| `monitoring` | `CF_ANALYTICS_TOKEN` (Account Analytics: Read only), `CLOUDFLARE_ACCOUNT_ID` | `ALERT_ASSIGNEES` (GitHub logins); no required reviewer; `main` only. See `docs/runbooks/monitoring.md` |
 | `production` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_DB_URL` (prod) | prod values; **required reviewer: the lead**; deployment tags `v*` only |
+| `storage-cleanup` | `SUPABASE_DB_URL` (prod, `storage_cleanup` role, not the migration owner), `SUPABASE_SERVICE_ROLE_KEY` (prod) | `NEXT_PUBLIC_SUPABASE_URL` (prod); no required reviewer (unattended weekly schedule); deployment branches restricted to `main` only — set under Settings > Environments > storage-cleanup > Deployment branches and tags (or via the REST API: `PUT repos/{owner}/{repo}/environments/storage-cleanup` with `deployment_branch_policy`) |
 
 Security: Dependabot alerts and security updates on; secret scanning and push protection on.
 
@@ -253,4 +290,4 @@ environment setup" PDF the lead hands out. Summary:
 - Google Search Console and Google brand verification, after the domain, `/privacy` and `/terms`
   are live.
 - `SUPABASE_DB_URL` in the `dev` GitHub environment, so `main` migrates dev automatically.
-- Backups without R2 (#13).
+- Backups: create the `backup` environment and key pair, then run the restore drill (#13).
