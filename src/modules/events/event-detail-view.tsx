@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ReportEventButton } from "@/modules/engagement";
 import { publicEnv } from "@/lib/env";
 import { formatEventDateTimeSlt } from "@/lib/format-slt";
 import {
@@ -361,6 +362,13 @@ export function EventDetailView({ event }: { event: EventDetail }) {
             })}
           </div>
         </section>
+      ) : null}
+
+      {/* FR-VER-7: Report, only for the publicly live event (the DB trigger would reject others anyway) */}
+      {event.status === "approved" ? (
+        <div className="flex justify-end">
+          <ReportEventButton eventId={event.id} />
+        </div>
       ) : null}
 
       {/* FR-EVT-5: Sticky mobile bottom bar at 360px width */}
