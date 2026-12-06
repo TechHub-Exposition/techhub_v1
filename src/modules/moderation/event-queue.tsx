@@ -75,19 +75,19 @@ function EventCard({ item }: { item: EventQueueItem }) {
 
       <dl className="grid grid-cols-2 gap-2 text-sm text-fg-muted">
         <div>
-          <dt className="font-medium text-fg">Submitted by</dt>
+          <dt className="font-medium text-fg">{m.submittedBy}</dt>
           <dd>{item.submitterHandle ?? "—"}</dd>
         </div>
         <div>
-          <dt className="font-medium text-fg">Host page</dt>
+          <dt className="font-medium text-fg">{m.hostPage}</dt>
           <dd>{item.hostPageName ?? "—"}</dd>
         </div>
         <div>
-          <dt className="font-medium text-fg">Claimed institution</dt>
+          <dt className="font-medium text-fg">{m.claimedInstitution}</dt>
           <dd>{item.hostInstitutionName ?? "—"}</dd>
         </div>
         <div>
-          <dt className="font-medium text-fg">Registration domain</dt>
+          <dt className="font-medium text-fg">{m.registrationDomain}</dt>
           <dd>{isSafeHttpsUrl(item.registrationUrl) ? getHostname(item.registrationUrl) : "—"}</dd>
         </div>
       </dl>

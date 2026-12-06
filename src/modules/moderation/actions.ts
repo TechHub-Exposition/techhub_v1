@@ -304,11 +304,30 @@ export async function approveEventAction(input: ApproveEventInput): Promise<Acti
     return { ok: false, error: messages.errors.authRequired };
   }
 
-  const { data: event } = await supabase.from("events").select("slug").eq("id", parsed.data.eventId).maybeSingle();
+  const { data: eventData } = await supabase
+    .from("events")
+    .select("slug, host_page_id, submitted_by")
+    .eq("id", parsed.data.eventId)
+    .maybeSingle();
+  const event = eventData as { slug: string; host_page_id: string | null; submitted_by: string | null } | null;
   const { error } = await supabase.rpc("approve_event", { p_event_id: parsed.data.eventId });
   if (error) return { ok: false, error: mapModerationError(error.message) };
 
-  revalidatePublishedEvent({ slug: (event as { slug: string } | null)?.slug });
+  // FR-ADM-3: revalidate /, the event page, the host page, and the submitter's profile (which
+  // lists their approved events and the "Hosted N events" badge).
+  const [hostPage, submitter] = await Promise.all([
+    event?.host_page_id
+      ? supabase.from("pages").select("handle").eq("id", event.host_page_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    event?.submitted_by
+      ? supabase.from("profiles").select("handle").eq("id", event.submitted_by).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  revalidatePublishedEvent({
+    slug: event?.slug,
+    pageHandle: (hostPage.data as { handle: string } | null)?.handle,
+    profileHandle: (submitter.data as { handle: string } | null)?.handle,
+  });
   return { ok: true };
 }
 

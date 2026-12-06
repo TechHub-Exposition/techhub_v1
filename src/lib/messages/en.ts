@@ -283,5 +283,10 @@ export const messages = {
     mergeInto: "Merge into",
     linkInstitution: "Link institution",
     noInstitution: "No institution",
+    submittedBy: "Submitted by",
+    hostPage: "Host page",
+    claimedInstitution: "Claimed institution",
+    registrationDomain: "Registration domain",
+    owner: "Owner",
   },
 } as const;
