@@ -103,7 +103,8 @@ export function mapInstitutionError(err: { code?: string; message?: string }): {
   message: string;
 } {
   const msg = err.message ?? "";
-  if (msg.includes("forbidden")) return { message: messages.errors.forbidden };
+  // 42501: require_admin()'s 'forbidden', or an RLS WITH CHECK rejecting a non-admin insert.
+  if (err.code === "42501" || msg.includes("forbidden")) return { message: messages.errors.forbidden };
   if (msg.includes("not_found")) return { message: messages.errors.notFound };
   if (msg.includes("not_open")) return { message: m.requestNotOpen };
   if (msg.includes("rate_limited")) return { message: m.rateLimited };

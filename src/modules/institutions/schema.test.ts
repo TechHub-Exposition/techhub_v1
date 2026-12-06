@@ -112,6 +112,10 @@ describe("institutionRequestSchema", () => {
 describe("mapInstitutionError", () => {
   it("maps known Postgres errors to field-specific messages", () => {
     expect(mapInstitutionError({ message: "forbidden" }).message).toMatch(/permission/i);
+    expect(
+      mapInstitutionError({ code: "42501", message: 'new row violates row-level security policy for table "institutions"' })
+        .message,
+    ).toMatch(/permission/i);
     expect(mapInstitutionError({ message: "same_institution" }).field).toBe("toId");
     expect(mapInstitutionError({ message: "rate_limited" }).message).toMatch(/per day/i);
     expect(mapInstitutionError({ code: "23505" }).field).toBe("slug");

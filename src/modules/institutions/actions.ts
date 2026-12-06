@@ -184,13 +184,18 @@ export async function updateInstitutionAction(
   if (!parsed.success) return { status: "error", errors: fieldErrorsOf(parsed.error) };
   const v = parsed.data;
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("institutions")
     .update({ slug: v.slug, name: v.name, short_name: v.shortName, kind: v.kind, city: v.city, website: v.website })
-    .eq("id", v.id);
+    .eq("id", v.id)
+    .select("id");
   if (error) {
     const mapped = mapInstitutionError(error);
     return { status: "error", errors: { [mapped.field ?? "form"]: mapped.message } };
+  }
+  // RLS turns a non-admin's update (or an unknown id) into zero rows, not an error.
+  if (!data || data.length === 0) {
+    return { status: "error", errors: { form: messages.errors.notFound } };
   }
   return { status: "saved", errors: {} };
 }
