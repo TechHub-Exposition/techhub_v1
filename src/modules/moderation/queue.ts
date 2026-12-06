@@ -66,3 +66,26 @@ export type PageQueueItem = {
   institutionId: string | null;
   createdAt: string;
 };
+
+/** FR-ADM-11: revert the single audit row's changed columns back to their "before" values. */
+export const revertEventEditSchema = z.object({
+  auditId: z.number().int().positive(),
+  slug: z.string().trim().min(1).max(140).optional(),
+});
+export type RevertEventEditInput = z.output<typeof revertEventEditSchema>;
+
+/** FR-ADM-12: reveal a submitter's login email. Each call is itself audited by the RPC. */
+export const getSubmitterContactSchema = z.object({ eventId: z.string().uuid() });
+export type GetSubmitterContactInput = z.output<typeof getSubmitterContactSchema>;
+
+export type AuditLogRow = {
+  id: number;
+  at: string;
+  actorHandle: string | null;
+  action: string;
+  targetTable: string;
+  targetId: string | null;
+  reason: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+};
