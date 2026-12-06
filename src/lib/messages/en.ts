@@ -187,7 +187,18 @@ export const messages = {
     interestsHelp: "Optional, never shown to anyone. Powers the \"For you\" filter on the home feed.",
     showGoing: "Show events I'm going to",
     showGoingHelp: "Off by default. When on, your profile lists upcoming events you marked Going.",
-    institutionLater: "Picking your institution arrives with the institutions list.",
+    // FR-INST-3, FR-INST-4 (purpose text is the SRS wording; the privacy policy must say the same).
+    institution: "Institution",
+    institutionHelp:
+      "Optional. We use this to show you events hosted by your institution. It isn't shown on your profile unless you turn that on.",
+    institutionNone: "Not set",
+    institutionOther: "Other, request it",
+    institutionRequest: "Institution name",
+    institutionRequestHelp:
+      "We'll review it and add it to the list. Your institution stays empty until it's accepted.",
+    institutionPending: "Waiting for review:",
+    showInstitution: "Show my institution",
+    showInstitutionHelp: "Off by default. When on, your profile shows your institution.",
     errors: {
       displayNameLength: "Display name must be 1 to 80 characters.",
       reservedName: "Display names can't include \"admin\", \"techhub\", \"exposition\", \"moderator\" or a tick mark.",
@@ -202,6 +213,8 @@ export const messages = {
       website: "Use a full https:// link.",
       tooManyInterests: "Pick at most 13 interests.",
       ageRequired: "Please confirm you're 16 or older to use Techhub.",
+      institutionRequestLength: "Type the institution's name (2 to 120 characters).",
+      institutionRequestRateLimited: "You can request at most 3 institutions a day. Please try again tomorrow.",
       invalid: "Please check this field.",
     },
   },

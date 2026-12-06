@@ -24,7 +24,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/me/on
         <h1 className="text-2xl font-bold text-fg">{messages.onboarding.title}</h1>
         <p className="mt-1 text-sm text-fg-muted">{messages.onboarding.intro}</p>
       </div>
-      <OnboardingForm profile={profile} topics={options.topics} cities={options.cities} next={next} />
+      <OnboardingForm profile={profile} options={options} next={next} />
     </div>
   );
 }

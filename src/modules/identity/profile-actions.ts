@@ -7,6 +7,7 @@ import { safeNextPath } from "@/lib/safe-next";
 import {
   fieldErrorsOf,
   linksObject,
+  mapInstitutionRequestDbError,
   mapProfileDbError,
   onboardingFields,
   onboardingSchema,
@@ -43,6 +44,26 @@ async function writePrivate(supabase: Client, uid: string, values: Record<string
   return ins.error;
 }
 
+/**
+ * FR-INST-3: "Other, request it" files a request; the trigger enforces 3 per user per day. Runs
+ * before the profile writes so a refused request saves nothing, and is skipped when the same name
+ * is already waiting, so retrying a failed save doesn't use up the daily limit.
+ */
+async function requestInstitution(supabase: Client, uid: string, name: string): Promise<FieldErrors | null> {
+  const { data: open, error: readErr } = await supabase
+    .from("institution_requests")
+    .select("name")
+    .eq("user_id", uid)
+    .eq("status", "open");
+  if (readErr) return { institutionRequest: messages.errors.generic };
+  if (open?.some((r) => r.name.toLowerCase() === name.toLowerCase())) return null;
+  const { error } = await supabase.from("institution_requests").insert({ name });
+  if (!error) return null;
+  const { field, message } = mapInstitutionRequestDbError(error);
+  if (message === messages.errors.generic) console.error("institution request failed", error.code);
+  return { [field]: message };
+}
+
 /** Refresh the cached public profile (ISR) for the old and new handle. Rare: profile saves only. */
 function revalidateProfile(...handles: (string | null | undefined)[]) {
   for (const h of new Set(handles)) if (h) revalidatePath(`/u/${h}`);
@@ -57,6 +78,11 @@ export async function updateProfileAction(_prev: ProfileFormState, form: FormDat
   const parsed = profileFormSchema.safeParse(profileFormFields(form));
   if (!parsed.success) return fail(fieldErrorsOf(parsed.error));
   const v = parsed.data;
+
+  if (v.institutionRequest) {
+    const reqErr = await requestInstitution(supabase, uid, v.institutionRequest);
+    if (reqErr) return fail(reqErr);
+  }
 
   const { data: before } = await supabase.from("profiles").select("handle").eq("id", uid).maybeSingle();
 
@@ -77,7 +103,13 @@ export async function updateProfileAction(_prev: ProfileFormState, form: FormDat
     return fail({ [field ?? "form"]: message });
   }
 
-  const ppErr = await writePrivate(supabase, uid, { city: v.city, interests: v.interests, show_going: v.showGoing });
+  const ppErr = await writePrivate(supabase, uid, {
+    city: v.city,
+    interests: v.interests,
+    institution_id: v.institutionId,
+    show_institution: v.showInstitution,
+    show_going: v.showGoing,
+  });
   if (ppErr) {
     const { field, message } = mapProfileDbError(ppErr);
     if (!field) console.error("profile_private update failed", ppErr.code);
@@ -92,7 +124,7 @@ export async function updateProfileAction(_prev: ProfileFormState, form: FormDat
 /**
  * FR-PRO-3, NFR-PRIV-6: the one-time onboarding screen. Both buttons need the age confirmation.
  * Skip saves only that (plus the "onboarded" marker, so the screen is shown once); Continue also
- * saves handle, role, interests and city. Then on to the pending action (FR-AUTH-4) via `next`.
+ * saves handle, role, interests, city and institution (or files an institution request). Then on to the pending action (FR-AUTH-4) via `next`.
  */
 export async function completeOnboardingAction(_prev: ProfileFormState, form: FormData): Promise<ProfileFormState> {
   const auth = await requireUser();
@@ -109,8 +141,16 @@ export async function completeOnboardingAction(_prev: ProfileFormState, form: Fo
   const marker = { onboarded_at: now, age_confirmed_at: now };
 
   if (v.intent === "continue") {
+    if (v.institutionRequest) {
+      const reqErr = await requestInstitution(supabase, uid, v.institutionRequest);
+      if (reqErr) return fail(reqErr);
+    }
     // Private fields first: if they fail, the user is not marked onboarded and can retry.
-    const ppErr = await writePrivate(supabase, uid, { city: v.city, interests: v.interests });
+    const ppErr = await writePrivate(supabase, uid, {
+      city: v.city,
+      interests: v.interests,
+      institution_id: v.institutionId,
+    });
     if (ppErr) {
       const { field, message } = mapProfileDbError(ppErr);
       return fail({ [field ?? "form"]: message });

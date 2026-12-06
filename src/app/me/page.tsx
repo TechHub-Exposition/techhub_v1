@@ -37,7 +37,7 @@ export default async function MePage() {
           </Link>
         </nav>
       </div>
-      <ProfileEditor profile={profile} topics={options.topics} cities={options.cities} />
+      <ProfileEditor profile={profile} options={options} />
       <form action={signOut}>
         <button type="submit" className="btn-primary">
           {messages.auth.signOut}

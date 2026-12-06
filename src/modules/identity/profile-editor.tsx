@@ -2,8 +2,18 @@
 import { useActionState } from "react";
 import { messages } from "@/lib/messages/en";
 import { updateProfileAction, type ProfileFormState } from "./profile-actions";
-import { CityField, describedBy, Field, FormError, HandleField, InterestsField, RoleField, submitWithoutReset } from "./profile-fields";
-import type { MyProfile, Option } from "./my-profile";
+import {
+  CityField,
+  describedBy,
+  Field,
+  FormError,
+  HandleField,
+  InstitutionField,
+  InterestsField,
+  RoleField,
+  submitWithoutReset,
+} from "./profile-fields";
+import type { MyProfile, ProfileOptions } from "./my-profile";
 
 const f = messages.profileForm;
 const initial: ProfileFormState = { status: "idle", errors: {} };
@@ -12,7 +22,8 @@ const initial: ProfileFormState = { status: "idle", errors: {} };
  * FR-PRO-4: /me editor. Inputs are uncontrolled with defaultValue; submitWithoutReset keeps what
  * the user typed when a save fails.
  */
-export function ProfileEditor({ profile, topics, cities }: { profile: MyProfile; topics: Option[]; cities: Option[] }) {
+export function ProfileEditor({ profile, options }: { profile: MyProfile; options: ProfileOptions }) {
+  const { topics, cities, institutions } = options;
   const [state, action, pending] = useActionState(updateProfileAction, initial);
   const e = state.errors;
 
@@ -83,11 +94,32 @@ export function ProfileEditor({ profile, topics, cities }: { profile: MyProfile;
         <h2 className="eyebrow">{f.privateSection}</h2>
         <CityField value={profile.city} cities={cities} error={e.city} />
         <InterestsField value={profile.interests} topics={topics} error={e.interests} />
-        <p className="text-xs text-fg-muted">{f.institutionLater}</p>
+        <InstitutionField
+          value={profile.institutionId}
+          pending={profile.pendingInstitution}
+          institutions={institutions}
+          error={e.institution}
+          requestError={e.institutionRequest}
+        />
       </section>
 
       <section className="card flex flex-col gap-4">
         <h2 className="eyebrow">{f.privacySection}</h2>
+        <label className="flex items-start gap-3">
+          <input
+            type="checkbox"
+            name="showInstitution"
+            defaultChecked={profile.showInstitution}
+            className="mt-1 size-4 accent-gold-400"
+            aria-describedby="showInstitution-help"
+          />
+          <span className="flex flex-col gap-0.5">
+            <span className="text-sm font-semibold text-fg">{f.showInstitution}</span>
+            <span id="showInstitution-help" className="text-xs text-fg-muted">
+              {f.showInstitutionHelp}
+            </span>
+          </span>
+        </label>
         <label className="flex items-start gap-3">
           <input
             type="checkbox"
