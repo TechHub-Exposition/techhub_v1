@@ -8,6 +8,7 @@ export {
   getEventRouteStatus,
   getPublicEventBySlug,
   getRestrictedEventBySlug,
+  canEditEvent,
   listUpcomingEvents,
   type EventCard,
   type EventDetail,
