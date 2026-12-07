@@ -74,6 +74,24 @@ describe("parseEventCsv header check", () => {
     const [row] = parseEventCsv(`${header}\n${values}\n`);
     expect(validateEventRow(row, lookups).photoAlbumUrl).toBeNull();
   });
+
+  it("drops trailing comma-only rows from a spreadsheet export", () => {
+    const header = Object.keys(validRow()).join(",");
+    const values = Object.values(validRow()).map((v) => `"${v}"`).join(",");
+    const blank = ",".repeat(Object.keys(validRow()).length - 1);
+    const rows = parseEventCsv(`${header}\n${values}\n${blank}\n${blank}\r\n`);
+    expect(rows).toHaveLength(1);
+    expect(validateEventRow(rows[0], lookups).title).toBe("Colombo Web Dev Night");
+  });
+
+  it("rejects a blank row between events, naming its row", () => {
+    const header = Object.keys(validRow()).join(",");
+    const values = Object.values(validRow()).map((v) => `"${v}"`).join(",");
+    const blank = ",".repeat(Object.keys(validRow()).length - 1);
+    expect(() => parseEventCsv(`${header}\n${values}\n${blank}\n${values}\n`)).toThrow(
+      "row 3: blank row between events; delete it",
+    );
+  });
 });
 
 describe("validateEventRow (FR-SEED-2)", () => {
