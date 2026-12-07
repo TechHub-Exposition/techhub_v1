@@ -88,7 +88,14 @@ export function EventDetailView({ event }: { event: EventDetail }) {
     cancelledAt: event.cancelledAt,
     previousStartsAt: event.previousStartsAt,
     registrationUrl: event.registrationUrl,
+    onlineUrl: event.onlineUrl,
+    capacity: event.capacity,
+    approvedAt: event.approvedAt,
+    imageUrl: coverUrl,
     hostName: event.hostName,
+    hostPageUrl: event.hostIsPage && event.hostHandle ? `${siteUrl}/p/${event.hostHandle}` : null,
+    performers: event.performers,
+    sponsors: event.sponsors,
     siteUrl,
   });
 

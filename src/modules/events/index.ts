@@ -10,6 +10,7 @@ export {
   listUpcomingEvents,
   type EventCard,
   type EventDetail,
+  type EventParty,
   type EventRouteStatus,
   type TopicLabel,
 } from "./queries";
