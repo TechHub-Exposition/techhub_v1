@@ -13,3 +13,26 @@ const dateTime = new Intl.DateTimeFormat("en-GB", {
 export function formatEventDate(iso: string): string {
   return dateTime.format(new Date(iso));
 }
+
+const day = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "Asia/Colombo",
+});
+
+const time = new Intl.DateTimeFormat("en-US", {
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "Asia/Colombo",
+});
+
+export function formatEventDay(iso: string) {
+  return day.format(new Date(iso));
+}
+
+export function formatEventTime(iso: string) {
+  return time.format(new Date(iso));
+}

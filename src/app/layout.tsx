@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Inter, Space_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { messages } from "@/lib/messages/en";
 import { AuthProvider, AuthStatus, LoginRequiredLink } from "@/modules/identity";
 import { InstitutionBadge } from "@/modules/institutions";
 import "./globals.css";
+import "./discovery.css";
 
-// Satoshi is the primary face (design tokens). It must be self-hosted with next/font/local once the
-// woff2 files are added under src/app/fonts/; Inter is the fallback until then.
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
-const spaceMono = Space_Mono({
+const satoshi = localFont({
+  src: "./fonts/satoshi-variable.woff2",
+  variable: "--font-satoshi",
+  weight: "300 900",
+  display: "swap",
+});
+const spaceMono = localFont({
+  src: "./fonts/space-mono-latin.woff2",
   variable: "--font-space-mono",
-  subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: "400",
   display: "swap",
 });
 
@@ -20,27 +24,35 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: { default: `${messages.brand.name} ${messages.brand.parent}`, template: `%s · ${messages.brand.name}` },
   description: messages.brand.tagline,
+  other: { "page-type": "software", "site-kind": "software" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${spaceMono.variable} h-full`}>
+    <html lang="en" data-type="software" className={`${satoshi.variable} ${spaceMono.variable} h-full`}>
       <body className="flex min-h-full flex-col">
+        <a className="site-skip-link" href="#main-content">{messages.accessibility.skipToContent}</a>
         <AuthProvider>
-          <header className="sticky top-4 z-10 mx-auto mt-4 flex w-full max-w-5xl items-center justify-between nav-pill">
-            <Link href="/" className="flex items-center text-lg font-bold text-fg">
-              {messages.brand.name} <span className="eyebrow ml-1">{messages.brand.parent}</span>
-              <InstitutionBadge />
-            </Link>
-            <div className="flex items-center gap-2">
-              {/* FR-AUTH-3: logged out, this opens the login sheet and lands on /submit afterwards. */}
-              <LoginRequiredLink href="/submit" className="nav-link">
-                {messages.nav.submit}
-              </LoginRequiredLink>
-              <AuthStatus />
-            </div>
+          <header className="site-header nav">
+            <nav className="site-header-inner" aria-label={messages.nav.main}>
+              <Link href="/" className="site-brand">
+                <span className="site-brand-mark" aria-hidden="true"><i /><i /><i /></span>
+                <span>
+                  <span className="site-brand-name">{messages.brand.name}</span>
+                  <span className="site-brand-byline">{messages.brand.parent}</span>
+                </span>
+                <InstitutionBadge />
+              </Link>
+              <div className="site-header-actions">
+                {/* FR-AUTH-3: logged out, this opens the login sheet and lands on /submit afterwards. */}
+                <LoginRequiredLink href="/submit" className="nav-link">
+                  {messages.nav.submit}
+                </LoginRequiredLink>
+                <AuthStatus />
+              </div>
+            </nav>
           </header>
-          <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">{children}</main>
+          <main id="main-content" className="site-main" tabIndex={-1}>{children}</main>
           {/* FR-LEGAL-1, FR-LEGAL-2 */}
           <footer className="mx-auto w-full max-w-5xl px-4 py-8 text-sm text-fg-muted">
             <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-2">

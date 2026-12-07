@@ -9,6 +9,6 @@ test("home page renders the tagline and the upcoming events card", async ({ page
   expect(response?.status()).toBe(200);
   expect(new URL(page.url()).origin).toBe(new URL(baseURL!).origin);
 
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(messages.brand.tagline);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`${messages.home.titleLead} ${messages.home.titlePlace}`);
   await expect(page.getByRole("heading", { level: 2, name: messages.home.upcoming })).toBeVisible();
 });

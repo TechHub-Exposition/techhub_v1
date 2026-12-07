@@ -5,6 +5,7 @@ import { splitUpcomingPast, submissionStatus, type HostedEvent, type SubmissionS
 
 /** Enough for any T1 profile; a page of past events can come later if someone hosts more. */
 const HOSTED_LIMIT = 100;
+const PAGE_HOSTED_LIMIT = 25;
 
 export type HostedEvents = { total: number; upcoming: HostedEvent[]; past: HostedEvent[] };
 
@@ -34,6 +35,25 @@ export async function listHostedEvents(userId: string, now = new Date()): Promis
     mode: r.mode,
   }));
   return { total: count ?? events.length, ...splitUpcomingPast(events, now) };
+}
+
+/** Keep the organisation page light and give ended events their own result limit. */
+export async function listPageHostedEvents(pageId: string) {
+  const db = createPublicClient();
+  const now = new Date().toISOString();
+  const byHost = () => db.from("events")
+    .select("slug, title, starts_at")
+    .eq("host_page_id", pageId)
+    .eq("status", "approved")
+    .is("cancelled_at", null)
+    .is("removed_at", null);
+  const [upcoming, past] = await Promise.all([
+    byHost().gt("ends_at", now).order("starts_at").order("slug").limit(PAGE_HOSTED_LIMIT),
+    byHost().lte("ends_at", now).order("starts_at", { ascending: false }).order("slug").limit(PAGE_HOSTED_LIMIT),
+  ]);
+  const error = upcoming.error ?? past.error;
+  if (error) throw new Error(`listPageHostedEvents failed: ${error.code}`);
+  return { upcoming: upcoming.data ?? [], past: past.data ?? [] };
 }
 
 export type Submission = {

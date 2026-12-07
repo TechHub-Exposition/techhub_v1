@@ -15,7 +15,7 @@ import {
   type LandingLink,
   type LandingPageData,
 } from "./landing-queries";
-import type { EventCard } from "./queries";
+import type { EventSummary } from "./queries";
 
 /** The page, or a 404 for a facet value that isn't in the admin-managed lists (FR-SEO-8). */
 export async function loadLandingPage(filter: LandingFilter | null): Promise<LandingPageData> {
@@ -39,7 +39,7 @@ export async function landingMetadata(filter: LandingFilter | null): Promise<Met
   };
 }
 
-function EventRows({ events }: { events: EventCard[] }) {
+function EventRows({ events }: { events: EventSummary[] }) {
   return (
     <ul className="mt-4 flex flex-col gap-2">
       {events.map((e) => (

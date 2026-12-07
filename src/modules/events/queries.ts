@@ -3,14 +3,28 @@ import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createUserClient } from "@/lib/supabase/server";
 import { mapCommentRow, type CommentRow, type RawListCommentsRow } from "@/modules/engagement";
+import { feedCursorSchema, sriLankaWeekEnd, sriLankaWeekend, type FeedCursor, type FeedFilters } from "./feed-params";
 
-export type EventCard = {
+export type EventSummary = {
   slug: string;
   title: string;
   startsAt: string;
   hostName: string | null;
   hostVerified: boolean;
   autoApproved: boolean;
+};
+
+export type EventCard = EventSummary & {
+  endsAt: string;
+  type: string;
+  typeName: string;
+  subtype: string | null;
+  subtypeName: string | null;
+  city: string | null;
+  mode: EventDetail["mode"];
+  priceLkr: number | null;
+  coverPath: string | null;
+  hostHref: string | null;
 };
 
 export type EventRouteStatus = "ok" | "gone" | "not_found";
@@ -78,6 +92,21 @@ export type RawCardRow = {
   auto_approved: boolean;
   host_page: { name: string; verified: boolean } | null;
   submitter: { display_name: string | null; verified: boolean } | null;
+};
+
+type RawFeedCardRow = RawCardRow & {
+  host_page: (NonNullable<RawCardRow["host_page"]> & { handle: string }) | null;
+  submitter: (NonNullable<RawCardRow["submitter"]> & { handle: string | null }) | null;
+  ends_at: string;
+  type: string;
+  subtype: string | null;
+  city: string | null;
+  mode: EventDetail["mode"];
+  price_lkr: number | null;
+  cover_path: string | null;
+  event_type: { name: string } | null;
+  event_subtype: { name: string } | null;
+  event_city: { name: string } | null;
 };
 
 type RawDetailRow = {
@@ -264,7 +293,9 @@ function mapDetailRow(
 export const EVENT_CARD_SELECT =
   "slug, title, starts_at, auto_approved, host_page:pages(name, verified), submitter:profiles!events_submitted_by_fkey(display_name, verified)";
 
-export function mapCardRow(row: RawCardRow): EventCard {
+const FEED_CARD_SELECT = "slug, title, starts_at, auto_approved, host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), ends_at, type, subtype, city, mode, price_lkr, cover_path, event_type:event_types(name), event_subtype:event_subtypes!events_subtype_fk(name), event_city:cities(name)";
+
+export function mapCardRow(row: RawCardRow): EventSummary {
   const hostName = row.host_page?.name ?? row.submitter?.display_name ?? null;
   const hostVerified = row.host_page
     ? Boolean(row.host_page.verified)
@@ -279,36 +310,109 @@ export function mapCardRow(row: RawCardRow): EventCard {
   };
 }
 
-/**
- * Reads upcoming approved, non-cancelled, non-removed events via createPublicClient().
- * Throws at request time on DB/network errors so ISR keeps serving the last good page;
- * only falls back to [] during build-time prerender when Supabase is unreachable.
- */
+const FEED_PAGE_SIZE = 20;
+
 export async function listUpcomingEvents(): Promise<EventCard[]> {
+  return (await getUpcomingFeed()).events;
+}
+
+/** Reads only public, active events. On refresh failure, ISR keeps serving the last good page. */
+export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCursor) {
   try {
-    const supabase = createPublicClient();
-    const { data, error } = await supabase
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const weekend = filters.date === "this-weekend" ? sriLankaWeekend(now) : null;
+    let query = createPublicClient()
       .from("events")
-      .select(EVENT_CARD_SELECT)
+      .select(FEED_CARD_SELECT)
       .eq("status", "approved")
       .is("cancelled_at", null)
       .is("removed_at", null)
-      .gte("ends_at", new Date().toISOString())
+      .gt("ends_at", weekend && weekend.start > nowIso ? weekend.start : nowIso);
+
+    if (filters.date === "this-week") query = query.lt("starts_at", sriLankaWeekEnd(now));
+    if (weekend) query = query.lt("starts_at", weekend.end);
+    if (filters.price === "free") query = query.or("price_lkr.is.null,price_lkr.eq.0");
+    if (filters.city) query = query.eq("city", filters.city);
+    if (filters.mode === "online") query = query.in("mode", ["online", "hybrid"]);
+    if (filters.type) query = query.eq("type", filters.type);
+    if (filters.subtype) query = query.eq("subtype", filters.subtype);
+    if (cursor) {
+      const { startsAt, slug } = feedCursorSchema.parse(cursor);
+      query = query.or(`starts_at.gt.${startsAt},and(starts_at.eq.${startsAt},slug.gt.${slug})`);
+    }
+
+    const { data, error } = await query
       .order("starts_at", { ascending: true })
-      .limit(20);
+      .order("slug", { ascending: true })
+      .limit(FEED_PAGE_SIZE + 1);
 
     if (error) {
       throw new Error(error.message);
     }
 
-    return ((data ?? []) as unknown as RawCardRow[]).map(mapCardRow);
+    const rows = (data ?? []) as unknown as RawFeedCardRow[];
+    const events: EventCard[] = rows.slice(0, FEED_PAGE_SIZE).map((row) => ({
+      ...mapCardRow(row),
+      endsAt: row.ends_at,
+      type: row.type,
+      typeName: row.event_type?.name ?? row.type,
+      subtype: row.subtype,
+      subtypeName: row.event_subtype?.name ?? row.subtype,
+      city: row.event_city?.name ?? row.city,
+      mode: row.mode,
+      priceLkr: row.price_lkr,
+      coverPath: row.cover_path,
+      hostHref: row.host_page?.handle ? `/p/${row.host_page.handle}`
+        : row.submitter?.handle ? `/u/${row.submitter.handle}` : null,
+    }));
+    const last = events.at(-1);
+    return {
+      events,
+      nextCursor: rows.length > FEED_PAGE_SIZE && last
+        ? { startsAt: last.startsAt, slug: last.slug }
+        : undefined,
+    };
   } catch (err) {
     console.error("listUpcomingEvents failed:", err);
     if (process.env.NEXT_PHASE === "phase-production-build") {
-      return [];
+      return { events: [], nextCursor: undefined };
     }
     throw err;
   }
+}
+
+export async function listWeekendEvents() {
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const weekend = sriLankaWeekend(now);
+  const { data, error } = await createPublicClient()
+    .from("events")
+    .select("slug, title, starts_at")
+    .eq("status", "approved")
+    .is("removed_at", null)
+    .is("cancelled_at", null)
+    .gt("ends_at", weekend.start > nowIso ? weekend.start : nowIso)
+    .lt("starts_at", weekend.end)
+    .order("starts_at")
+    .order("slug")
+    .limit(3);
+  if (error) {
+    console.error("listWeekendEvents failed:", error.code);
+    return null;
+  }
+  return data;
+}
+
+export async function listFeedSubtypes(type: string): Promise<TopicLabel[]> {
+  const { data, error } = await createPublicClient()
+    .from("event_subtypes")
+    .select("slug, name")
+    .eq("type", type)
+    .order("sort")
+    .order("name");
+  if (error) throw new Error(error.message);
+  return data as TopicLabel[];
 }
 
 /**
@@ -360,6 +464,29 @@ export const getPublicEventBySlug = cache(async (slug: string): Promise<EventDet
 
   return mapDetailRow(row, subtypeName, topicLabels, sections, counts, comments);
 });
+
+/** The calendar download only needs times, title and location. It never loads event discussion. */
+export async function getPublicCalendarEvent(slug: string) {
+  const { data, error } = await createPublicClient()
+    .from("events")
+    .select("slug, title, starts_at, ends_at, mode, venue_name, city")
+    .eq("slug", slug)
+    .eq("status", "approved")
+    .is("removed_at", null)
+    .is("cancelled_at", null)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+  return {
+    slug: data.slug as string,
+    title: data.title as string,
+    startsAt: data.starts_at as string,
+    endsAt: data.ends_at as string,
+    mode: data.mode as EventDetail["mode"],
+    venueName: data.venue_name as string | null,
+    city: data.city as string | null,
+  };
+}
 
 /**
  * FR-EVT-4: Dynamic user-scoped query for /me/events/[slug] (submitter or admin viewing
