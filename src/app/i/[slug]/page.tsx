@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { SLUG_RE, LandingView, landingMetadata, loadLandingPage } from "@/modules/events";
 
-export const revalidate = 3600;
+// Daily, not hourly: each refresh is a KV write (1,000/day shared by dev and prod) and there are many
+// landing URLs. Publish, edit, cancel and unpublish refresh them on demand (revalidatePublishedEvent).
+export const revalidate = 86400;
 export function generateStaticParams() {
   return [];
 }

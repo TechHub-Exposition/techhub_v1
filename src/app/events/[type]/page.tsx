@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { filterForSegment, LandingView, landingMetadata, loadLandingPage } from "@/modules/events";
 
 // `/events/hackathons` (a type) or `/events/2026-12` (a month): one dynamic segment, two meanings.
-export const revalidate = 3600;
+// Daily, not hourly: each refresh is a KV write (1,000/day shared by dev and prod) and there are many
+// landing URLs. Publish, edit, cancel and unpublish refresh them on demand (revalidatePublishedEvent).
+export const revalidate = 86400;
 export function generateStaticParams() {
   return [];
 }
