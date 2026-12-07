@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { institutionFeedAction } from "./actions";
 import { INSTITUTION_SEEN_EVENT } from "./institution-feed-section";
 
@@ -13,9 +14,16 @@ export function InstitutionBadge() {
 
   useEffect(() => {
     let cancelled = false;
-    institutionFeedAction().then((result) => {
-      if (!cancelled && result.ok) setCount(result.unseenCount);
-    });
+    // Root layout: runs on every page view. Check the session locally first so logged-out
+    // visitors don't cost a Server Action request (a Worker invocation) per page.
+    createBrowserSupabase()
+      .auth.getClaims()
+      .then(({ data }) => {
+        if (cancelled || !data?.claims?.sub) return;
+        institutionFeedAction().then((result) => {
+          if (!cancelled && result.ok) setCount(result.unseenCount);
+        });
+      });
     const onSeen = () => setCount(0);
     window.addEventListener(INSTITUTION_SEEN_EVENT, onSeen);
     return () => {

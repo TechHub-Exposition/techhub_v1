@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { formatEventDateTimeSlt } from "@/lib/format-slt";
 import { messages } from "@/lib/messages/en";
 import { institutionFeedAction, markInstitutionSeenAction, type InstitutionFeedEvent } from "./actions";
@@ -20,13 +21,19 @@ export function InstitutionFeedSection() {
 
   useEffect(() => {
     let cancelled = false;
-    institutionFeedAction().then((result) => {
-      if (cancelled || !result.ok) return;
-      setEvents(result.events);
-      if (result.unseenCount > 0) {
-        markInstitutionSeenAction().then(() => window.dispatchEvent(new Event(INSTITUTION_SEEN_EVENT)));
-      }
-    });
+    // Logged out: no Server Action request at all (checked locally, no network).
+    createBrowserSupabase()
+      .auth.getClaims()
+      .then(({ data }) => {
+        if (cancelled || !data?.claims?.sub) return;
+        institutionFeedAction().then((result) => {
+          if (cancelled || !result.ok) return;
+          setEvents(result.events);
+          if (result.unseenCount > 0) {
+            markInstitutionSeenAction().then(() => window.dispatchEvent(new Event(INSTITUTION_SEEN_EVENT)));
+          }
+        });
+      });
     return () => {
       cancelled = true;
     };
