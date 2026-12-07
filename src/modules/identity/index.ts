@@ -3,7 +3,7 @@
  * Public API of the module. Other modules and src/app import ONLY from "@/modules/identity".
  */
 export { signInWithProvider, signOut } from "./actions";
-export { getCurrentUser, getMyHandle, type CurrentUser } from "./session";
+export { getCurrentUser, getMyHandle, isCurrentUserAdmin, type CurrentUser } from "./session";
 export { LoginForm } from "./login-form";
 export { AuthStatus } from "./auth-status";
 export { AuthProvider, useAuth, LoginRequiredLink, type ClientUser, type LoginSheetRequest } from "./login-sheet";

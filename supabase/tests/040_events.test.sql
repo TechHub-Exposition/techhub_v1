@@ -233,6 +233,45 @@ reset role;
 select is((select count(*) from public.audit_log
            where target_id = '30000000-0000-4000-8000-000000000001' and action = 'event.edited_unreviewed')::int, 1,
   'the unreviewed edit is in audit_log with before/after (FR-ADM-11)');
+
+-- Revert an unreviewed edit (FR-ADM-11) ---------------------------------------------------------
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
+set local role authenticated;
+select throws_ok($$ select public.revert_event_edit(
+    (select id from public.audit_log where target_id = '30000000-0000-4000-8000-000000000001'
+       and action = 'event.edited_unreviewed')) $$,
+  '42501', 'forbidden', 'a non-admin cannot revert an edit');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000001", "role": "authenticated"}', true);
+set local role authenticated;
+select throws_ok($$ select public.revert_event_edit(-1) $$, 'P0002', 'not_found',
+  'reverting a made-up audit id is refused');
+select public.revert_event_edit(
+  (select id from public.audit_log where target_id = '30000000-0000-4000-8000-000000000001'
+     and action = 'event.edited_unreviewed'));
+select is((select description_md from public.events where id = '30000000-0000-4000-8000-000000000001'),
+  'See https://example.com/a for details.',
+  'an admin reverts the unreviewed description edit back to its previous value');
+select is((select count(*) from public.audit_log
+           where target_id = '30000000-0000-4000-8000-000000000001' and action = 'event.reverted')::int, 1,
+  'the revert itself is audited');
+reset role;
+
+-- A section edit is logged against 'events' too, but it isn't an events-row change: refuse it
+-- instead of "reverting" nothing (and logging that it did).
+insert into public.audit_log (action, target_table, target_id, before, after)
+values ('event.section_edited_unreviewed', 'events', '30000000-0000-4000-8000-000000000001',
+        '{"event_faqs": {"question": "Old?"}}', '{"event_faqs": {"question": "New?"}}');
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000001", "role": "authenticated"}', true);
+set local role authenticated;
+select throws_ok($$ select public.revert_event_edit(
+    (select max(id) from public.audit_log where action = 'event.section_edited_unreviewed')) $$,
+  '22023', 'nothing_to_revert', 'a section edit cannot be "reverted" through the events row');
+select is((select count(*) from public.audit_log
+           where target_id = '30000000-0000-4000-8000-000000000001' and action = 'event.reverted')::int, 1,
+  'the refused revert is not audited');
+reset role;
 select is((select previous_snapshot ->> 'title' from public.event_review
            where event_id = '30000000-0000-4000-8000-000000000004'), 'Bob Approved Meetup Two',
   're-review keeps the last approved version for the diff');
@@ -351,5 +390,36 @@ select is(public.event_route_status((select slug from public.events where id = '
 select is(public.event_route_status('bob-approved-meetup-two-' || to_char((now() + interval '10 days') at time zone 'Asia/Colombo', 'YYYY-MM-DD')),
   'not_found', 'an event pending re-review answers not_found (404)');
 
+
+-- Admin panel: is_current_admin, admin_list_events (FR-ADM-1, -2, -6) ---------------------------
+insert into public.events (type, topics, title, summary, starts_at, ends_at, mode, registration_mode,
+  status, submitted_by, created_by, approved_at) values
+  ('meetups', '{web}', 'AWS Community Day', 'First duplicate-check fixture.', now() + interval '20 days',
+   now() + interval '20 days 2 hours', 'online', 'none', 'approved',
+   '10000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000003', now()),
+  ('meetups', '{web}', 'AWS Community Day Colombo', 'Second duplicate-check fixture, same day.',
+   now() + interval '20 days', now() + interval '20 days 3 hours', 'online', 'none', 'pending',
+   '10000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000003', null);
+
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
+set local role authenticated;
+select is(public.is_current_admin(), false, 'a non-admin is not flagged admin');
+select throws_ok($$ select * from public.admin_list_events() $$, '42501', 'forbidden',
+  'a non-admin cannot list the admin queue (FR-ADM-1)');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000001", "role": "authenticated"}', true);
+set local role authenticated;
+select is(public.is_current_admin(), true, 'an admin is flagged admin (FR-ADM-1)');
+select is((select possible_duplicate from public.admin_list_events('pending')
+           where (event).title = 'AWS Community Day Colombo')::boolean, true,
+  'a same-day, similar-titled pending event is flagged as a possible duplicate (FR-ADM-6)');
+select is((select is_resubmission from public.admin_list_events('pending')
+           where (event).id = '30000000-0000-4000-8000-000000000004')::boolean, true,
+  'an event re-pending after an approved edit is marked as a resubmission (FR-ADM-2)');
+select is((select submitter_handle from public.admin_list_events('pending')
+           where (event).title = 'AWS Community Day Colombo'), 'bob',
+  'the queue shows the submitter''s handle');
+reset role;
 select * from finish();
 rollback;

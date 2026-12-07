@@ -28,3 +28,14 @@ export async function getMyHandle(userId: string): Promise<string | null> {
   const { data } = await supabase.from("profiles").select("handle").eq("id", userId).maybeSingle();
   return typeof data?.handle === "string" ? data.handle : null;
 }
+
+/**
+ * FR-ADM-1: is the caller an admin? For the `/admin` route gate only - UX, not authorization.
+ * `user_roles` has no API grants at all, so `public.is_current_admin()` is the only way to ask
+ * this from the client; every actual admin write is still checked in Postgres.
+ */
+export async function isCurrentUserAdmin(): Promise<boolean> {
+  const supabase = await createUserClient();
+  const { data, error } = await supabase.rpc("is_current_admin");
+  return !error && data === true;
+}

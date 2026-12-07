@@ -62,6 +62,8 @@ export type EventDetail = {
   hostIsPage: boolean;
   hostVerified: boolean;
   institutionName: string | null;
+  interestedCount: number;
+  goingCount: number;
   institutionSlug: string | null;
   cityName: string | null;
 };
@@ -197,6 +199,7 @@ function mapDetailRow(
   subtypeName: string | null,
   topicLabels: TopicLabel[],
   sections: Sections,
+  counts: { interested: number; going: number },
 ): EventDetail {
   const hostIsPage = Boolean(row.host_page);
   const hostName = row.host_page?.name ?? row.submitter?.display_name ?? null;
@@ -243,6 +246,8 @@ function mapDetailRow(
     hostIsPage,
     hostVerified,
     institutionName: row.institution?.name ?? null,
+    interestedCount: counts.interested,
+    goingCount: counts.going,
     institutionSlug: row.institution?.slug ?? null,
     cityName: row.city_row?.name ?? null,
   };
@@ -332,11 +337,15 @@ export const getPublicEventBySlug = cache(async (slug: string): Promise<EventDet
   if (!data) return null;
 
   const row = data as unknown as RawDetailRow;
-  const [{ subtypeName, topicLabels }, sections] = await Promise.all([
+  const [{ subtypeName, topicLabels }, sections, { data: countsData }] = await Promise.all([
     resolveLookupLabels(supabase, row),
     loadSections(supabase, row.id),
+    // FR-RX-3: public counts only, through the aggregate RPC - never the reactions table itself.
+    supabase.rpc("event_reaction_counts", { p_event_ids: [row.id] }),
   ]);
-  return mapDetailRow(row, subtypeName, topicLabels, sections);
+  const countsRow = (countsData as { interested: number; going: number }[] | null)?.[0];
+  const counts = { interested: countsRow?.interested ?? 0, going: countsRow?.going ?? 0 };
+  return mapDetailRow(row, subtypeName, topicLabels, sections, counts);
 });
 
 /**
@@ -366,5 +375,6 @@ export async function getRestrictedEventBySlug(slug: string): Promise<EventDetai
     resolveLookupLabels(publicClient, row),
     loadSections(supabase, row.id),
   ]);
-  return mapDetailRow(row, subtypeName, topicLabels, sections);
+  // A preview of a pending/rejected event: reactions only apply once it's approved and live.
+  return mapDetailRow(row, subtypeName, topicLabels, sections, { interested: 0, going: 0 });
 }
