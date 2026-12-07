@@ -86,7 +86,8 @@ export async function listInstitutionRequests(
 
   const { data, error } = await supabase
     .from("institution_requests")
-    .select("id, name, status, created_at, profiles(handle, display_name)")
+    // institution_requests has two FKs to profiles (user_id, resolved_by); name the one we want.
+    .select("id, name, status, created_at, profiles:profiles!institution_requests_user_id_fkey(handle, display_name)")
     .eq("status", status)
     .order("created_at");
   if (error) return { ok: false, error: mapInstitutionError(error).message };
@@ -234,4 +235,47 @@ export async function resolveInstitutionRequestAction(
   });
   if (error) return { ok: false, error: mapInstitutionError(error).message };
   return { ok: true, institutionId: (data as string | null) ?? null };
+}
+
+export type InstitutionFeedEvent = {
+  slug: string;
+  title: string;
+  startsAt: string;
+  city: string | null;
+};
+
+/**
+ * FR-INST-5: the signed-in user's own "From your institution" feed. Logged out (or no institution
+ * set) returns an empty feed rather than an auth error, so client components can call it
+ * unconditionally - see getMyReactionAction in the engagement module for the same convention.
+ */
+export async function institutionFeedAction(): Promise<ActionResult<{ events: InstitutionFeedEvent[]; unseenCount: number }>> {
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: true, events: [], unseenCount: 0 };
+  }
+
+  const { data, error } = await supabase.rpc("institution_feed");
+  if (error) return { ok: false, error: mapInstitutionError(error).message };
+  const payload = data as {
+    events: Array<{ slug: string; title: string; starts_at: string; city: string | null }>;
+    unseen_count: number;
+  };
+  return {
+    ok: true,
+    events: payload.events.map((e) => ({ slug: e.slug, title: e.title, startsAt: e.starts_at, city: e.city })),
+    unseenCount: payload.unseen_count,
+  };
+}
+
+/** FR-INST-5: clears the unseen count once the feed section has been viewed. */
+export async function markInstitutionSeenAction(): Promise<ActionResult> {
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) return { ok: true };
+
+  const { error } = await supabase.rpc("mark_institution_seen");
+  if (error) return { ok: false, error: mapInstitutionError(error).message };
+  return { ok: true };
 }

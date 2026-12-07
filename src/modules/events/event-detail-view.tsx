@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ReactionButtons, ReportEventButton } from "@/modules/engagement";
+import { CommentSection, ReactionButtons, ReportEventButton } from "@/modules/engagement";
 import { publicEnv } from "@/lib/env";
 import { formatEventDateTimeSlt } from "@/lib/format-slt";
 import {
@@ -402,6 +402,11 @@ export function EventDetailView({ event }: { event: EventDetail }) {
         <div className="flex justify-end">
           <ReportEventButton eventId={event.id} />
         </div>
+      ) : null}
+
+      {/* FR-CMT-1..11: Comments, only for the publicly live event */}
+      {event.status === "approved" ? (
+        <CommentSection eventId={event.id} initialComments={event.comments} />
       ) : null}
 
       {/* FR-EVT-5: Sticky mobile bottom bar at 360px width */}

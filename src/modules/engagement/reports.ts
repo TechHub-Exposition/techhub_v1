@@ -19,3 +19,19 @@ export const reportEventSchema = z
     path: ["note"],
   });
 export type ReportEventInput = z.output<typeof reportEventSchema>;
+
+/** FR-CMT-7: report a comment. Mirrors public.reports' CHECK for target_type = 'comment'. */
+export const COMMENT_REPORT_REASONS = ["spam", "harassment", "misinformation", "other"] as const;
+export type CommentReportReason = (typeof COMMENT_REPORT_REASONS)[number];
+
+export const reportCommentSchema = z
+  .object({
+    commentId: z.uuid(),
+    reason: z.enum(COMMENT_REPORT_REASONS),
+    note: z.string().trim().max(500).optional(),
+  })
+  .refine((v) => v.reason !== "other" || (v.note?.length ?? 0) > 0, {
+    message: "note_required",
+    path: ["note"],
+  });
+export type ReportCommentInput = z.output<typeof reportCommentSchema>;
