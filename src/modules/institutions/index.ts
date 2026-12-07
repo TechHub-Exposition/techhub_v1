@@ -4,17 +4,23 @@
  */
 export {
   addInstitutionAction,
+  institutionFeedAction,
   listInstitutionRequests,
   listInstitutions,
+  markInstitutionSeenAction,
   mergeInstitutionAction,
   requestInstitutionAction,
   resolveInstitutionRequestAction,
   updateInstitutionAction,
   type ActionResult,
   type Institution,
+  type InstitutionFeedEvent,
   type InstitutionFormState,
   type InstitutionRequest,
 } from "./actions";
+export { InstitutionsAdmin } from "./institutions-admin";
+export { InstitutionBadge } from "./institution-badge";
+export { InstitutionFeedSection } from "./institution-feed-section";
 export {
   addInstitutionSchema,
   fieldErrorsOf,
