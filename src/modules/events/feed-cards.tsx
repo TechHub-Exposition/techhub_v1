@@ -4,6 +4,7 @@ import Link from "next/link";
 import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
 import { googleCalendarUrl } from "./calendar";
+import { landingPath } from "./landing";
 import { EventCardShare } from "./event-card-share";
 import { formatEventDay, formatEventTime } from "./format";
 import { eventPath } from "./paths";
@@ -91,7 +92,7 @@ export function EventCardView({ event, urls, focusTitle }: { event: EventCard; u
         </div>
         {event.subtype && event.subtypeName ? (
           <Link
-            href={`/feed?${new URLSearchParams({ type: event.type, subtype: event.subtype })}`}
+            href={landingPath({ type: event.type, subtype: event.subtype })}
             prefetch={false}
             className="chip event-card-subtype relative z-10 min-h-11 self-start hover:border-gold-400 hover:text-gold-200"
           >

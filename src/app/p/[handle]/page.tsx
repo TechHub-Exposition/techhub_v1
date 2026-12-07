@@ -5,7 +5,7 @@ import { cache } from "react";
 import { canonicalUrl } from "@/lib/canonical";
 import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
-import { eventPath, eventSearchHref, formatEventDate, listPageHostedEvents } from "@/modules/events";
+import { eventPath, formatEventDate, listPageHostedEvents } from "@/modules/events";
 import { getPageVerificationStatus } from "@/modules/pages";
 
 export const revalidate = 3600;
@@ -52,9 +52,6 @@ export default async function HostPage({ params }: PageProps<"/p/[handle]">) {
           ) : <p className="mt-2 text-fg-muted">{empty}</p>}
         </section>
       ))}
-      <Link href={eventSearchHref({ q: "", past: "1", host: host.id })} prefetch={false} className="feed-load-more">
-        {labels.searchPast}
-      </Link>
     </div>
   );
 }

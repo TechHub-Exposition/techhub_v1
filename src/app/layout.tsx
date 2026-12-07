@@ -24,12 +24,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: { default: `${messages.brand.name} ${messages.brand.parent}`, template: `%s · ${messages.brand.name}` },
   description: messages.brand.tagline,
-  other: { "page-type": "software", "site-kind": "software" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-type="software" className={`${satoshi.variable} ${spaceMono.variable} h-full`}>
+    <html lang="en" className={`${satoshi.variable} ${spaceMono.variable} h-full`}>
       <body className="flex min-h-full flex-col">
         <a className="site-skip-link" href="#main-content">{messages.accessibility.skipToContent}</a>
         <AuthProvider>

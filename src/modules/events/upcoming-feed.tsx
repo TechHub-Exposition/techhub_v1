@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
-import { EventSearchForm } from "./event-search-form";
+import { FeedSearchBox } from "./feed-search-box";
 import { FeedCards } from "./feed-cards";
 import { FeedContinuation } from "./feed-continuation";
 import { feedHref, type FeedCursor, type FeedFilters } from "./feed-params";
@@ -52,7 +52,7 @@ export async function UpcomingFeed({
         <h2 id="feed-heading">{labels.upcoming}</h2>
         <span>{labels.timeZone}</span>
       </header>
-      <EventSearchForm />
+      <FeedSearchBox />
       <nav aria-label={labels.filters} className="feed-filters">
         {visibleChips.map((chip) => {
           const href = feedHref(chip.filters);

@@ -5,9 +5,6 @@
 export { EventDetailView } from "./event-detail-view";
 export { EventEditForm } from "./event-edit-form";
 export { UpcomingFeed } from "./upcoming-feed";
-export { EventSearchForm } from "./event-search-form";
-export { eventSearchHref, parseEventSearch } from "./search-params";
-export { searchPublicEvents } from "./search-queries";
 export { feedHref, parseFeedParams } from "./feed-params";
 export { createEventCalendar } from "./calendar";
 export {
@@ -77,3 +74,6 @@ export {
   type LandingFilter,
 } from "./landing";
 export { getHubLinks, getLandingPage, type LandingPageData } from "./landing-queries";
+export { EventSearchForm } from "./event-search-form";
+export { eventSearchHref, parseEventSearch, recoverSearchFields } from "./search-params";
+export { loadEventSearchOptions, searchPublicEvents } from "./search-queries";
