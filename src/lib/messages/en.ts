@@ -264,6 +264,7 @@ export const messages = {
     rateLimited: "You have submitted too many events recently. Please try again later.",
     notFound: "The requested record was not found.",
     generic: "Something went wrong. Please try again.",
+    turnstileFailed: "We couldn't verify you're not a robot. Please try again.",
   },
   // FR-CMT-1..11: comments and the comment-report/hide/moderation flows.
   // FR-CMT-3: relative comment times (absolute SLT time on hover).

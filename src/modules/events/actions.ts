@@ -3,6 +3,7 @@
 import type { z } from "zod";
 import { messages } from "@/lib/messages/en";
 import { createUserClient } from "@/lib/supabase/server";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import {
   needsPublicRevalidation,
   publishedOnInsert,
@@ -65,8 +66,14 @@ export async function submitEventAction(
     return { ok: false, error: messages.errors.authRequired };
   }
 
+  // FR-SUB-4: verified before anything is written, and never sent to the DB as an event field.
+  const { turnstileToken, ...fields } = parsed.data;
+  if (!(await verifyTurnstileToken(turnstileToken))) {
+    return { ok: false, error: messages.errors.turnstileFailed };
+  }
+
   const insertPayload = {
-    ...parsed.data,
+    ...fields,
     subtype: parsed.data.subtype === "" ? null : parsed.data.subtype,
     description_md: parsed.data.description_md === "" ? null : parsed.data.description_md,
     venue_name: parsed.data.venue_name === "" ? null : parsed.data.venue_name,

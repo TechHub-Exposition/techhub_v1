@@ -111,6 +111,35 @@ select is(public.can_moderate_event_comments('30000000-0000-4000-8000-0000000000
   'a non-owner, non-admin cannot moderate comments on it (FR-CMT-3, FR-CMT-9)');
 reset role;
 
+-- Fifty comments a day (SEC-7): carol already has 'First!' and the (soft-deleted) 'A reply', still
+-- "recent" under this transaction's one frozen now() - back those two off first, or the very first
+-- batch below would already count 3 recent comments (the pre-existing two plus one new) and reject
+-- the third new row. Each batch of 3 is inserted as carol (the 30 s/3 cap allows no more per
+-- statement, since every row here shares that same frozen now()), then backdated 2 hours by the
+-- table owner so the next batch's 30 s window is clear; the backfilled rows double as report
+-- targets below.
+update public.comments set created_at = now() - interval '2 hours'
+where author_id = '10000000-0000-4000-8000-000000000004';
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000004", "role": "authenticated"}', true);
+do $$
+declare
+  i int;
+begin
+  for i in 1..16 loop
+    execute 'set local role authenticated';
+    insert into public.comments (event_id, body)
+    select '30000000-0000-4000-8000-000000000002', 'Backfill ' || i || '-' || g
+    from generate_series(1, 3) g;
+    execute 'reset role';
+    update public.comments set created_at = now() - interval '2 hours'
+    where author_id = '10000000-0000-4000-8000-000000000004' and body like 'Backfill ' || i || '-%';
+  end loop;
+end $$;
+set local role authenticated;
+select throws_ok($$ insert into public.comments (event_id, body) values ('30000000-0000-4000-8000-000000000002', 'Fifty-first') $$,
+  'P0001', 'rate_limited', 'the 51st comment in a day fails even outside the 30 s window (SEC-7)');
+reset role;
+
 select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
 set local role authenticated;
 select is(public.can_moderate_event_comments('30000000-0000-4000-8000-000000000002'), true,
@@ -188,6 +217,30 @@ select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000
 set local role authenticated;
 select is((select count(*) from public.reports)::int, 0, 'users cannot read others'' reports');
 reset role;
+
+-- Twenty comment reports a day (SEC-7), distinct from the event limit above. Reuses 20 of carol's
+-- backfilled comments (not deleted, so each is a valid report target) as 20 distinct targets, so a
+-- single multi-row insert can reach the limit without any date backdating.
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
+set local role authenticated;
+-- "body" is not in authenticated's select grant (comments bodies go through list_comments only);
+-- filter on author_id/created_at, both of which are.
+select lives_ok($$ insert into public.reports (target_type, target_id, reason)
+                   select 'comment', id, 'harassment' from public.comments
+                   where author_id = '10000000-0000-4000-8000-000000000004' and deleted_at is null
+                   order by id limit 20 $$,
+  'twenty comment reports in a day');
+select throws_ok($$ insert into public.reports (target_type, target_id, reason)
+                    select 'comment', id, 'harassment' from public.comments
+                    where author_id = '10000000-0000-4000-8000-000000000004' and deleted_at is null
+                    order by id offset 20 limit 1 $$,
+  'P0001', 'rate_limited', 'the 21st comment report in a day fails (SEC-7)');
+reset role;
+-- Clean up so the later "no open comment reports remain" check still means what it says.
+update public.reports set status = 'dismissed', resolved_at = now(),
+  resolved_by = '10000000-0000-4000-8000-000000000001'
+where reporter_id = '10000000-0000-4000-8000-000000000003' and target_type = 'comment';
+
 select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000001", "role": "authenticated"}', true);
 set local role authenticated;
 select is((select body from public.list_comments('30000000-0000-4000-8000-000000000002') where id = current_setting('test.c1')::uuid),

@@ -14,6 +14,7 @@ const valid = {
   city: "colombo",
   registration_mode: "url" as const,
   registration_url: "https://example.com/register",
+  turnstileToken: "test-token",
 };
 
 const issuePaths = (r: { success: boolean; error?: { issues: { path: PropertyKey[] }[] } }) =>
