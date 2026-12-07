@@ -1,12 +1,14 @@
 "use client";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
-import { startTransition, useId, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { startTransition, useCallback, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { submitEventAction } from "./actions";
+import { eventPath, eventPreviewPath } from "./paths";
 import type { PersonInput, ScheduleItemInput } from "./schemas";
+import { fromSltInputValue } from "./slt-datetime";
 import type { SubmitFormLookups } from "./submit-queries";
 
 const f = messages.submit;
@@ -18,6 +20,16 @@ const ROLES: { value: PersonInput["role"]; label: string }[] = [
   { value: "panelist", label: f.rolePanelist },
   { value: "host", label: f.roleHost },
 ];
+
+type TurnstileApi = {
+  render: (el: Element, opts: Record<string, unknown>) => string;
+  reset: (widgetId: string) => void;
+  remove: (widgetId: string) => void;
+};
+
+function turnstileApi(): TurnstileApi | undefined {
+  return (window as unknown as { turnstile?: TurnstileApi }).turnstile;
+}
 
 function Field({ id, label, help, children }: { id: string; label: string; help?: string; children: ReactNode }) {
   return (
@@ -107,12 +119,13 @@ export function EventSubmitForm({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ pending: boolean; warning: boolean } | null>(null);
+  const [result, setResult] = useState<{ href: string; pending: boolean; warning: boolean } | null>(null);
   const [coverUploading, setCoverUploading] = useState(false);
   const [coverError, setCoverError] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState("");
-  const widgetId = useId();
-  const widgetRendered = useRef(false);
+  const [turnstileLoaded, setTurnstileLoaded] = useState(false);
+  const widgetId = useRef<string | null>(null);
+  const siteKey = publicEnv().NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
   const selectedType = lookups.eventTypes.find((t) => t.slug === form.type);
   const subtypesForType = lookups.eventSubtypes.filter((s) => s.type === form.type);
@@ -197,6 +210,32 @@ export function EventSubmitForm({
     set("cover_path", "");
   }
 
+  // FR-SUB-4: the widget's container mounts and unmounts with the form (the type picker replaces
+  // it), so render on every mount and remove on unmount; a ref callback sees both. Stable between
+  // renders (a new callback would remove and re-render the widget on every keystroke); it changes
+  // once, when the script finishes loading, which renders the widget into the existing container.
+  const turnstileContainer = useCallback((el: HTMLDivElement | null) => {
+    const api = turnstileApi();
+    if (!el || !api || !siteKey || !turnstileLoaded) return;
+    widgetId.current = api.render(el, {
+      sitekey: siteKey,
+      callback: (token: string) => setTurnstileToken(token),
+      "expired-callback": () => setTurnstileToken(""),
+      "error-callback": () => setTurnstileToken(""),
+    });
+    return () => {
+      if (widgetId.current) api.remove(widgetId.current);
+      widgetId.current = null;
+      setTurnstileToken("");
+    };
+  }, [siteKey, turnstileLoaded]);
+
+  // A token is single-use: once the Server Action has sent it to siteverify, a retry needs a new one.
+  function resetTurnstile() {
+    setTurnstileToken("");
+    if (widgetId.current) turnstileApi()?.reset(widgetId.current);
+  }
+
   function save() {
     setPending(true);
     setError(null);
@@ -211,8 +250,8 @@ export function EventSubmitForm({
         ? form.schedule
             .filter((s) => s.title.trim() && s.starts_at)
             .map((s) => ({
-              starts_at: new Date(s.starts_at).toISOString(),
-              ends_at: s.ends_at ? new Date(s.ends_at).toISOString() : "",
+              starts_at: fromSltInputValue(s.starts_at),
+              ends_at: fromSltInputValue(s.ends_at),
               title: s.title,
               description: s.description,
               track: s.track,
@@ -226,8 +265,8 @@ export function EventSubmitForm({
         title: form.title,
         summary: form.summary,
         description_md: form.description_md,
-        starts_at: form.starts_at ? new Date(form.starts_at).toISOString() : "",
-        ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : "",
+        starts_at: fromSltInputValue(form.starts_at),
+        ends_at: fromSltInputValue(form.ends_at),
         mode: form.mode,
         venue_name: form.venue_name,
         address: form.address,
@@ -254,9 +293,15 @@ export function EventSubmitForm({
       if (!r.ok) {
         setError(r.error);
         setFieldError(r.field ?? null);
+        resetTurnstile();
         return;
       }
-      setResult({ pending: r.status === "pending", warning: Boolean(r.sectionsWarning) });
+      setResult({
+        // FR-EVT-4: a pending event has no public page yet; its submitter sees the preview.
+        href: r.status === "approved" ? eventPath(r.slug) : eventPreviewPath(r.slug),
+        pending: r.status === "pending",
+        warning: Boolean(r.sectionsWarning),
+      });
       router.refresh();
     });
   }
@@ -268,9 +313,14 @@ export function EventSubmitForm({
           {result.pending ? f.submittedPending : f.submittedPublished}
         </p>
         {result.warning && <p className="text-sm text-warning">{f.sectionsWarning}</p>}
-        <a href="/me/submissions" className="btn-primary self-start">
-          {f.viewSubmissions}
-        </a>
+        <div className="flex flex-wrap gap-3">
+          <a href={result.href} className="btn-primary">
+            {f.viewEvent}
+          </a>
+          <a href="/me/submissions" className="btn-secondary">
+            {f.viewSubmissions}
+          </a>
+        </div>
       </div>
     );
   }
@@ -585,22 +635,16 @@ export function EventSubmitForm({
       )}
 
       <Script
-        src="https://challenges.cloudflare.com/turnstile/v0/api.js"
-        async
-        defer
-        onReady={() => {
-          if (widgetRendered.current) return;
-          widgetRendered.current = true;
-          const w = window as unknown as {
-            turnstile?: { render: (el: string | Element, opts: Record<string, unknown>) => void };
-          };
-          w.turnstile?.render(`#${widgetId}`, {
-            sitekey: publicEnv().NEXT_PUBLIC_TURNSTILE_SITE_KEY,
-            callback: (token: string) => setTurnstileToken(token),
-          });
-        }}
+        src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+        onReady={() => setTurnstileLoaded(true)}
       />
-      <div id={widgetId} />
+      {siteKey ? (
+        <div ref={turnstileContainer} />
+      ) : (
+        <p role="alert" className="text-sm text-danger">
+          {f.turnstileMissing}
+        </p>
+      )}
 
       {error && (
         <p role="alert" className="text-sm text-danger">
