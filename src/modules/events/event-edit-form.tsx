@@ -4,6 +4,7 @@ import { startTransition, useState, type ReactNode } from "react";
 import { messages } from "@/lib/messages/en";
 import { cancelEventAction, editEventAction } from "./actions";
 import type { EventDetail } from "./queries";
+import { fromSltInputValue, toSltInputValue } from "./slt-datetime";
 
 const f = messages.eventEdit;
 
@@ -18,13 +19,6 @@ function Field({ id, label, help, children }: { id: string; label: string; help?
       {help && <p className="text-xs text-fg-muted">{help}</p>}
     </div>
   );
-}
-
-function toInputDateTime(iso: string): string {
-  // <input type="datetime-local"> wants "YYYY-MM-DDTHH:mm" in the viewer's own offset.
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 type FormState = {
@@ -51,8 +45,8 @@ function initialState(event: EventDetail): FormState {
     title: event.title,
     summary: event.summary,
     description_md: event.descriptionMd ?? "",
-    starts_at: toInputDateTime(event.startsAt),
-    ends_at: toInputDateTime(event.endsAt),
+    starts_at: toSltInputValue(event.startsAt),
+    ends_at: toSltInputValue(event.endsAt),
     mode: event.mode,
     venue_name: event.venueName ?? "",
     address: event.address ?? "",
@@ -90,9 +84,9 @@ export function EventEditForm({ event }: { event: EventDetail }) {
       // send the original full-precision timestamp back rather than a truncated one - otherwise
       // every save looks like a schedule change and wrongly triggers re-review (FR-SUB-8).
       const startsAt =
-        form.starts_at === toInputDateTime(event.startsAt) ? event.startsAt : new Date(form.starts_at).toISOString();
+        form.starts_at === toSltInputValue(event.startsAt) ? event.startsAt : fromSltInputValue(form.starts_at);
       const endsAt =
-        form.ends_at === toInputDateTime(event.endsAt) ? event.endsAt : new Date(form.ends_at).toISOString();
+        form.ends_at === toSltInputValue(event.endsAt) ? event.endsAt : fromSltInputValue(form.ends_at);
       const result = await editEventAction({
         eventId: event.id,
         title: form.title,
