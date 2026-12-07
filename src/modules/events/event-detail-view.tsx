@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ReactionButtons, ReportEventButton } from "@/modules/engagement";
 import { publicEnv } from "@/lib/env";
 import { formatEventDateTimeSlt } from "@/lib/format-slt";
 import {
@@ -210,6 +211,15 @@ export function EventDetailView({ event }: { event: EventDetail }) {
           </div>
         ) : null}
 
+        {/* FR-RX-1, FR-RX-2: Interested/Going, only for the publicly live event */}
+        {event.status === "approved" ? (
+          <ReactionButtons
+            eventId={event.id}
+            interestedCount={event.interestedCount}
+            goingCount={event.goingCount}
+          />
+        ) : null}
+
         <div className="hidden pt-2 md:block">
           <RegistrationButton
             registrationMode={event.registrationMode}
@@ -369,6 +379,13 @@ export function EventDetailView({ event }: { event: EventDetail }) {
             })}
           </div>
         </section>
+      ) : null}
+
+      {/* FR-VER-7: Report, only for the publicly live event (the DB trigger would reject others anyway) */}
+      {event.status === "approved" ? (
+        <div className="flex justify-end">
+          <ReportEventButton eventId={event.id} />
+        </div>
       ) : null}
 
       {/* FR-EVT-5: Sticky mobile bottom bar at 360px width */}

@@ -19,15 +19,15 @@ select is(
    where n.nspname in ('public', 'private') and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
   'private.can_edit_event, private.has_role, private.is_admin, private.is_event_submitter, private.is_https_url, '
   'private.is_page_member, '
-  'private.is_page_owner, private.is_storage_path, public.admin_list_pages, public.admin_transfer, '
+  'private.is_page_owner, private.is_storage_path, public.admin_list_events, public.admin_list_pages, public.admin_transfer, '
   'public.approve_event, public.approve_page, public.cancel_event, public.cancel_transfer, '
   'public.delete_comment, public.delete_my_account, public.event_reaction_counts, public.event_route_status, '
   'public.get_article_body, '
-  'public.get_public_profile, public.get_submitter_contact, public.hide_comment, public.institution_feed, '
+  'public.get_public_profile, public.get_submitter_contact, public.hide_comment, public.institution_feed, public.is_current_admin, '
   'public.link_page_institution, public.list_comments, public.mark_institution_seen, public.merge_institution, public.merge_page, '
   'public.my_pages, public.page_follower_counts, public.possible_duplicates, public.published_without_review, '
   'public.reject_event, public.reject_page, public.resolve_institution_request, public.resolve_report, '
-  'public.respond_transfer, public.review_article, public.search_events, public.set_verified, '
+  'public.respond_transfer, public.revert_event_edit, public.review_article, public.search_events, public.set_verified, '
   'public.start_transfer, public.unhide_comment, public.unpublish_all, public.unpublish_event',
   'authenticated can execute only the allowlisted functions');
 
@@ -83,10 +83,45 @@ select is_empty(
        and has_table_privilege('authenticated', c.oid, 'TRUNCATE') $$,
   'no table can be truncated by authenticated');
 
--- NFR-PRIV-1: no API-readable column holds an email (profiles has none at all).
-select ok(not exists (select 1 from information_schema.columns
-                      where table_schema = 'public' and table_name = 'profiles' and column_name ilike '%email%'),
-  'profiles has no email column');
+-- has_column_privilege() names the column's own schema: Postgres may evaluate it before the
+-- table_schema = 'public' filter, and 'public.' || table_name then hits auth.users and errors.
+-- NFR-PRIV-1: no column named like an email column is readable by anon or authenticated, other
+-- than pages.contact_email - a page's own published public contact address (FR-PAGE-1..6), not a
+-- personal account email.
+select is_empty(
+  $$ select table_name || '.' || column_name from information_schema.columns c
+     where table_schema = 'public' and column_name ilike '%email%'
+       and not (table_name = 'pages' and column_name = 'contact_email')
+       and (has_column_privilege('anon', format('%I.%I', table_schema, table_name), column_name, 'SELECT')
+            or has_column_privilege('authenticated', format('%I.%I', table_schema, table_name), column_name, 'SELECT')) $$,
+  'no anon/authenticated-readable column is named like an email column');
+
+-- NFR-PRIV-1: for seeded data, no anon/authenticated-readable column actually holds an email-like
+-- value either (belt and suspenders: the check above is by name, this one is by content), again
+-- excepting pages.contact_email.
+create function pg_temp.email_leaks() returns table(location text) language plpgsql as $$
+declare
+  r record;
+  leak_count bigint;
+begin
+  for r in
+    select distinct c.table_name, c.column_name
+    from information_schema.columns c
+    where c.table_schema = 'public' and c.data_type in ('text', 'character varying', 'character')
+      and not (c.table_name = 'pages' and c.column_name = 'contact_email')
+      and (has_column_privilege('anon', format('%I.%I', c.table_schema, c.table_name), c.column_name, 'SELECT')
+           or has_column_privilege('authenticated', format('%I.%I', c.table_schema, c.table_name), c.column_name, 'SELECT'))
+  loop
+    execute format('select count(*) from public.%I where %I like %L', r.table_name, r.column_name, '%@%')
+      into leak_count;
+    if leak_count > 0 then
+      return query select r.table_name || '.' || r.column_name;
+    end if;
+  end loop;
+end;
+$$;
+select is_empty($$ select * from pg_temp.email_leaks() $$,
+  'no anon/authenticated-readable column holds an email-like value for seeded users');
 
 select * from finish();
 rollback;
