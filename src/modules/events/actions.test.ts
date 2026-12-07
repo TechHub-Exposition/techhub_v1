@@ -8,17 +8,24 @@ vi.mock("@/lib/turnstile", () => ({ verifyTurnstileToken: vi.fn() }));
 import { revalidatePath } from "next/cache";
 import { createUserClient } from "@/lib/supabase/server";
 import { verifyTurnstileToken } from "@/lib/turnstile";
-import { editEventAction, submitEventAction } from "./actions";
+import { cancelEventAction, editEventAction, submitEventAction } from "./actions";
 
 type Row = Record<string, unknown> | null;
 
 /** Minimal Supabase stand-in: each table returns the next queued result for its query. */
-function fakeClient(results: Record<string, Row[]>) {
+function fakeClient(
+  results: Record<string, Row[]>,
+  rpcError: { message: string } | null = null,
+  tableErrors: Record<string, { message: string }> = {},
+) {
   const calls: { table: string; op: string; payload?: unknown }[] = [];
   const from = (table: string) => {
     let op = "select";
     let payload: unknown;
-    const result = () => ({ data: results[table]?.shift() ?? null, error: null });
+    const result = () =>
+      tableErrors[table]
+        ? { data: null, error: tableErrors[table] }
+        : { data: results[table]?.shift() ?? null, error: null };
     const builder = {
       insert: (p: unknown) => ((op = "insert"), (payload = p), builder),
       update: (p: unknown) => ((op = "update"), (payload = p), builder),
@@ -26,14 +33,24 @@ function fakeClient(results: Record<string, Row[]>) {
       eq: () => builder,
       single: async () => (calls.push({ table, op, payload }), result()),
       maybeSingle: async () => (calls.push({ table, op, payload }), result()),
+      // Lets `await supabase.from(t).insert(rows)` resolve directly, with no `.select()` chained
+      // after it - the shape writeSections() in actions.ts uses.
+      then: (resolve: (v: ReturnType<typeof result>) => void) => {
+        calls.push({ table, op, payload });
+        resolve(result());
+      },
     };
     return builder;
   };
+  const rpc = async (fn: string, args: unknown) => (
+    calls.push({ table: fn, op: "rpc", payload: args }), { data: null, error: rpcError }
+  );
   return {
     calls,
     client: {
       auth: { getClaims: async () => ({ data: { claims: { sub: "user-1" } }, error: null }) },
       from,
+      rpc,
     },
   };
 }
@@ -106,6 +123,50 @@ describe("submitEventAction (FR-SUB-4, FR-VER-2)", () => {
     expect(r).toMatchObject({ ok: false, field: "registration_url" });
     expect(calls).toEqual([]);
   });
+
+  it("writes the submitter note and People/Schedule rows for the new event (#26)", async () => {
+    const { client, calls } = fakeClient({
+      events: [{ id: "e1", slug: "ai-2026-12-20", status: "pending", auto_approved: false, host_page_id: null, submitted_by: "user-1" }],
+    });
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+
+    const r = await submitEventAction({
+      ...validInput,
+      submitter_note: "Please check our Facebook page too.",
+      people: [{ name: "Nimali Perera", role: "speaker", title: "" }],
+      schedule: [{ starts_at: "2026-12-20T18:00:00+05:30", ends_at: "", title: "Opening", description: "", track: "" }],
+    });
+
+    expect(r).toMatchObject({ ok: true });
+    expect(r.ok && r.sectionsWarning).toBeUndefined();
+    expect(calls).toContainEqual({ table: "event_review", op: "update", payload: { submitter_note: "Please check our Facebook page too." } });
+    expect(calls).toContainEqual({
+      table: "event_people",
+      op: "insert",
+      payload: [{ event_id: "e1", name: "Nimali Perera", role: "speaker", title: null }],
+    });
+    expect(calls).toContainEqual({
+      table: "event_schedule",
+      op: "insert",
+      payload: [{ event_id: "e1", starts_at: "2026-12-20T18:00:00+05:30", ends_at: null, title: "Opening", description: null, track: null }],
+    });
+  });
+
+  it("still reports success if a section write fails - the event itself already saved", async () => {
+    const { client } = fakeClient(
+      { events: [{ id: "e1", slug: "ai-2026-12-20", status: "pending", auto_approved: false, host_page_id: null, submitted_by: "user-1" }] },
+      null,
+      { event_people: { message: "section_not_allowed" } },
+    );
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+
+    const r = await submitEventAction({
+      ...validInput,
+      people: [{ name: "Nimali Perera", role: "speaker", title: "" }],
+    });
+
+    expect(r).toMatchObject({ ok: true, sectionsWarning: true });
+  });
 });
 
 describe("editEventAction (FR-VER-3)", () => {
@@ -155,5 +216,46 @@ describe("editEventAction (FR-VER-3)", () => {
     await editEventAction({ eventId, title: "Colombo AI Meetup v2" });
 
     expect(revalidated()).toEqual([]);
+  });
+});
+
+describe("cancelEventAction (FR-SUB-9)", () => {
+  const eventId = "11111111-1111-4111-8111-111111111111";
+
+  it("revalidates the event's own URL on success", async () => {
+    const { client } = fakeClient({
+      events: [{ slug: "ai-2026-12-20", host_page_id: "p1", submitted_by: "user-1" }],
+      pages: [{ handle: "gdg-colombo" }],
+      profiles: [{ handle: "nimali" }],
+    });
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+
+    const r = await cancelEventAction({ eventId });
+
+    expect(r).toMatchObject({ ok: true });
+    expect(revalidated()).toEqual(["/", "/e/ai-2026-12-20", "/p/gdg-colombo", "/u/nimali"]);
+  });
+
+  it("maps the RPC's not_cancellable error without touching the cache", async () => {
+    const { client } = fakeClient(
+      { events: [{ slug: "ai-2026-12-20", host_page_id: null, submitted_by: "user-1" }] },
+      { message: "not_cancellable" },
+    );
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+
+    const r = await cancelEventAction({ eventId });
+
+    expect(r).toMatchObject({ ok: false });
+    expect(revalidated()).toEqual([]);
+  });
+
+  it("rejects an invalid event id before reaching the database", async () => {
+    const { client, calls } = fakeClient({});
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+
+    const r = await cancelEventAction({ eventId: "not-a-uuid" });
+
+    expect(r).toMatchObject({ ok: false });
+    expect(calls).toEqual([]);
   });
 });

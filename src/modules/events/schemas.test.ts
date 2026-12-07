@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { editEventSchema, submitEventSchema } from "./schemas";
+import { cancelEventSchema, editEventSchema, submitEventSchema } from "./schemas";
 
 const valid = {
   type: "meetups",
@@ -137,5 +137,13 @@ describe("editEventSchema", () => {
     expect(
       issuePaths(editEventSchema.safeParse({ eventId, registration_url: "http://x.com" })),
     ).toContain("registration_url");
+  });
+});
+
+describe("cancelEventSchema (FR-SUB-9)", () => {
+  it("accepts a valid uuid and rejects anything else", () => {
+    expect(cancelEventSchema.safeParse({ eventId: "11111111-1111-4111-8111-111111111111" }).success).toBe(true);
+    expect(cancelEventSchema.safeParse({ eventId: "not-a-uuid" }).success).toBe(false);
+    expect(cancelEventSchema.safeParse({}).success).toBe(false);
   });
 });

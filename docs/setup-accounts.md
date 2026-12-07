@@ -260,7 +260,7 @@ Environments (Settings > Environments):
 
 | Environment | Secrets | Variables |
 |---|---|---|
-| `preview` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (optional; only once Access is enabled, §6) | dev `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` |
+| `preview` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (optional; only once Access is enabled, §6) | dev `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` is hardcoded in `preview.yml` to Cloudflare's published always-passes test key, not a secret) |
 | `dev` | `SUPABASE_DB_URL` (dev), for migrations on `main`. **Not set yet**, so migrations are manual (see above). The dev Worker itself is deployed by Workers Build. | none |
 | `backup` | `SUPABASE_DB_URL` (prod, Session pooler) | `BACKUP_AGE_RECIPIENT` (age public key); no required reviewer; `main` only |
 | `monitoring` | `CF_ANALYTICS_TOKEN` (Account Analytics: Read only), `CLOUDFLARE_ACCOUNT_ID` | `ALERT_ASSIGNEES` (GitHub logins); no required reviewer; `main` only. See `docs/runbooks/monitoring.md` |
