@@ -1,5 +1,16 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
+import { pingIndexNow } from "./indexnow";
+
+const LANDING_ROUTE_PATTERNS = [
+  "/events/in/[city]",
+  "/events/topic/[topic]",
+  "/events/[type]",
+  "/events/[type]/[subtype]",
+  "/events/[type]/in/[city]",
+  "/events/[type]/in/[city]/[month]",
+  "/i/[slug]",
+];
 
 export type RevalidatePublishedEventParams = {
   slug?: string;
@@ -15,6 +26,7 @@ export type RevalidatePublishedEventParams = {
  * FR-VER-2, FR-VER-3, FR-VER-6: Refreshes cached public routes within 60 s whenever an event
  * is auto-published, updated without review, or unpublished by an admin. On-demand only: ISR
  * timers stay at 3600 so the shared KV write budget is not spent on reloading every page.
+ * Also pings IndexNow with the same URLs (FR-SEO-14, NFR-SEO-3); a no-op outside production.
  */
 export function revalidatePublishedEvent(params: RevalidatePublishedEventParams = {}): void {
   const slugs = new Set(params.slugs ?? []);
@@ -24,14 +36,25 @@ export function revalidatePublishedEvent(params: RevalidatePublishedEventParams 
   const profileHandles = new Set(params.profileHandles ?? []);
   if (params.profileHandle) profileHandles.add(params.profileHandle);
 
+  const changed = new Set<string>(["/"]);
   revalidatePath("/");
+  // Landing pages list events by facet, so any publish, edit, cancel or unpublish can change them
+  // (NFR-SEO-3). Patterns refresh lazily: nothing is rewritten until a page is next requested.
+  for (const pattern of LANDING_ROUTE_PATTERNS) revalidatePath(pattern, "page");
   for (const slug of slugs) {
-    if (slug) revalidatePath(`/e/${slug}`);
+    if (!slug) continue;
+    revalidatePath(`/e/${slug}`);
+    changed.add(`/e/${slug}`);
   }
   for (const handle of pageHandles) {
-    if (handle) revalidatePath(`/p/${handle}`);
+    if (!handle) continue;
+    revalidatePath(`/p/${handle}`);
+    changed.add(`/p/${handle}`);
   }
   for (const handle of profileHandles) {
     if (handle) revalidatePath(`/u/${handle}`);
   }
+
+  // /u/ profiles are noindex (FR-SEO-17), so they are revalidated but not submitted.
+  pingIndexNow(changed, slugs);
 }

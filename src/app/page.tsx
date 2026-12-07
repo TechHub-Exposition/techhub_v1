@@ -1,7 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { canonicalUrl } from "@/lib/canonical";
 import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
-import { listUpcomingEvents } from "@/modules/events";
+import { BrowseLinks, listUpcomingEvents } from "@/modules/events";
 import { InstitutionFeedSection } from "@/modules/institutions";
 
 // ISR (NFR-PERF-3): rendered once, stored in the KV incremental cache, refreshed in the background
@@ -9,6 +11,8 @@ import { InstitutionFeedSection } from "@/modules/institutions";
 // revalidatePath("/") within NFR-SEO-3's 5 minutes. This page must never read cookies
 // or the session; logged-in UI hydrates on the client (<AuthStatus/> in the layout).
 export const revalidate = 3600;
+
+export const metadata: Metadata = { alternates: { canonical: canonicalUrl("/") } };
 
 export default async function HomePage() {
   const events = await listUpcomingEvents();
@@ -47,6 +51,9 @@ export default async function HomePage() {
           </ul>
         )}
       </div>
+
+      {/* FR-SEO-13: every indexable type hub plus the top cities and topics, one click from home */}
+      <BrowseLinks />
 
       <p className="meta-mono" data-testid="rendered-at">
         {messages.home.renderedAt} {renderedAt}

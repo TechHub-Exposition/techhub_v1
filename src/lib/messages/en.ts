@@ -266,6 +266,15 @@ export const messages = {
     generic: "Something went wrong. Please try again.",
   },
   // FR-CMT-1..11: comments and the comment-report/hide/moderation flows.
+  // FR-CMT-3: relative comment times (absolute SLT time on hover).
+  relativeTime: {
+    justNow: "just now",
+    minutes: (n: number) => `${n}m ago`,
+    hours: (n: number) => `${n}h ago`,
+    days: (n: number) => `${n}d ago`,
+    months: (n: number) => `${n}mo ago`,
+    years: (n: number) => `${n}y ago`,
+  },
   comments: {
     sectionHeading: "Comments",
     deletedUser: "Deleted user",
@@ -410,6 +419,10 @@ export const messages = {
     // Stored as the unpublish reason and shown to the event's owner (FR-VER-6).
     sentToReviewReason: "An admin sent this event back for review.",
     unpublishedReason: "An admin unpublished this event.",
+    removedForAbuseReason: "An admin removed this event for breaking the community guidelines.",
+    removeForAbuse: "Remove for abuse",
+    removeForAbuseConfirm:
+      "Remove this event for abuse? It goes back to pending and its link answers \"gone\" until it is approved again.",
   },
   // FR-LEGAL-1, FR-LEGAL-2, NFR-PRIV-4: legal pages. Draft text against the SRS and Sri Lanka
   // PDPA No. 9 of 2022; the lead reviews the actual wording before launch (see
@@ -576,5 +589,52 @@ suspend an account. Repeated or serious violations can lead to a permanent accou
     contactTitle: "Contact",
     contactIntro:
       "For privacy requests, takedown requests, page ownership claims, or anything a report on the site doesn't cover, email us directly.",
+  },
+  // FR-SEO-8, FR-SEO-9, FR-SEO-12, FR-SEO-13: landing pages and internal links.
+  landing: {
+    breadcrumbHome: "Home",
+    eventsRoot: "Events",
+    online: "Online events",
+    h1: {
+      type: (type: string) => type,
+      typeSubtype: (subtype: string, type: string) => `${subtype} · ${type}`,
+      city: (city: string) => `Tech events in ${city}`,
+      online: "Online tech events",
+      typeCity: (type: string, city: string) => `${type} in ${city}`,
+      topic: (topic: string) => `${topic} events`,
+      institution: (name: string) => `Tech events at ${name}`,
+      month: (month: string) => `Tech events in ${month}`,
+      typeCityMonth: (type: string, city: string, month: string) => `${type} in ${city}, ${month}`,
+    },
+    breadcrumbCity: (city: string) => `Events in ${city}`,
+    // Templated intro with live facts (FR-SEO-9). `subject` is the plain-language label of the list.
+    introCounts: (subject: string, upcoming: number, past: number) =>
+      upcoming > 0
+        ? `${upcoming} upcoming ${subject} in Sri Lanka${past > 0 ? `, and ${past} more in the past year` : ""}.`
+        : past > 0
+          ? `No upcoming ${subject} are listed right now; ${past} took place in the past year.`
+          : `No ${subject} are listed yet.`,
+    introNext: (title: string, date: string) => `Next up: ${title} on ${date}.`,
+    introHosts: (hosts: string) => `Hosted by ${hosts}.`,
+    introTopics: (topics: string) => `Popular topics: ${topics}.`,
+    subjectAll: "tech events",
+    upcomingHeading: "Upcoming events",
+    pastHeading: "Recent past events",
+    noUpcoming: "No upcoming events right now.",
+    noPast: "No events in the past year.",
+    relatedHeading: "Related pages",
+    previousMonth: "Previous month",
+    nextMonth: "Next month",
+    sameTypeOtherCities: (type: string) => `${type} in other cities`,
+    moreSubtypes: (type: string) => `More ${type}`,
+    browseHeading: "Browse events",
+    browseTypes: "By type",
+    browseCities: "By city",
+    browseTopics: "By topic",
+    facetsHeading: "More events like this",
+    joinList: (items: string[]) =>
+      items.length <= 1
+        ? (items[0] ?? "")
+        : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`,
   },
 } as const;
