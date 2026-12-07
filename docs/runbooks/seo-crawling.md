@@ -9,8 +9,9 @@ Owner: Discovery/SEO (issue #19). Covers FR-SEO-6, -7, -14, -16, -18.
   environment. Non-production builds stay out of the index with `X-Robots-Tag: noindex`
   (`src/lib/robots-headers.ts`), which crawlers can only read if robots.txt lets them in.
 - **Canonical URLs** (`src/lib/canonical.ts`, applied in `src/middleware.ts`): for `/e`, `/p`,
-  `/events` and `/i`, uppercase, trailing slashes, duplicate slashes and tracking parameters
-  (`utm_*`, `fbclid`, `gclid`, ...) get a **301** to the canonical path. `skipTrailingSlashRedirect`
+  `/events` and `/i`, uppercase, duplicate slashes and tracking parameters
+  (`utm_*`, `fbclid`, `gclid`, ...) get a **301** to the canonical path. Trailing slashes get a
+  **301** on every page, not just those four prefixes. `skipTrailingSlashRedirect`
   is on in `next.config.ts` so Next's own 308 doesn't pre-empt it. Page `<link rel="canonical">`
   is absolute on the production origin.
 - **Removed events**: `410` for abuse removals (middleware), `404` for pending re-review.

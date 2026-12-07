@@ -297,7 +297,16 @@ export function parseEventCsv(text: string): RawCsvRow[] {
   if (missing.length > 0) {
     throw new RowValidationError("header", `missing column(s): ${missing.join(", ")}`);
   }
-  return rows.slice(1).map((cells) => {
+  // A spreadsheet saved as CSV ends with comma-only lines for its unused formula rows: drop those.
+  // A blank row between events is rejected instead, so row numbers in later errors stay exact.
+  const isBlank = (cells: string[]) => cells.every((c) => c.trim() === "");
+  const body = rows.slice(1);
+  while (body.length > 0 && isBlank(body[body.length - 1])) body.pop();
+  const gap = body.findIndex(isBlank);
+  if (gap !== -1) {
+    throw new RowValidationError(`row ${gap + 2}`, "blank row between events; delete it");
+  }
+  return body.map((cells) => {
     const record: RawCsvRow = {};
     header.forEach((name, idx) => {
       record[name] = cells[idx] ?? "";

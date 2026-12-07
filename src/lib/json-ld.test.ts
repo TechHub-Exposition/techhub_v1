@@ -42,6 +42,35 @@ describe("json-ld (FR-EVT-6, SEC-8)", () => {
     expect(ld.previousStartDate).toBe("2026-12-03T09:30:00+05:30");
   });
 
+  it("reports EventMovedOnline when an event moved online (FR-SEO-11)", () => {
+    const ld = buildEventJsonLd({ ...baseEvent, mode: "online", previousMode: "in_person" });
+    expect(ld.eventStatus).toBe("https://schema.org/EventMovedOnline");
+    expect(ld.eventAttendanceMode).toBe("https://schema.org/OnlineEventAttendanceMode");
+  });
+
+  it("moved online wins over rescheduled but still reports the old date", () => {
+    const ld = buildEventJsonLd({
+      ...baseEvent,
+      mode: "online",
+      previousMode: "hybrid",
+      previousStartsAt: "2026-12-03T04:00:00Z",
+    });
+    expect(ld.eventStatus).toBe("https://schema.org/EventMovedOnline");
+    expect(ld.previousStartDate).toBe("2026-12-03T09:30:00+05:30");
+  });
+
+  it("cancelled wins over moved online, and a stale previousMode alone changes nothing", () => {
+    const cancelled = buildEventJsonLd({
+      ...baseEvent,
+      mode: "online",
+      previousMode: "in_person",
+      cancelledAt: "2026-12-05T00:00:00Z",
+    });
+    expect(cancelled.eventStatus).toBe("https://schema.org/EventCancelled");
+    const back = buildEventJsonLd({ ...baseEvent, mode: "in_person", previousMode: "in_person" });
+    expect(back.eventStatus).toBe("https://schema.org/EventScheduled");
+  });
+
   it("cancelled takes precedence over rescheduled and scheduled is the default", () => {
     const both = buildEventJsonLd({
       ...baseEvent,

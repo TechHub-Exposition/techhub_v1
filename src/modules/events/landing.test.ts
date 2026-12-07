@@ -13,6 +13,7 @@ import {
   monthLabel,
   monthOf,
   monthRange,
+  neighbourMonths,
   shiftMonth,
   wordCount,
 } from "./landing";
@@ -219,5 +220,18 @@ describe("landingPathsForEvent (FR-SEO-14)", () => {
     expect(
       landingPathsForEvent({ ...base, mode: "online", city: null, subtype: null, institutionSlug: null, topics: [] }),
     ).toEqual(["/events/hackathons", "/events/online", "/events/2026-12"]);
+  });
+});
+
+describe("neighbourMonths (FR-SEO-9)", () => {
+  it("links only neighbouring months that have events", () => {
+    expect(neighbourMonths("2026-05", new Set(["2026-06"]))).toEqual({ previous: null, next: "2026-06" });
+    expect(neighbourMonths("2026-05", new Set(["2026-04", "2026-06"]))).toEqual({ previous: "2026-04", next: "2026-06" });
+  });
+  it("links nothing when both neighbours are empty", () => {
+    expect(neighbourMonths("2026-05", new Set())).toEqual({ previous: null, next: null });
+  });
+  it("wraps across year boundaries", () => {
+    expect(neighbourMonths("2026-01", new Set(["2025-12"]))).toEqual({ previous: "2025-12", next: null });
   });
 });
