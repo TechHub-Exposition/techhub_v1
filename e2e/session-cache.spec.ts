@@ -1,4 +1,5 @@
 import type postgres from "postgres";
+import { messages } from "../src/lib/messages/en";
 import { expect, test } from "./fixtures";
 import {
   connectLocalDb,
@@ -12,6 +13,10 @@ import {
  * SEC-14 (#81): cached public pages (/, /e/[slug]) must never leak a logged-in admin's session,
  * handle, avatar, or admin controls to a subsequent logged-out visitor.
  * LOCAL SUPABASE ONLY: see e2e/local-supabase.ts for how to run it.
+ *
+ * Run it against a production build, ideally `make preview` (OpenNext in workerd) with
+ * E2E_BASE_URL pointing at it. `next dev` has no ISR / full-route cache, so there it passes
+ * whether or not a leak exists.
  */
 test.describe("session cache safety (SEC-14)", () => {
   test.skip(!localSupabaseEnabled, localSupabaseSkipReason);
@@ -43,15 +48,19 @@ test.describe("session cache safety (SEC-14)", () => {
 
       // 1. Logged-in admin visits /, /e/<slug>, and /me/submissions.
       await page.goto("/");
-      await expect(page.locator("header a[href='/me']")).toContainText("E2E User");
+      await expect(page.locator("header a[href='/me']")).toBeVisible();
 
       await page.goto(`/e/${event.slug}`);
-      await expect(page.locator("header a[href='/me']")).toContainText("E2E User");
+      await expect(page.locator("header a[href='/me']")).toBeVisible();
+
+      // Prove the admin state is real, so the "no admin controls" checks below can fail.
+      await page.goto("/me");
+      await expect(page.getByTestId("admin-link")).toBeVisible();
 
       await page.goto("/me/submissions");
       await expect(page).toHaveURL(/\/me\/submissions$/);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(page.locator("header a[href='/me']")).toContainText("E2E User");
+      await expect(page.locator("header a[href='/me']")).toBeVisible();
 
       // 2. Fresh logged-out browser context visits the same public routes.
       const anonContext = await browser.newContext();
@@ -68,8 +77,22 @@ test.describe("session cache safety (SEC-14)", () => {
           expect(ssrHtml).not.toContain("E2E User");
           expect(ssrHtml).not.toContain('href="/admin');
 
-          // Wait for client auth hydration to settle on the logged-out Sign in control.
-          await expect(anonPage.locator("header").getByRole("link", { name: "Sign in" })).toBeVisible();
+          // The RSC payload is cached alongside the HTML and is what client navigations load.
+          const rsc = await anonContext.request.get(path, {
+            headers: { RSC: "1" },
+          });
+          expect(rsc.ok(), `RSC response for ${path}`).toBe(true);
+          const rscBody = await rsc.text();
+          expect(rscBody).not.toContain(admin.handle);
+          expect(rscBody).not.toContain(admin.email);
+          expect(rscBody).not.toContain("E2E User");
+
+          // Wait for client auth hydration to settle on the logged-out "Log in" control.
+          await expect(
+            anonPage
+              .locator("header")
+              .getByRole("link", { name: messages.auth.signIn, exact: true }),
+          ).toBeVisible();
           await expect(anonPage.locator("header a[href='/me']")).toHaveCount(0);
           await expect(anonPage.locator("header img")).toHaveCount(0);
           await expect(anonPage.locator("a[href^='/admin']")).toHaveCount(0);
