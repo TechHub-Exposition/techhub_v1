@@ -140,6 +140,19 @@ export function shiftMonth(m: string, delta: number): string {
   return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
 }
 
+/** Previous/next month links worth crawling: only neighbours that actually have events (FR-SEO-9). */
+export function neighbourMonths(
+  month: string,
+  withEvents: ReadonlySet<string>,
+): { previous: string | null; next: string | null } {
+  const previous = shiftMonth(month, -1);
+  const next = shiftMonth(month, 1);
+  return {
+    previous: withEvents.has(previous) ? previous : null,
+    next: withEvents.has(next) ? next : null,
+  };
+}
+
 /** Start (inclusive) and end (exclusive) of a month in Sri Lanka time, as timestamptz strings. */
 export function monthRange(m: string): { from: string; to: string } {
   return { from: `${m}-01T00:00:00+05:30`, to: `${shiftMonth(m, 1)}-01T00:00:00+05:30` };

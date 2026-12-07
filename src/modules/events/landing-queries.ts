@@ -13,6 +13,7 @@ import {
   landingPath,
   monthLabel,
   monthRange,
+  neighbourMonths,
   shiftMonth,
   wordCount,
   type LandingFilter,
@@ -345,10 +346,20 @@ async function relatedLinks(db: Db, r: ResolvedFilter, labels: Labels, kind: Lan
     }
   } else if (kind === "month" || kind === "type-city-month") {
     const base = { type: f.type, city: f.city };
-    const links: LandingLink[] = [
-      { name: `${L.previousMonth}: ${monthLabel(shiftMonth(f.month!, -1))}`, path: landingPath({ ...base, month: shiftMonth(f.month!, -1) }) },
-      { name: `${L.nextMonth}: ${monthLabel(shiftMonth(f.month!, 1))}`, path: landingPath({ ...base, month: shiftMonth(f.month!, 1) }) },
-    ];
+    const hasEvents = async (m: string): Promise<boolean> => {
+      const { count, error } = await applyFilter(
+        db.from("events").select("id", { count: "exact", head: true }),
+        { ...r, filter: { ...f, month: m } },
+      );
+      if (error) throw new Error(error.message);
+      return (count ?? 0) > 0;
+    };
+    const candidates = [shiftMonth(f.month!, -1), shiftMonth(f.month!, 1)].filter((m) => isValidMonth(m));
+    const flags = await Promise.all(candidates.map(hasEvents));
+    const nb = neighbourMonths(f.month!, new Set(candidates.filter((_, i) => flags[i])));
+    const links: LandingLink[] = [];
+    if (nb.previous) links.push({ name: `${L.previousMonth}: ${monthLabel(nb.previous)}`, path: landingPath({ ...base, month: nb.previous }) });
+    if (nb.next) links.push({ name: `${L.nextMonth}: ${monthLabel(nb.next)}`, path: landingPath({ ...base, month: nb.next }) });
     if (kind === "type-city-month") links.push({ name: `${labels.type} in ${labels.city}`, path: landingPath({ type: f.type, city: f.city }) });
     groups.push({ heading: L.relatedHeading, links });
   }
