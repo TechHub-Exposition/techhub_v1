@@ -8,12 +8,12 @@ vi.mock("@/lib/turnstile", () => ({ verifyTurnstileToken: vi.fn() }));
 import { revalidatePath } from "next/cache";
 import { createUserClient } from "@/lib/supabase/server";
 import { verifyTurnstileToken } from "@/lib/turnstile";
-import { editEventAction, submitEventAction } from "./actions";
+import { cancelEventAction, editEventAction, submitEventAction } from "./actions";
 
 type Row = Record<string, unknown> | null;
 
 /** Minimal Supabase stand-in: each table returns the next queued result for its query. */
-function fakeClient(results: Record<string, Row[]>) {
+function fakeClient(results: Record<string, Row[]>, rpcError: { message: string } | null = null) {
   const calls: { table: string; op: string; payload?: unknown }[] = [];
   const from = (table: string) => {
     let op = "select";
@@ -29,11 +29,15 @@ function fakeClient(results: Record<string, Row[]>) {
     };
     return builder;
   };
+  const rpc = async (fn: string, args: unknown) => (
+    calls.push({ table: fn, op: "rpc", payload: args }), { data: null, error: rpcError }
+  );
   return {
     calls,
     client: {
       auth: { getClaims: async () => ({ data: { claims: { sub: "user-1" } }, error: null }) },
       from,
+      rpc,
     },
   };
 }
@@ -155,5 +159,46 @@ describe("editEventAction (FR-VER-3)", () => {
     await editEventAction({ eventId, title: "Colombo AI Meetup v2" });
 
     expect(revalidated()).toEqual([]);
+  });
+});
+
+describe("cancelEventAction (FR-SUB-9)", () => {
+  const eventId = "11111111-1111-4111-8111-111111111111";
+
+  it("revalidates the event's own URL on success", async () => {
+    const { client } = fakeClient({
+      events: [{ slug: "ai-2026-12-20", host_page_id: "p1", submitted_by: "user-1" }],
+      pages: [{ handle: "gdg-colombo" }],
+      profiles: [{ handle: "nimali" }],
+    });
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+
+    const r = await cancelEventAction({ eventId });
+
+    expect(r).toMatchObject({ ok: true });
+    expect(revalidated()).toEqual(["/", "/e/ai-2026-12-20", "/p/gdg-colombo", "/u/nimali"]);
+  });
+
+  it("maps the RPC's not_cancellable error without touching the cache", async () => {
+    const { client } = fakeClient(
+      { events: [{ slug: "ai-2026-12-20", host_page_id: null, submitted_by: "user-1" }] },
+      { message: "not_cancellable" },
+    );
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+
+    const r = await cancelEventAction({ eventId });
+
+    expect(r).toMatchObject({ ok: false });
+    expect(revalidated()).toEqual([]);
+  });
+
+  it("rejects an invalid event id before reaching the database", async () => {
+    const { client, calls } = fakeClient({});
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+
+    const r = await cancelEventAction({ eventId: "not-a-uuid" });
+
+    expect(r).toMatchObject({ ok: false });
+    expect(calls).toEqual([]);
   });
 });

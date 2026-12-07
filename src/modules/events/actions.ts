@@ -11,8 +11,10 @@ import {
 } from "./lifecycle";
 import { revalidatePublishedEvent } from "./revalidation";
 import {
+  cancelEventSchema,
   editEventSchema,
   submitEventSchema,
+  type CancelEventInput,
   type EditEventInput,
   type SubmitEventInput,
   type ActionResult,
@@ -34,6 +36,7 @@ function mapEventError(rawMessage: string | undefined): string {
   if (msg.includes("forbidden")) return messages.errors.forbidden;
   if (msg.includes("rate_limited")) return messages.errors.rateLimited;
   if (msg.includes("not_found")) return messages.errors.notFound;
+  if (msg.includes("not_cancellable")) return messages.errors.notCancellable;
   if (msg.includes("row-level security")) return messages.errors.forbidden;
   return messages.errors.generic;
 }
@@ -182,6 +185,47 @@ export async function editEventAction(
     status: data.status,
     publishedWithoutReview: publishedWithoutReview(currentEvent, data),
   };
+}
+
+/* ------------------------------------------------------------------ */
+/*  Cancel event (FR-SUB-9)                                           */
+/* ------------------------------------------------------------------ */
+
+export async function cancelEventAction(input: CancelEventInput): Promise<ActionResult> {
+  const parsed = cancelEventSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { data: currentEvent, error: readError } = await supabase
+    .from("events")
+    .select("slug, host_page_id, submitted_by")
+    .eq("id", parsed.data.eventId)
+    .maybeSingle();
+  if (readError) {
+    return { ok: false, error: mapEventError(readError.message) };
+  }
+  if (!currentEvent) {
+    return { ok: false, error: messages.errors.notFound };
+  }
+
+  const { error } = await supabase.rpc("cancel_event", { p_event_id: parsed.data.eventId });
+  if (error) {
+    return { ok: false, error: mapEventError(error.message) };
+  }
+
+  // Still public at the same URL (with a cancelled banner), so the cache must drop the old copy now.
+  const [pageHandle, profileHandle] = await Promise.all([
+    resolvePageHandle(supabase, currentEvent.host_page_id),
+    resolveProfileHandle(supabase, currentEvent.submitted_by),
+  ]);
+  revalidateSafely({ slug: currentEvent.slug, pageHandle, profileHandle });
+
+  return { ok: true };
 }
 
 /* ------------------------------------------------------------------ */
