@@ -27,18 +27,20 @@ function addCrossFieldIssues(
 /*  Submit event schema (FR-SUB-1, FR-VER-2)                          */
 /* ------------------------------------------------------------------ */
 
-export const submitEventSchema = z.object(eventInputShape).superRefine((d, ctx) =>
-  // On a new event an omitted field is empty, so every cross-field rule applies.
-  addCrossFieldIssues(
-    {
-      ...d,
-      venue_name: d.venue_name ?? null,
-      city: d.city ?? null,
-      registration_url: d.registration_url ?? null,
-    },
-    ctx,
-  ),
-);
+export const submitEventSchema = z
+  .object({ ...eventInputShape, turnstileToken: z.string().min(1) })
+  .superRefine((d, ctx) =>
+    // On a new event an omitted field is empty, so every cross-field rule applies.
+    addCrossFieldIssues(
+      {
+        ...d,
+        venue_name: d.venue_name ?? null,
+        city: d.city ?? null,
+        registration_url: d.registration_url ?? null,
+      },
+      ctx,
+    ),
+  );
 
 export type SubmitEventInput = z.input<typeof submitEventSchema>;
 

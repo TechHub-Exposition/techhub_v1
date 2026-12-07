@@ -3,9 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createUserClient: vi.fn() }));
+vi.mock("@/lib/turnstile", () => ({ verifyTurnstileToken: vi.fn() }));
 
 import { revalidatePath } from "next/cache";
 import { createUserClient } from "@/lib/supabase/server";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import { editEventAction, submitEventAction } from "./actions";
 
 type Row = Record<string, unknown> | null;
@@ -45,6 +47,7 @@ const validInput = {
   ends_at: "2026-12-20T20:00:00+05:30",
   mode: "online" as const,
   registration_mode: "none" as const,
+  turnstileToken: "test-token",
 };
 
 // Concrete paths only: landing-page route patterns (type "page") are covered in revalidation.test.ts.
@@ -53,9 +56,21 @@ const revalidated = () =>
 
 beforeEach(() => {
   vi.mocked(revalidatePath).mockClear();
+  vi.mocked(verifyTurnstileToken).mockResolvedValue(true);
 });
 
-describe("submitEventAction (FR-VER-2)", () => {
+describe("submitEventAction (FR-SUB-4, FR-VER-2)", () => {
+  it("rejects a submission with an invalid Turnstile token before touching the database", async () => {
+    const { client, calls } = fakeClient({});
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+    vi.mocked(verifyTurnstileToken).mockResolvedValue(false);
+
+    const r = await submitEventAction(validInput);
+
+    expect(r).toMatchObject({ ok: false });
+    expect(calls).toEqual([]);
+  });
+
   it("revalidates /, the event, host page and submitter profile when auto-published", async () => {
     const { client } = fakeClient({
       events: [{ slug: "ai-2026-12-20", status: "approved", auto_approved: true, host_page_id: "p1", submitted_by: "user-1" }],
