@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { canonicalUrl } from "@/lib/canonical";
 import { messages } from "@/lib/messages/en";
 import {
+  BrowseLinks,
   EventDetailView,
   getEventRouteStatus,
   getPublicEventBySlug,
@@ -57,5 +58,13 @@ export default async function EventDetailPage({ params }: PageProps) {
     notFound();
   }
 
-  return <EventDetailView event={event} />;
+  return (
+    <>
+      <EventDetailView event={event} />
+      {/* FR-SEO-13: footer links to every indexable hub, so any event is two clicks from them. */}
+      <div className="mx-auto mt-8 max-w-3xl">
+        <BrowseLinks />
+      </div>
+    </>
+  );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildIndexNowRequest, INDEXNOW_ENDPOINT, isValidIndexNowKey } from "./indexnow";
+import { buildIndexNowRequest, INDEXNOW_ENDPOINT, isIndexNowEnabled, isValidIndexNowKey } from "./indexnow";
 
 const KEY = "test-indexnow-key";
 const PROD = "https://techhub.exposition.lk";
@@ -37,5 +37,14 @@ describe("isValidIndexNowKey", () => {
     expect(isValidIndexNowKey(KEY)).toBe(true);
     expect(isValidIndexNowKey("has space in it!")).toBe(false);
     expect(isValidIndexNowKey("../etc/passwd")).toBe(false);
+  });
+});
+
+describe("isIndexNowEnabled", () => {
+  it("is on only for production with a valid key", () => {
+    expect(isIndexNowEnabled(PROD, KEY)).toBe(true);
+    expect(isIndexNowEnabled("http://localhost:3000", KEY)).toBe(false);
+    expect(isIndexNowEnabled(PROD, undefined)).toBe(false);
+    expect(isIndexNowEnabled(PROD, "short")).toBe(false);
   });
 });
