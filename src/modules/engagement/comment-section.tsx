@@ -33,6 +33,10 @@ export function CommentSection({ eventId, initialComments }: { eventId: string; 
   useEffect(() => {
     let cancelled = false;
     const supabase = createBrowserSupabase();
+    // The first render comes from the ISR'd event page (up to an hour old); pull the live thread.
+    supabase.rpc("list_comments", { p_event_id: eventId }).then(({ data }) => {
+      if (!cancelled && data) setComments((data as RawListCommentsRow[]).map(mapCommentRow));
+    });
     supabase.auth.getClaims().then(({ data }) => {
       if (cancelled) return;
       const sub = data?.claims?.sub ?? null;

@@ -266,6 +266,15 @@ export const messages = {
     generic: "Something went wrong. Please try again.",
   },
   // FR-CMT-1..11: comments and the comment-report/hide/moderation flows.
+  // FR-CMT-3: relative comment times (absolute SLT time on hover).
+  relativeTime: {
+    justNow: "just now",
+    minutes: (n: number) => `${n}m ago`,
+    hours: (n: number) => `${n}h ago`,
+    days: (n: number) => `${n}d ago`,
+    months: (n: number) => `${n}mo ago`,
+    years: (n: number) => `${n}y ago`,
+  },
   comments: {
     sectionHeading: "Comments",
     deletedUser: "Deleted user",

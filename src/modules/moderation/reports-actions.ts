@@ -1,4 +1,5 @@
 "use server";
+import { z } from "zod";
 import { messages } from "@/lib/messages/en";
 import { createUserClient } from "@/lib/supabase/server";
 import { resolveReportSchema, type AdminReportGroup, type ResolveReportInput } from "./reports";
@@ -124,19 +125,23 @@ export async function resolveReportAction(input: ResolveReportInput): Promise<Ac
  * any report at all - so this also dismisses whatever open reports remain on it, same as a normal
  * review decision would.
  */
+const unhideCommentReportSchema = z.object({ targetId: z.uuid() });
+
 export async function unhideCommentReportAction(input: { targetId: string }): Promise<ActionResult> {
+  const parsed = unhideCommentReportSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
   const supabase = await createUserClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
   if (authError || !claims?.claims?.sub) {
     return { ok: false, error: messages.errors.authRequired };
   }
 
-  const { error: unhideError } = await supabase.rpc("unhide_comment", { p_comment_id: input.targetId });
+  const { error: unhideError } = await supabase.rpc("unhide_comment", { p_comment_id: parsed.data.targetId });
   if (unhideError) return { ok: false, error: mapReportsError(unhideError.message) };
 
   const { error: dismissError } = await supabase.rpc("resolve_report", {
     p_target_type: "comment",
-    p_target_id: input.targetId,
+    p_target_id: parsed.data.targetId,
     p_action: "dismiss",
   });
   if (dismissError) return { ok: false, error: mapReportsError(dismissError.message) };
