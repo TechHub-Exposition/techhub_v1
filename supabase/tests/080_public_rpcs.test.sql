@@ -13,6 +13,8 @@ insert into public.user_roles (user_id, role) values
 update public.profiles set handle = 'alice_rpc' where id = '10000000-0000-4000-8000-000000000002';
 update public.profile_private set institution_id = (select id from public.institutions where slug = 'sliit'),
   city = 'malabe' where user_id = '10000000-0000-4000-8000-000000000002';
+-- Reacting needs age_confirmed_at set (FR-RX age gate, 20261207000000_reaction_age_gate.sql).
+update public.profiles set age_confirmed_at = now() where id = '10000000-0000-4000-8000-000000000002';
 
 insert into public.events (id, type, subtype, topics, title, summary, starts_at, ends_at, mode, venue_name, city,
   registration_mode, price_lkr, host_institution_id, status, submitted_by, approved_at) values

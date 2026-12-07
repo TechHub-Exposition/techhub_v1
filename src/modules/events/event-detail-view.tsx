@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ReportEventButton } from "@/modules/engagement";
+import { ReactionButtons, ReportEventButton } from "@/modules/engagement";
 import { publicEnv } from "@/lib/env";
 import { formatEventDateTimeSlt } from "@/lib/format-slt";
 import {
@@ -201,6 +201,15 @@ export function EventDetailView({ event }: { event: EventDetail }) {
             )}
             <VerifiedBadge verified={event.hostVerified} />
           </div>
+        ) : null}
+
+        {/* FR-RX-1, FR-RX-2: Interested/Going, only for the publicly live event */}
+        {event.status === "approved" ? (
+          <ReactionButtons
+            eventId={event.id}
+            interestedCount={event.interestedCount}
+            goingCount={event.goingCount}
+          />
         ) : null}
 
         <div className="hidden pt-2 md:block">
