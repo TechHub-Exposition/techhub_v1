@@ -39,6 +39,7 @@ export type EventDetail = {
   endsAt: string;
   previousStartsAt: string | null;
   mode: "in_person" | "online" | "hybrid";
+  previousMode: "in_person" | "online" | "hybrid" | null;
   venueName: string | null;
   address: string | null;
   city: string | null;
@@ -92,6 +93,7 @@ type RawDetailRow = {
   ends_at: string;
   previous_starts_at: string | null;
   mode: "in_person" | "online" | "hybrid";
+  previous_mode: "in_person" | "online" | "hybrid" | null;
   venue_name: string | null;
   address: string | null;
   city: string | null;
@@ -115,7 +117,7 @@ type RawDetailRow = {
 };
 
 const DETAIL_SELECT =
-  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, previous_starts_at, mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, approved_at, event_type:event_types(name, schema_org_type), host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), institution:institutions(name, slug), city_row:cities(name)";
+  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, previous_starts_at, mode, previous_mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, approved_at, event_type:event_types(name, schema_org_type), host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), institution:institutions(name, slug), city_row:cities(name)";
 
 async function resolveLookupLabels(
   supabase: ReturnType<typeof createPublicClient>,
@@ -227,6 +229,7 @@ function mapDetailRow(
     endsAt: row.ends_at,
     previousStartsAt: row.previous_starts_at,
     mode: row.mode,
+    previousMode: row.previous_mode,
     venueName: row.venue_name,
     address: row.address,
     city: row.city,

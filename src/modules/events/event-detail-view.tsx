@@ -82,6 +82,7 @@ export function EventDetailView({ event }: { event: EventDetail }) {
     startsAt: event.startsAt,
     endsAt: event.endsAt,
     mode: event.mode,
+    previousMode: event.previousMode,
     venueName: event.venueName,
     address: event.address,
     city: event.city,

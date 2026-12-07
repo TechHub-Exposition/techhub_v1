@@ -11,6 +11,8 @@ export type EventJsonLdInput = {
   startsAt: string;
   endsAt: string;
   mode: "in_person" | "online" | "hybrid";
+  /** Set by the DB when an approved in_person/hybrid event moves online (FR-SEO-11). */
+  previousMode?: "in_person" | "online" | "hybrid" | null;
   venueName: string | null;
   address: string | null;
   city: string | null;
@@ -83,13 +85,17 @@ export function buildEventJsonLd(event: EventJsonLdInput): Record<string, unknow
         ? "https://schema.org/MixedEventAttendanceMode"
         : "https://schema.org/OfflineEventAttendanceMode";
 
-  // FR-SEO-11: cancelled wins over rescheduled; a moved start date reports the old one.
-  const rescheduled = !event.cancelledAt && Boolean(event.previousStartsAt);
+  // FR-SEO-11: Cancelled > EventMovedOnline > EventRescheduled; previousStartDate applies only when EventRescheduled.
+  const movedOnline =
+    !event.cancelledAt && event.mode === "online" && Boolean(event.previousMode);
+  const rescheduled = !event.cancelledAt && !movedOnline && Boolean(event.previousStartsAt);
   const eventStatus = event.cancelledAt
     ? "https://schema.org/EventCancelled"
-    : rescheduled
-      ? "https://schema.org/EventRescheduled"
-      : "https://schema.org/EventScheduled";
+    : movedOnline
+      ? "https://schema.org/EventMovedOnline"
+      : rescheduled
+        ? "https://schema.org/EventRescheduled"
+        : "https://schema.org/EventScheduled";
 
   const place = {
     "@type": "Place",

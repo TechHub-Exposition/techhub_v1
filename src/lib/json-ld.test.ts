@@ -53,6 +53,66 @@ describe("json-ld (FR-EVT-6, SEC-8)", () => {
     expect(buildEventJsonLd(baseEvent).eventStatus).toBe("https://schema.org/EventScheduled");
   });
 
+  it("emits EventMovedOnline when mode is online and previousMode is set (FR-SEO-11)", () => {
+    const fromInPerson = buildEventJsonLd({
+      ...baseEvent,
+      mode: "online",
+      previousMode: "in_person",
+    });
+    expect(fromInPerson.eventStatus).toBe("https://schema.org/EventMovedOnline");
+
+    const fromHybrid = buildEventJsonLd({
+      ...baseEvent,
+      mode: "online",
+      previousMode: "hybrid",
+    });
+    expect(fromHybrid.eventStatus).toBe("https://schema.org/EventMovedOnline");
+  });
+
+  it("does not emit EventMovedOnline when previousMode is null or mode is not online", () => {
+    const onlineNoPrev = buildEventJsonLd({
+      ...baseEvent,
+      mode: "online",
+      previousMode: null,
+    });
+    expect(onlineNoPrev.eventStatus).toBe("https://schema.org/EventScheduled");
+
+    const movedBackInPerson = buildEventJsonLd({
+      ...baseEvent,
+      mode: "in_person",
+      previousMode: "in_person",
+    });
+    expect(movedBackInPerson.eventStatus).toBe("https://schema.org/EventScheduled");
+
+    const hybridWithPrev = buildEventJsonLd({
+      ...baseEvent,
+      mode: "hybrid",
+      previousMode: "in_person",
+    });
+    expect(hybridWithPrev.eventStatus).toBe("https://schema.org/EventScheduled");
+  });
+
+  it("enforces Cancelled > EventMovedOnline > EventRescheduled precedence", () => {
+    const cancelledAndMoved = buildEventJsonLd({
+      ...baseEvent,
+      mode: "online",
+      previousMode: "in_person",
+      cancelledAt: "2026-12-05T00:00:00Z",
+      previousStartsAt: "2026-12-03T04:00:00Z",
+    });
+    expect(cancelledAndMoved.eventStatus).toBe("https://schema.org/EventCancelled");
+    expect(cancelledAndMoved.previousStartDate).toBeUndefined();
+
+    const movedAndRescheduled = buildEventJsonLd({
+      ...baseEvent,
+      mode: "online",
+      previousMode: "in_person",
+      previousStartsAt: "2026-12-03T04:00:00Z",
+    });
+    expect(movedAndRescheduled.eventStatus).toBe("https://schema.org/EventMovedOnline");
+    expect(movedAndRescheduled.previousStartDate).toBeUndefined();
+  });
+
   it("builds BreadcrumbList JSON-LD (FR-SEO-12)", () => {
     const crumbs = buildBreadcrumbJsonLd([
       { name: "Home", url: "https://techhub.exposition.lk/" },
