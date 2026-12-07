@@ -47,6 +47,7 @@ function AdminNote({ eventId }: { eventId: string }) {
   function load() {
     if (note !== null) return;
     setPending(true);
+    setError(null);
     startTransition(async () => {
       const result = await getAdminNoteAction({ eventId });
       setPending(false);
