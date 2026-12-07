@@ -13,7 +13,9 @@ const publicEnvSchema = z.object({
   NEXT_PUBLIC_SITE_URL: z.url(),
   // FR-SUB-4 (#26): the Turnstile widget's site key, paired with TURNSTILE_SECRET on the server.
   // Not secret by design - Cloudflare's own test site key (always passes) is the local/CI default.
-  NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(10),
+  // Optional: publicEnv() backs every Supabase client, so a missing key must not take the whole
+  // site down; the submit form shows turnstileMissing instead (docs/setup-accounts.md §7).
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(10).optional(),
 });
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;
