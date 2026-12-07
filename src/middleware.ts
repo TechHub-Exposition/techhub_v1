@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { canonicalRedirectTarget, isCanonicalPath } from "@/lib/canonical";
+import { canonicalRedirectTarget, trailingSlashRedirectTarget } from "@/lib/canonical";
 import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
 import { robotsHeaders } from "@/lib/robots-headers";
@@ -18,6 +18,13 @@ export async function middleware(request: NextRequest) {
   const canonical = canonicalRedirectTarget(pathname, search);
   if (canonical) {
     return NextResponse.redirect(new URL(canonical, request.url), 301);
+  }
+
+  // FR-SEO-7: trailing slashes on every other route (e.g. /privacy/) also 301, without the case
+  // and tracking-parameter rules that only apply to the canonical-form routes above.
+  const stripped = trailingSlashRedirectTarget(pathname, search);
+  if (stripped) {
+    return NextResponse.redirect(new URL(stripped, request.url), 301);
   }
 
   // FR-SEO-7: a page whose handle changed 301s from the old URL to the new one.
@@ -70,13 +77,19 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Other canonical-form public routes (/p, /events, /i) only needed the redirect check above.
-  // They are ISR and keep the static CSP from next.config.ts, like /e/*.
-  if (isCanonicalPath(pathname)) return NextResponse.next();
+  // Every other route only needed the redirect checks above. Public pages are ISR and keep the
+  // static CSP from next.config.ts, like /e/*; only session routes get the nonce CSP below.
+  if (!isSessionPath(pathname)) return NextResponse.next();
 
   // SEC-9: session routes get a per-request nonce CSP. /e/* above is ISR and keeps the static one.
   const nonce = btoa(crypto.randomUUID());
   return updateSession(request, nonce);
+}
+
+const SESSION_PREFIXES = ["/me", "/submit", "/admin", "/auth"];
+
+function isSessionPath(pathname: string): boolean {
+  return SESSION_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
 function goneSecurityHeaders(): Record<string, string> {
@@ -89,19 +102,9 @@ function goneSecurityHeaders(): Record<string, string> {
 }
 
 export const config = {
-  // Session-reading routes, /e/:path* for direct HTTP 410 Gone checks (FR-SEO-10), and the other
-  // public routes that need canonical-URL redirects (FR-SEO-7).
-  matcher: [
-    // Next's matcher is case-sensitive, and /E/Slug must still reach the redirect (FR-SEO-7), so
-    // the canonical-form prefixes are written as character classes. Literal on purpose: Next
-    // needs the matcher to be statically analysable.
-    "/([eE])/:path*",
-    "/([pP])/:path*",
-    "/([eE][vV][eE][nN][tT][sS])/:path*",
-    "/([iI])/:path*",
-    "/me/:path*",
-    "/submit/:path*",
-    "/admin/:path*",
-    "/auth/:path*",
-  ],
+  // Every route except build assets. FR-SEO-7 needs its 301s on any path: uppercase /E/Slug, and a
+  // trailing slash anywhere (next.config.ts turns off Next's own 308). A narrower "/:path+/" entry
+  // does not work: Next strips the trailing slash before matching. FR-SEO-10 needs /e/* for 410s
+  // and session routes need the nonce CSP; every other route just gets NextResponse.next().
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

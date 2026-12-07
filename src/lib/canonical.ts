@@ -54,6 +54,17 @@ export function canonicalRedirectTarget(pathname: string, search: string): strin
   return target === current ? null : target;
 }
 
+/**
+ * FR-SEO-7 for every other route: next.config.ts turns off Next's own trailing-slash redirect (a
+ * 308), so `/privacy/` would otherwise answer 200 next to `/privacy`. Only the trailing slashes
+ * change here; case and query stay as they are. Returns null when there is nothing to strip.
+ */
+export function trailingSlashRedirectTarget(pathname: string, search: string): string | null {
+  if (pathname === "/" || !pathname.endsWith("/")) return null;
+  const path = pathname.replace(/\/+$/, "") || "/";
+  return search && search !== "?" ? `${path}${search}` : path;
+}
+
 /** Absolute canonical URL on the production origin (FR-SEO-7). `path` starts with "/". */
 export function canonicalUrl(path: string): string {
   return `${PROD_ORIGIN}${path === "/" ? "" : path}`;
