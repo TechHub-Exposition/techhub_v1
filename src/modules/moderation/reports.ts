@@ -34,5 +34,7 @@ export type AdminReportGroup = {
   priority: "normal" | "high";
   eventTitle: string | null;
   eventSlug: string | null;
+  /** For a comment target only: whether it's currently hidden (FR-CMT-10's "Unhide" action). */
+  commentHidden: boolean | null;
   items: AdminReportItem[];
 };
