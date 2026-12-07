@@ -70,5 +70,37 @@ update public.events set mode = 'online', venue_name = null, city = null
 select is((select previous_mode from public.events where id = '32000000-0000-4000-8000-000000000003'), null,
   'a pending event moving online does not set previous_mode');
 
+-- A logged-in owner (not trusted) moving an approved event online: the path real users take.
+-- The edit sends the event to re-review, and previous_mode is set from the approved state.
+insert into public.events (id, type, topics, title, summary, starts_at, ends_at, mode, venue_name, city,
+  registration_mode, status, submitted_by, created_by, approved_at) values
+  ('32000000-0000-4000-8000-000000000004', 'meetups', '{web}', 'Owner Edited Meetup',
+   'An approved in-person meetup that its owner moves online.', now() + interval '10 days',
+   now() + interval '10 days 2 hours', 'in_person', 'Hall D', 'colombo', 'none', 'approved',
+   '12000000-0000-4000-8000-000000000003', '12000000-0000-4000-8000-000000000003', now());
+
+select set_config('request.jwt.claims',
+  '{"sub": "12000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
+set local role authenticated;
+update public.events set mode = 'online', venue_name = null, city = null
+  where id = '32000000-0000-4000-8000-000000000004';
+reset role;
+select is((select previous_mode from public.events where id = '32000000-0000-4000-8000-000000000004'), 'in_person',
+  'owner moving an approved event online stores previous_mode');
+select is((select status from public.events where id = '32000000-0000-4000-8000-000000000004'), 'pending',
+  'and the edit sends it to re-review');
+
+-- A user insert never starts with previous_mode set (the reset trigger; there is no column grant
+-- either, so this runs as postgres with the user's JWT to reach the trigger).
+insert into public.events (id, type, topics, title, summary, starts_at, ends_at, mode,
+  registration_mode, submitted_by, previous_mode) values
+  ('32000000-0000-4000-8000-000000000005', 'meetups', '{web}', 'New Online Meetup',
+   'A new online meetup that tries to claim it moved online.', now() + interval '12 days',
+   now() + interval '12 days 2 hours', 'online', 'none',
+   '12000000-0000-4000-8000-000000000003', 'in_person');
+select is((select previous_mode from public.events where id = '32000000-0000-4000-8000-000000000005'), null,
+  'a user-created event starts with previous_mode null');
+select set_config('request.jwt.claims', '', true);
+
 select * from finish();
 rollback;

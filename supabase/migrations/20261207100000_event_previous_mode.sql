@@ -106,3 +106,23 @@ begin
   return new;
 end;
 $$;
+
+-- Insert: like previous_starts_at, a user-created event never starts with previous_mode set.
+-- There is no insert grant on the column, so this is defence in depth. A separate trigger keeps
+-- the large events_before_insert() untouched; it fires after events_b_before_insert (name order).
+-- Migrations, seed and the CI import (no JWT) keep the value they insert, as for previous_starts_at.
+create function private.events_reset_previous_mode()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if auth.uid() is not null then
+    new.previous_mode := null;
+  end if;
+  return new;
+end;
+$$;
+revoke execute on function private.events_reset_previous_mode() from public;
+
+create trigger events_c_reset_previous_mode before insert on public.events
+  for each row execute function private.events_reset_previous_mode();
