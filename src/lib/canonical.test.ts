@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { canonicalRedirectTarget, canonicalUrl, isCanonicalPath } from "./canonical";
+import {
+  canonicalRedirectTarget,
+  canonicalUrl,
+  isCanonicalPath,
+  trailingSlashRedirectTarget,
+} from "./canonical";
 
 describe("canonicalRedirectTarget (FR-SEO-7)", () => {
   it("lowercases and strips the trailing slash: /E/Slug/ -> /e/slug", () => {
@@ -38,5 +43,17 @@ describe("canonicalUrl", () => {
   it("is absolute on the production origin", () => {
     expect(canonicalUrl("/e/a")).toBe("https://techhub.exposition.lk/e/a");
     expect(canonicalUrl("/")).toBe("https://techhub.exposition.lk");
+  });
+});
+
+describe("trailingSlashRedirectTarget (FR-SEO-7, other routes)", () => {
+  it("strips trailing slashes and keeps case and query", () => {
+    expect(trailingSlashRedirectTarget("/privacy/", "")).toBe("/privacy");
+    expect(trailingSlashRedirectTarget("/u/Some_Handle//", "?a=1")).toBe("/u/Some_Handle?a=1");
+  });
+
+  it("leaves the root and slash-less paths alone", () => {
+    expect(trailingSlashRedirectTarget("/", "")).toBeNull();
+    expect(trailingSlashRedirectTarget("/privacy", "")).toBeNull();
   });
 });
