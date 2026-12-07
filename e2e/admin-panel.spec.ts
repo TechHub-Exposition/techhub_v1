@@ -161,6 +161,11 @@ test.describe("admin panel", () => {
       await card.getByText("What changed").click();
       await expect(card.getByText("E2E Diff Event Before")).toBeVisible();
       await expect(card.getByText("E2E Diff Event After")).toHaveCount(2); // card heading + diff's "after"
+      // Only "title" actually changed; every other column of the full previous row (status,
+      // submitted_by, created_at, ...) must be filtered out, not shown as a junk diff row.
+      const diffRows = card.locator("dl").last().locator("dt");
+      await expect(diffRows).toHaveCount(1);
+      await expect(diffRows).toHaveText(["title"]);
 
       await card.getByText("Admin note (not shown to the submitter)").click();
       const saveButton = card.getByRole("button", { name: "Save note" });

@@ -73,11 +73,11 @@ function AdminNote({ eventId }: { eventId: string }) {
   return (
     <details onToggle={(ev) => ev.currentTarget.open && load()}>
       <summary className="cursor-pointer text-sm font-medium text-fg">{m.adminNoteLabel}</summary>
+      {error && <p className="mt-2 text-sm text-danger">{error}</p>}
       {note === null ? (
-        pending && <p className="mt-2 text-sm text-fg-muted">…</p>
+        pending && <p className="mt-2 text-sm text-fg-muted">{m.loadingAdminNote}</p>
       ) : (
         <div className="mt-2 flex flex-col gap-2">
-          {error && <p className="text-sm text-danger">{error}</p>}
           <textarea
             className="input"
             rows={3}
@@ -183,7 +183,13 @@ function EventCard({ item }: { item: EventQueueItem }) {
         </div>
         <div>
           <dt className="font-medium text-fg">{m.price}</dt>
-          <dd>{item.priceLkr ? `LKR ${item.priceLkr.toLocaleString("en-LK")}` : m.priceFree}</dd>
+          <dd>
+            {item.priceLkr == null
+              ? "—"
+              : item.priceLkr === 0
+                ? m.priceFree
+                : `LKR ${item.priceLkr.toLocaleString("en-LK")}`}
+          </dd>
         </div>
         <div>
           <dt className="font-medium text-fg">{m.capacity}</dt>
@@ -213,6 +219,8 @@ function EventCard({ item }: { item: EventQueueItem }) {
         </p>
       )}
 
+      {/* A re-review caused only by a section edit snapshots an unchanged event row, so this stays
+          hidden; the section diff itself is in the audit log, not here. */}
       {item.isResubmission && before && Object.keys(before).length > 0 && (
         <details>
           <summary className="cursor-pointer text-sm font-medium text-fg">{m.whatChanged}</summary>

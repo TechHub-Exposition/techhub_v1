@@ -4,13 +4,18 @@ function formatValue(value: unknown): string {
   return typeof value === "object" ? JSON.stringify(value) : String(value);
 }
 
-/** Keeps only the keys present in `before` whose value actually changed in `after`. */
+/**
+ * Keeps only the keys present in `after` whose value actually changed from `before`. `before` is
+ * the full previous row (event_review.previous_snapshot, every DB column); `after` is the curated
+ * current-snapshot projection, so looping over `after`'s keys - not `before`'s - is what keeps
+ * administrative columns (status, updated_at, approved_at, ...) out of the diff.
+ */
 export function changedFields(
   before: Record<string, unknown>,
   after: Record<string, unknown>,
 ): { before: Record<string, unknown>; after: Record<string, unknown> } {
   const result = { before: {} as Record<string, unknown>, after: {} as Record<string, unknown> };
-  for (const key of Object.keys(before)) {
+  for (const key of Object.keys(after)) {
     if (JSON.stringify(before[key]) !== JSON.stringify(after[key])) {
       result.before[key] = before[key];
       result.after[key] = after[key];

@@ -420,6 +420,7 @@ export const messages = {
     whatChanged: "What changed",
     adminNoteLabel: "Admin note (not shown to the submitter)",
     saveNote: "Save note",
+    loadingAdminNote: "Loading…",
     owner: "Owner",
     auditWhen: "When",
     auditActor: "Actor",
