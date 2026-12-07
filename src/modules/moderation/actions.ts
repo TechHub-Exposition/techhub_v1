@@ -16,18 +16,23 @@ import {
 import {
   approveEventSchema,
   approvePageSchema,
+  getSubmitterContactSchema,
   linkPageInstitutionSchema,
   mergePageSchema,
   rejectEventSchema,
   rejectPageSchema,
+  revertEventEditSchema,
   type ApproveEventInput,
   type ApprovePageInput,
+  type AuditLogRow,
   type EventQueueItem,
+  type GetSubmitterContactInput,
   type LinkPageInstitutionInput,
   type MergePageInput,
   type PageQueueItem,
   type RejectEventInput,
   type RejectPageInput,
+  type RevertEventEditInput,
 } from "./queue";
 
 export type ActionResult<T = void> =
@@ -55,6 +60,7 @@ function mapModerationError(rawMessage: string | undefined): string {
   if (msg.includes("forbidden")) return messages.errors.forbidden;
   if (msg.includes("not_approved")) return messages.errors.notApproved;
   if (msg.includes("not_found")) return messages.errors.notFound;
+  if (msg.includes("nothing_to_revert")) return messages.admin.nothingToRevert;
   if (msg.includes("reason_required") || msg.includes("invalid_target_type")) {
     return messages.errors.invalidInput;
   }
@@ -472,4 +478,91 @@ export async function linkPageInstitutionAction(input: LinkPageInstitutionInput)
   });
   if (error) return { ok: false, error: mapModerationError(error.message) };
   return { ok: true };
+}
+
+// --- Audit log, revert, submitter contact (FR-ADM-8, -11, -12) -----------------------------------
+
+/** FR-ADM-11: revert the single audit row's changed columns back to their "before" values. */
+export async function revertEventEditAction(input: RevertEventEditInput): Promise<ActionResult> {
+  const parsed = revertEventEditSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { error } = await supabase.rpc("revert_event_edit", { p_audit_id: parsed.data.auditId });
+  if (error) return { ok: false, error: mapModerationError(error.message) };
+  revalidatePublishedEvent({ slug: parsed.data.slug });
+  return { ok: true };
+}
+
+/** FR-ADM-12: the submitter's login email, via the admin-only, self-auditing RPC. */
+export async function getSubmitterContactAction(
+  input: GetSubmitterContactInput,
+): Promise<ActionResult<{ email: string | null }>> {
+  const parsed = getSubmitterContactSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { data, error } = await supabase.rpc("get_submitter_contact", { p_event_id: parsed.data.eventId });
+  if (error) return { ok: false, error: mapModerationError(error.message) };
+  return { ok: true, email: (data as string | null) ?? null };
+}
+
+/** FR-ADM-8: the audit log, newest first. audit_log's own RLS already restricts reads to admins. */
+export async function listAuditLog(limit = 100): Promise<ActionResult<{ items: AuditLogRow[] }>> {
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { data, error } = await supabase
+    .from("audit_log")
+    .select("id, at, actor_id, action, target_table, target_id, reason, before, after")
+    .order("at", { ascending: false })
+    .limit(Math.min(Math.max(limit, 1), 500));
+  if (error) return { ok: false, error: mapModerationError(error.message) };
+
+  const rows = (data ?? []) as {
+    id: number;
+    at: string;
+    actor_id: string | null;
+    action: string;
+    target_table: string;
+    target_id: string | null;
+    reason: string | null;
+    before: Record<string, unknown> | null;
+    after: Record<string, unknown> | null;
+  }[];
+
+  // audit_log.actor_id has no FK to profiles (rows must outlive deleted accounts), so PostgREST
+  // can't embed it - look up the handles that are still around separately.
+  const actorIds = [...new Set(rows.map((r) => r.actor_id).filter((id): id is string => id !== null))];
+  const handleById = new Map<string, string>();
+  if (actorIds.length > 0) {
+    const { data: profiles } = await supabase.from("profiles").select("id, handle").in("id", actorIds);
+    for (const p of (profiles ?? []) as { id: string; handle: string }[]) handleById.set(p.id, p.handle);
+  }
+
+  const items: AuditLogRow[] = rows.map((row) => ({
+    id: row.id,
+    at: row.at,
+    actorHandle: row.actor_id ? handleById.get(row.actor_id) ?? null : null,
+    action: row.action,
+    targetTable: row.target_table,
+    targetId: row.target_id,
+    reason: row.reason,
+    before: row.before,
+    after: row.after,
+  }));
+  return { ok: true, items };
 }

@@ -233,6 +233,45 @@ reset role;
 select is((select count(*) from public.audit_log
            where target_id = '30000000-0000-4000-8000-000000000001' and action = 'event.edited_unreviewed')::int, 1,
   'the unreviewed edit is in audit_log with before/after (FR-ADM-11)');
+
+-- Revert an unreviewed edit (FR-ADM-11) ---------------------------------------------------------
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
+set local role authenticated;
+select throws_ok($$ select public.revert_event_edit(
+    (select id from public.audit_log where target_id = '30000000-0000-4000-8000-000000000001'
+       and action = 'event.edited_unreviewed')) $$,
+  '42501', 'forbidden', 'a non-admin cannot revert an edit');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000001", "role": "authenticated"}', true);
+set local role authenticated;
+select throws_ok($$ select public.revert_event_edit(-1) $$, 'P0002', 'not_found',
+  'reverting a made-up audit id is refused');
+select public.revert_event_edit(
+  (select id from public.audit_log where target_id = '30000000-0000-4000-8000-000000000001'
+     and action = 'event.edited_unreviewed'));
+select is((select description_md from public.events where id = '30000000-0000-4000-8000-000000000001'),
+  'See https://example.com/a for details.',
+  'an admin reverts the unreviewed description edit back to its previous value');
+select is((select count(*) from public.audit_log
+           where target_id = '30000000-0000-4000-8000-000000000001' and action = 'event.reverted')::int, 1,
+  'the revert itself is audited');
+reset role;
+
+-- A section edit is logged against 'events' too, but it isn't an events-row change: refuse it
+-- instead of "reverting" nothing (and logging that it did).
+insert into public.audit_log (action, target_table, target_id, before, after)
+values ('event.section_edited_unreviewed', 'events', '30000000-0000-4000-8000-000000000001',
+        '{"event_faqs": {"question": "Old?"}}', '{"event_faqs": {"question": "New?"}}');
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000001", "role": "authenticated"}', true);
+set local role authenticated;
+select throws_ok($$ select public.revert_event_edit(
+    (select max(id) from public.audit_log where action = 'event.section_edited_unreviewed')) $$,
+  '22023', 'nothing_to_revert', 'a section edit cannot be "reverted" through the events row');
+select is((select count(*) from public.audit_log
+           where target_id = '30000000-0000-4000-8000-000000000001' and action = 'event.reverted')::int, 1,
+  'the refused revert is not audited');
+reset role;
 select is((select previous_snapshot ->> 'title' from public.event_review
            where event_id = '30000000-0000-4000-8000-000000000004'), 'Bob Approved Meetup Two',
   're-review keeps the last approved version for the diff');

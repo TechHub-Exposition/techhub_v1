@@ -6,6 +6,8 @@ import {
   mergePageSchema,
   rejectEventSchema,
   rejectPageSchema,
+  revertEventEditSchema,
+  getSubmitterContactSchema,
 } from "./queue";
 
 const idA = "11111111-1111-4111-8111-111111111111";
@@ -55,5 +57,25 @@ describe("linkPageInstitutionSchema (FR-ADM-5)", () => {
 
   it("rejects a non-uuid institution id", () => {
     expect(linkPageInstitutionSchema.safeParse({ pageId: idA, institutionId: "nope" }).success).toBe(false);
+  });
+});
+
+describe("revertEventEditSchema (FR-ADM-11)", () => {
+  it("accepts a positive audit id, with or without a slug", () => {
+    expect(revertEventEditSchema.safeParse({ auditId: 5 }).success).toBe(true);
+    expect(revertEventEditSchema.safeParse({ auditId: 5, slug: "some-event" }).success).toBe(true);
+  });
+
+  it("rejects a non-positive or non-integer audit id", () => {
+    expect(revertEventEditSchema.safeParse({ auditId: 0 }).success).toBe(false);
+    expect(revertEventEditSchema.safeParse({ auditId: -1 }).success).toBe(false);
+    expect(revertEventEditSchema.safeParse({ auditId: 1.5 }).success).toBe(false);
+  });
+});
+
+describe("getSubmitterContactSchema (FR-ADM-12)", () => {
+  it("accepts a valid event id and rejects a non-uuid", () => {
+    expect(getSubmitterContactSchema.safeParse({ eventId: idA }).success).toBe(true);
+    expect(getSubmitterContactSchema.safeParse({ eventId: "nope" }).success).toBe(false);
   });
 });

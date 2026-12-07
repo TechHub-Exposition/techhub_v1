@@ -27,7 +27,7 @@ select is(
   'public.link_page_institution, public.list_comments, public.mark_institution_seen, public.merge_institution, public.merge_page, '
   'public.my_pages, public.page_follower_counts, public.possible_duplicates, public.published_without_review, '
   'public.reject_event, public.reject_page, public.resolve_institution_request, public.resolve_report, '
-  'public.respond_transfer, public.review_article, public.search_events, public.set_verified, '
+  'public.respond_transfer, public.revert_event_edit, public.review_article, public.search_events, public.set_verified, '
   'public.start_transfer, public.unhide_comment, public.unpublish_all, public.unpublish_event',
   'authenticated can execute only the allowlisted functions');
 

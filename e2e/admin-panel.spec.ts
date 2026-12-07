@@ -132,4 +132,81 @@ test.describe("admin panel", () => {
       await sql`delete from auth.users where id in (${admin.id}, ${submitter.id})`;
     }
   });
+
+  test("the audit log, published-without-review and taxonomy pages render for an admin (FR-ADM-8, -11, -13)", async ({
+    page,
+    context,
+  }) => {
+    const admin = await createUser("Admin Pages Checker");
+    await sql`insert into public.user_roles (user_id, role) values (${admin.id}, 'admin')`;
+    try {
+      await signIn(context, admin);
+
+      await page.goto("/admin/audit");
+      await expect(page.locator("table")).toBeVisible();
+      await expect(page.getByText("user_roles.insert").first()).toBeVisible();
+
+      await page.goto("/admin/unreviewed");
+      await expect(page.getByText(/Nothing published without review|published without review/i).first()).toBeVisible();
+
+      await page.goto("/admin/taxonomy");
+      await expect(page.getByText("Cities")).toBeVisible();
+      await expect(page.getByText("Topics")).toBeVisible();
+      await expect(page.getByText("Landing page copy")).toBeVisible();
+    } finally {
+      await sql`delete from auth.users where id = ${admin.id}`;
+    }
+  });
+
+  test("an admin can add a city on the taxonomy page (FR-ADM-13)", async ({ page, context }) => {
+    const admin = await createUser("Admin Taxonomy Checker");
+    await sql`insert into public.user_roles (user_id, role) values (${admin.id}, 'admin')`;
+    const citySlug = `e2e-city-${admin.id.slice(0, 8)}`;
+    try {
+      await signIn(context, admin);
+      await page.goto("/admin/taxonomy");
+      await page.getByPlaceholder("Slug").first().fill(citySlug);
+      await page.getByPlaceholder("Name").first().fill("E2E Test City");
+      await page.getByRole("button", { name: "Add" }).first().click();
+      await expect(page.getByText("E2E Test City")).toBeVisible();
+
+      const [row] = await sql<{ name: string }[]>`select name from public.cities where slug = ${citySlug}`;
+      expect(row?.name).toBe("E2E Test City");
+    } finally {
+      await sql`delete from public.cities where slug = ${citySlug}`;
+      await sql`delete from auth.users where id = ${admin.id}`;
+    }
+  });
+
+  test("an admin can revert an unreviewed edit from the unreviewed queue (FR-ADM-11)", async ({ page, context }) => {
+    const admin = await createUser("Admin Revert Checker");
+    const submitter = await createUser("Revert Event Submitter");
+    await sql`insert into public.user_roles (user_id, role) values (${admin.id}, 'admin')`;
+    const [event] = await sql<{ id: string }[]>`
+      insert into public.events (type, topics, title, summary, starts_at, ends_at, mode,
+        registration_mode, status, submitted_by, created_by, approved_at)
+      values ('meetups', '{web}', 'E2E Revert Target', 'Original summary before the edit.',
+        now() + interval '12 days', now() + interval '12 days 2 hours', 'online', 'none', 'approved',
+        ${submitter.id}, ${submitter.id}, now())
+      returning id`;
+    await sql.begin(async (tx) => {
+      await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: submitter.id, role: "authenticated" })}, true)`;
+      await tx`update public.events set summary = 'Edited summary that should be reverted.' where id = ${event.id}`;
+    });
+    try {
+      await signIn(context, admin);
+      await page.goto("/admin/unreviewed");
+      const card = page.getByTestId("unreviewed-card").filter({ hasText: "E2E Revert Target" });
+      await expect(card).toBeVisible();
+      await card.getByRole("button", { name: "Revert" }).click();
+
+      await expect(async () => {
+        const [row] = await sql<{ summary: string }[]>`select summary from public.events where id = ${event.id}`;
+        expect(row.summary).toBe("Original summary before the edit.");
+      }).toPass({ timeout: 5000 });
+    } finally {
+      await sql`delete from public.events where id = ${event.id}`;
+      await sql`delete from auth.users where id in (${admin.id}, ${submitter.id})`;
+    }
+  });
 });
