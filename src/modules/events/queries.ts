@@ -53,6 +53,8 @@ export type EventDetail = {
   hostIsPage: boolean;
   hostVerified: boolean;
   institutionName: string | null;
+  interestedCount: number;
+  goingCount: number;
 };
 
 type RawCardRow = {
@@ -144,6 +146,7 @@ function mapDetailRow(
   row: RawDetailRow,
   subtypeName: string | null,
   topicLabels: TopicLabel[],
+  counts: { interested: number; going: number },
 ): EventDetail {
   const hostIsPage = Boolean(row.host_page);
   const hostName = row.host_page?.name ?? row.submitter?.display_name ?? null;
@@ -186,6 +189,8 @@ function mapDetailRow(
     hostIsPage,
     hostVerified,
     institutionName: row.institution?.name ?? null,
+    interestedCount: counts.interested,
+    goingCount: counts.going,
   };
 }
 
@@ -271,7 +276,13 @@ export const getPublicEventBySlug = cache(async (slug: string): Promise<EventDet
 
   const row = data as unknown as RawDetailRow;
   const { subtypeName, topicLabels } = await resolveLookupLabels(supabase, row);
-  return mapDetailRow(row, subtypeName, topicLabels);
+
+  // FR-RX-3: public counts only, through the aggregate RPC - never the reactions table itself.
+  const { data: countsData } = await supabase.rpc("event_reaction_counts", { p_event_ids: [row.id] });
+  const countsRow = (countsData as { interested: number; going: number }[] | null)?.[0];
+  const counts = { interested: countsRow?.interested ?? 0, going: countsRow?.going ?? 0 };
+
+  return mapDetailRow(row, subtypeName, topicLabels, counts);
 });
 
 /**
@@ -297,5 +308,6 @@ export async function getRestrictedEventBySlug(slug: string): Promise<EventDetai
 
   const row = data as unknown as RawDetailRow;
   const { subtypeName, topicLabels } = await resolveLookupLabels(createPublicClient(), row);
-  return mapDetailRow(row, subtypeName, topicLabels);
+  // A preview of a pending/rejected event: reactions only apply once it's approved and live.
+  return mapDetailRow(row, subtypeName, topicLabels, { interested: 0, going: 0 });
 }

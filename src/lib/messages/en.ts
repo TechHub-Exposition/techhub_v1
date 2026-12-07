@@ -136,6 +136,13 @@ export const messages = {
     no: "No",
     reportLink: "Report this event",
   },
+  // FR-RX-1, FR-RX-2: Interested/Going reactions.
+  reactions: {
+    interested: "Interested",
+    going: "Going",
+    interestedCount: "interested",
+    goingCount: "going",
+  },
   // FR-VER-7: reporting an event.
   report: {
     dialogTitle: "Report this event",

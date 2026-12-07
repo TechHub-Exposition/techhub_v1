@@ -3,6 +3,23 @@
  * Public API of the module. Other modules and src/app import ONLY from "@/modules/engagement".
  */
 export { commentAuthor, commentRowSchema, type CommentAuthor, type CommentRow } from "./comments";
-export { reportEventAction, type ActionResult } from "./actions";
+export {
+  clearReactionAction,
+  getMyReactionAction,
+  reportEventAction,
+  setReactionAction,
+  type ActionResult,
+} from "./actions";
 export { EVENT_REPORT_REASONS, reportEventSchema, type EventReportReason, type ReportEventInput } from "./reports";
+export {
+  REACTION_KINDS,
+  clearReactionSchema,
+  getMyReactionSchema,
+  setReactionSchema,
+  type ClearReactionInput,
+  type GetMyReactionInput,
+  type ReactionKind,
+  type SetReactionInput,
+} from "./reactions";
 export { ReportEventButton } from "./report-button";
+export { ReactionButtons } from "./reaction-buttons";
