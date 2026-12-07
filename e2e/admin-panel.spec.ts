@@ -265,4 +265,73 @@ test.describe("admin panel", () => {
       await sql`delete from auth.users where id in (${admin.id}, ${submitter.id})`;
     }
   });
+
+  test("an admin can create an event directly and it's approved immediately (FR-ADM-4, #108)", async ({
+    page,
+    context,
+  }) => {
+    const admin = await createUser("Admin Creator");
+    await sql`insert into public.user_roles (user_id, role) values (${admin.id}, 'admin')`;
+    try {
+      await signIn(context, admin);
+      await page.goto("/admin/events/new");
+      await page.getByRole("button", { name: "Meetup / Talk" }).click();
+
+      await page.getByLabel("Title").fill("E2E Admin-Created Meetup");
+      await page.getByLabel("Summary", { exact: true }).fill("An event the admin created directly from /admin.");
+      await page.getByLabel("Starts").fill("2026-12-23T18:00");
+      await page.getByLabel("Ends").fill("2026-12-23T20:00");
+      await page.getByLabel("Format").selectOption("online");
+      await page.getByLabel("Registration", { exact: true }).selectOption("none");
+      await page.getByRole("checkbox", { name: "AI & Machine Learning" }).check();
+
+      const submit = page.getByRole("button", { name: "Submit event" });
+      await expect(submit).toBeEnabled({ timeout: 15000 });
+      await submit.click();
+      await expect(page.getByText("Published - your event is live.")).toBeVisible({ timeout: 10000 });
+
+      const [event] = await sql<{ status: string; submitted_by: string; auto_approved: boolean }[]>`
+        select status, submitted_by, auto_approved from public.events where title = 'E2E Admin-Created Meetup'`;
+      expect(event.status).toBe("approved");
+      expect(event.submitted_by).toBe(admin.id);
+    } finally {
+      await sql`delete from public.events where title = 'E2E Admin-Created Meetup'`;
+      await sql`delete from auth.users where id = ${admin.id}`;
+    }
+  });
+
+  test("an admin can edit someone else's approved event by slug and it stays approved (FR-ADM-4, #108)", async ({
+    page,
+    context,
+  }) => {
+    const admin = await createUser("Admin Editor Of Others");
+    const owner = await createUser("Other Event Owner");
+    await sql`insert into public.user_roles (user_id, role) values (${admin.id}, 'admin')`;
+    const [event] = await sql<{ id: string; slug: string }[]>`
+      insert into public.events (type, topics, title, summary, starts_at, ends_at, mode,
+        registration_mode, status, submitted_by, created_by, approved_at)
+      values ('meetups', '{web}', 'E2E Admin Edits Others Event', 'An approved event owned by someone else.',
+        now() + interval '11 days', now() + interval '11 days 2 hours', 'online', 'none', 'approved',
+        ${owner.id}, ${owner.id}, now())
+      returning id, slug`;
+    try {
+      await signIn(context, admin);
+      await page.goto("/admin");
+      await page.getByLabel("Edit an event").fill(event.slug);
+      await page.getByRole("button", { name: "Edit" }).click();
+      await expect(page.getByLabel("Title")).toHaveValue("E2E Admin Edits Others Event");
+
+      await page.getByLabel("Title").fill("E2E Admin Edits Others Event, Updated");
+      await page.getByRole("button", { name: "Save changes" }).click();
+      await expect(page.getByText("Saved.")).toBeVisible();
+
+      const [row] = await sql<{ status: string; title: string }[]>`
+        select status, title from public.events where id = ${event.id}`;
+      expect(row.status).toBe("approved");
+      expect(row.title).toBe("E2E Admin Edits Others Event, Updated");
+    } finally {
+      await sql`delete from public.events where id = ${event.id}`;
+      await sql`delete from auth.users where id in (${admin.id}, ${owner.id})`;
+    }
+  });
 });
