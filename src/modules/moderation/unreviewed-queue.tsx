@@ -94,17 +94,32 @@ function UnreviewedCard({ row }: { row: PublishedWithoutReviewRow }) {
         >
           {m.sendToReview}
         </button>
+        {/* FR-VER-6: Unpublish = back to pending, hidden and reversible. */}
         <button
           type="button"
-          className="btn-danger"
+          className="btn-secondary"
           disabled={pending}
           onClick={() =>
             run(() =>
-              unpublishEventAction({ eventId: row.event_id, reason: m.unpublishedReason, abuse: true, slug: row.slug }),
+              unpublishEventAction({ eventId: row.event_id, reason: m.unpublishedReason, abuse: false, slug: row.slug }),
             )
           }
         >
           {m.unpublish}
+        </button>
+        {/* Confirmed abuse only: also sets removed_at, so the event URL answers 410 Gone. */}
+        <button
+          type="button"
+          className="btn-danger"
+          disabled={pending}
+          onClick={() => {
+            if (!window.confirm(m.removeForAbuseConfirm)) return;
+            run(() =>
+              unpublishEventAction({ eventId: row.event_id, reason: m.removedForAbuseReason, abuse: true, slug: row.slug }),
+            );
+          }}
+        >
+          {m.removeForAbuse}
         </button>
         {REVERTIBLE_ACTIONS.has(row.action) && (
           <button

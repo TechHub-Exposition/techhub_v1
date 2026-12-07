@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { canonicalUrl } from "@/lib/canonical";
 import { messages } from "@/lib/messages/en";
 import {
+  BrowseLinks,
   EventDetailView,
   getEventRouteStatus,
   getPublicEventBySlug,
@@ -32,6 +34,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: event.title,
     description: event.summary,
+    // FR-SEO-7: absolute, self-referencing canonical on the production origin.
+    alternates: { canonical: canonicalUrl(`/e/${event.slug}`) },
     openGraph: {
       title: event.title,
       description: event.summary,
@@ -54,5 +58,13 @@ export default async function EventDetailPage({ params }: PageProps) {
     notFound();
   }
 
-  return <EventDetailView event={event} />;
+  return (
+    <>
+      <EventDetailView event={event} />
+      {/* FR-SEO-13: footer links to every indexable hub, so any event is two clicks from them. */}
+      <div className="mx-auto mt-8 max-w-3xl">
+        <BrowseLinks />
+      </div>
+    </>
+  );
 }
