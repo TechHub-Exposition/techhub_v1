@@ -351,5 +351,36 @@ select is(public.event_route_status((select slug from public.events where id = '
 select is(public.event_route_status('bob-approved-meetup-two-' || to_char((now() + interval '10 days') at time zone 'Asia/Colombo', 'YYYY-MM-DD')),
   'not_found', 'an event pending re-review answers not_found (404)');
 
+
+-- Admin panel: is_current_admin, admin_list_events (FR-ADM-1, -2, -6) ---------------------------
+insert into public.events (type, topics, title, summary, starts_at, ends_at, mode, registration_mode,
+  status, submitted_by, created_by, approved_at) values
+  ('meetups', '{web}', 'AWS Community Day', 'First duplicate-check fixture.', now() + interval '20 days',
+   now() + interval '20 days 2 hours', 'online', 'none', 'approved',
+   '10000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000003', now()),
+  ('meetups', '{web}', 'AWS Community Day Colombo', 'Second duplicate-check fixture, same day.',
+   now() + interval '20 days', now() + interval '20 days 3 hours', 'online', 'none', 'pending',
+   '10000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000003', null);
+
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
+set local role authenticated;
+select is(public.is_current_admin(), false, 'a non-admin is not flagged admin');
+select throws_ok($$ select * from public.admin_list_events() $$, '42501', 'forbidden',
+  'a non-admin cannot list the admin queue (FR-ADM-1)');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000001", "role": "authenticated"}', true);
+set local role authenticated;
+select is(public.is_current_admin(), true, 'an admin is flagged admin (FR-ADM-1)');
+select is((select possible_duplicate from public.admin_list_events('pending')
+           where (event).title = 'AWS Community Day Colombo')::boolean, true,
+  'a same-day, similar-titled pending event is flagged as a possible duplicate (FR-ADM-6)');
+select is((select is_resubmission from public.admin_list_events('pending')
+           where (event).id = '30000000-0000-4000-8000-000000000004')::boolean, true,
+  'an event re-pending after an approved edit is marked as a resubmission (FR-ADM-2)');
+select is((select submitter_handle from public.admin_list_events('pending')
+           where (event).title = 'AWS Community Day Colombo'), 'bob',
+  'the queue shows the submitter''s handle');
+reset role;
 select * from finish();
 rollback;
