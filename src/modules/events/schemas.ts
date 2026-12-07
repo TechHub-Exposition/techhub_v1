@@ -59,6 +59,14 @@ export const editEventSchema = z
 export type EditEventInput = z.input<typeof editEventSchema>;
 
 /* ------------------------------------------------------------------ */
+/*  Cancel event schema (FR-SUB-9)                                    */
+/* ------------------------------------------------------------------ */
+
+export const cancelEventSchema = z.object({ eventId: z.uuid() });
+
+export type CancelEventInput = z.input<typeof cancelEventSchema>;
+
+/* ------------------------------------------------------------------ */
 /*  Shared ActionResult type                                          */
 /* ------------------------------------------------------------------ */
 

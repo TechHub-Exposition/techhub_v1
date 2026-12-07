@@ -3,10 +3,12 @@
  * landing pages, calendar export. Public API of the module.
  */
 export { EventDetailView } from "./event-detail-view";
+export { EventEditForm } from "./event-edit-form";
 export {
   getEventRouteStatus,
   getPublicEventBySlug,
   getRestrictedEventBySlug,
+  canEditEvent,
   listUpcomingEvents,
   type EventCard,
   type EventDetail,
@@ -22,12 +24,14 @@ export {
   unpublishedByEdit,
   type EventLifecycleSnapshot,
 } from "./lifecycle";
-export { submitEventAction, editEventAction } from "./actions";
+export { submitEventAction, editEventAction, cancelEventAction } from "./actions";
 export {
   submitEventSchema,
   editEventSchema,
+  cancelEventSchema,
   type SubmitEventInput,
   type EditEventInput,
+  type CancelEventInput,
   type ActionResult,
 } from "./schemas";
 export {
