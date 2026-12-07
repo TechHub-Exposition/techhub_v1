@@ -357,4 +357,170 @@ export const messages = {
     removeForAbuseConfirm:
       "Remove this event for abuse? It goes back to pending and its link answers \"gone\" until it is approved again.",
   },
+  // FR-LEGAL-1, FR-LEGAL-2, NFR-PRIV-4: legal pages. Draft text against the SRS and Sri Lanka
+  // PDPA No. 9 of 2022; the lead reviews the actual wording before launch (see
+  // docs/setup-accounts.md "Pending").
+  legal: {
+    contactEmail: "privacy@exposition.lk",
+    footerPrivacy: "Privacy policy",
+    footerTerms: "Terms of use",
+    footerGuidelines: "Community guidelines",
+    footerContact: "Contact",
+    footerCopyright: "Techhub by Exposition",
+    privacyTitle: "Privacy policy",
+    privacyMd: `_Last updated: December 2026._
+
+Techhub ("we", "us") is operated by Exposition. This policy explains what personal data we
+collect, why, and the rights you have over it under Sri Lanka's Personal Data Protection Act,
+No. 9 of 2022 ("the PDPA").
+
+## Data we collect
+
+Each item says what it is for and who can see it.
+
+- **Name, email address and profile photo** from Google or LinkedIn when you log in: to create
+  your account and sign you in. Your name and photo are shown on your profile. Your email is
+  never shown on your profile or to other users; only our admins can look it up, when they need
+  to contact you about an event you submitted.
+- **Handle and display name**: your profile address and name. Public.
+- **Role, bio, organisation and links** (optional): so people know who they're talking to.
+  Public, on your profile.
+- **City and interests** (optional): city lets us show you events near you; interests power the
+  "For you" filter. Only you can see them.
+- **Institution** (optional): we use this to show you events hosted by your institution. It isn't
+  shown on your profile unless you turn on "Show my institution".
+- **Interested and Going reactions**: to keep your list and show totals on each event. Others see
+  counts only. Your upcoming Going events appear on your profile only if you turn on "Show events
+  I'm going to".
+- **Confirmation that you're 16 or older**: our minimum age for accounts (see the terms). Not
+  shown to anyone.
+- **Events, comments and page listings** you create: to publish them. Public once approved.
+- **Reports** you make: to moderate content. Only you and our admins.
+- **A sign-in session cookie**: to keep you signed in.
+
+We don't ask for your phone number or birthday. We set no analytics, advertising or third-party
+tracking cookies, and load no third-party tracking or ad scripts. Our admins can see the actions
+taken on content (who approved, edited or reported what) in an audit log.
+
+## Why we use it
+
+To operate the directory (showing events, letting you submit and manage them), to moderate
+content (reviewing submissions and reports), and to keep accounts secure. We do not sell personal
+data, and we do not use it for advertising. We don't send you emails today; if we start, we'll
+update this policy first.
+
+## Where it is stored
+
+Our database and file storage (Supabase) run in the Mumbai (India) region. Our web servers and
+bot protection (Cloudflare) run on a global edge network. Encrypted database backups are kept as
+GitHub Actions artifacts. Sign-in is handled by Google or LinkedIn under their own privacy
+policies. These providers process data on our instructions, which means your data is processed
+outside Sri Lanka.
+
+## How long we keep it
+
+- Your account data: while your account is active. You can delete your account at any time from
+  your profile. That removes your profile, private profile fields, institution requests,
+  reactions and follows. Your comments stay with the author shown as "Deleted user", and events
+  you submitted stay published without your name attached.
+- Rejected event submissions: 90 days.
+- Institution requests: 90 days after we accept or decline them.
+- The audit log of admin and moderation actions: at least 1 year.
+- Encrypted backups: 35 days, so deleted data can remain in a backup until it expires.
+
+## Your rights
+
+Under the PDPA you can ask us to access, correct, or erase your personal data, or object to how
+it is processed. Most of this is self-service: edit your profile or delete your account directly.
+For anything else - including removal requests from someone named in an event's People section
+who isn't a Techhub user themselves - contact us (below).
+
+## Changes
+
+We'll update this page if what we collect or why changes, and keep the "last updated" date
+current.
+
+## Contact
+
+For privacy questions, data requests, or to report a problem: **privacy@exposition.lk**.`,
+    termsTitle: "Terms of use",
+    termsMd: `_Last updated: December 2026._
+
+By using Techhub you agree to these terms.
+
+## Who can use Techhub
+
+Anyone can browse Techhub without an account. To create an account you must be 16 or older; you
+confirm this when you set up your account. If we learn that an account belongs to someone under
+16, we'll close it.
+
+## What Techhub is
+
+Techhub is a directory of tech events in Sri Lanka. Anyone can browse it; a logged-in account
+lets you submit events, comment, and manage your own listings.
+
+## Your content
+
+You're responsible for what you submit. Event listings must be genuine, accurate, and for an
+event you're actually organising or authorised to list. Don't submit scams, spam, duplicate
+listings, or misleading registration links. We may edit, reject, unpublish, or remove content
+that violates these terms or our community guidelines, and may suspend or close accounts that
+abuse the platform.
+
+## Moderation and reports
+
+We review submissions and act on reports at our discretion. A report does not automatically
+unpublish anything; our team reviews it first.
+
+## No warranty
+
+Techhub is provided "as is". We don't guarantee that any listed event will happen, that
+information submitted by organisers is accurate, or that the service will be uninterrupted. We
+are not a party to any event you register for and are not responsible for what happens there.
+
+## Liability
+
+To the extent permitted by law, Exposition is not liable for indirect or consequential losses
+arising from your use of Techhub.
+
+## Governing law
+
+These terms are governed by the laws of Sri Lanka.
+
+## Changes
+
+We may update these terms; continued use after a change means you accept the update.
+
+## Contact
+
+**privacy@exposition.lk**.`,
+    guidelinesTitle: "Community guidelines",
+    guidelinesMd: `We want Techhub to stay a trustworthy, useful directory. A few rules:
+
+## Submitting events
+
+- List only events that are real, happening, and that you're organising or authorised to list.
+- Give accurate dates, venue, and registration details - don't use a misleading registration
+  link, and don't list the same event twice.
+- Cover images and descriptions should represent the event honestly.
+
+## Comments
+
+- Be respectful. No harassment, hate speech, or spam.
+- Don't post scam or suspicious links.
+
+## If something looks wrong
+
+Use **Report this event** on any live event page, or report a comment, if you spot a scam,
+wrong information, spam, a duplicate listing, or anything else that breaks these guidelines.
+Our admins review every report.
+
+## Enforcement
+
+Depending on severity, we may edit or reject a submission, unpublish an event, hide a comment, or
+suspend an account. Repeated or serious violations can lead to a permanent account suspension.`,
+    contactTitle: "Contact",
+    contactIntro:
+      "For privacy requests, takedown requests, page ownership claims, or anything a report on the site doesn't cover, email us directly.",
+  },
 } as const;

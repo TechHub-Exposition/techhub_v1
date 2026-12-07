@@ -288,6 +288,13 @@ environment setup" PDF the lead hands out. Summary:
   zone settings above.
 - LinkedIn login (needs the Exposition company page).
 - Google Search Console and Google brand verification, after the domain, `/privacy` and `/terms`
-  are live.
+  are live. Once verification runs, also paste the `/privacy` URL into Google Auth Platform >
+  Branding > "Privacy policy link" (FR-LEGAL-1's acceptance: the consent screen shows it).
+- Cloudflare Email Routing for `privacy@exposition.lk` (FR-LEGAL-2: takedown requests and page
+  claims), once the `exposition.lk` zone is on Cloudflare: Email > Email Routing > add the
+  destination address and a catch-all or per-address rule forwarding to a team inbox.
+- The lead to review `/privacy`, `/terms` and `/guidelines`' actual text before launch
+  (NFR-PRIV-4's acceptance): this PR drafts them against the SRS and Sri Lanka PDPA No. 9 of
+  2022, but legal copy is reviewed by a human, not self-certified by the agent that wrote it.
 - `SUPABASE_DB_URL` in the `dev` GitHub environment, so `main` migrates dev automatically.
 - Backups: create the `backup` environment and key pair, then run the restore drill (#13).

@@ -7,6 +7,22 @@ const scriptSrc = (csp: string) =>
     .map((d) => d.trim())
     .find((d) => d.startsWith("script-src "));
 
+const connectSrc = (csp: string) =>
+  csp
+    .split(";")
+    .map((d) => d.trim())
+    .find((d) => d.startsWith("connect-src "));
+
+/** NFR-PRIV-3: no third-party trackers or ad scripts - only self, Supabase and Turnstile. */
+const ALLOWED_CSP_HOSTS = [process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", "https://challenges.cloudflare.com"];
+function assertOnlyAllowedHosts(directiveValue: string | undefined) {
+  const tokens = (directiveValue ?? "").split(" ").slice(1); // drop the directive name
+  for (const token of tokens) {
+    if (!token.startsWith("http")) continue; // 'self', 'unsafe-inline', 'nonce-...', etc.
+    expect(ALLOWED_CSP_HOSTS).toContain(token);
+  }
+}
+
 describe("baseSecurityHeaders (SEC-9)", () => {
   it("sets the baseline headers and no CSP (CSP is per route: next.config.ts or middleware)", () => {
     const headers = new Map(baseSecurityHeaders().map((h) => [h.key, h.value]));
@@ -28,6 +44,12 @@ describe("buildStaticCsp (SEC-9)", () => {
     expect(csp).not.toContain("nonce-");
     expect(csp).toContain("frame-ancestors 'none'");
   });
+
+  it("allows only self, Supabase and Turnstile in script-src and connect-src (NFR-PRIV-3)", () => {
+    const csp = buildStaticCsp();
+    assertOnlyAllowedHosts(scriptSrc(csp));
+    assertOnlyAllowedHosts(connectSrc(csp));
+  });
 });
 
 describe("buildDynamicCsp (SEC-9)", () => {
@@ -38,5 +60,11 @@ describe("buildDynamicCsp (SEC-9)", () => {
     expect(scriptSrc(csp)).toBe(`script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com`);
     expect(scriptSrc(csp)).not.toContain("'unsafe-inline'");
     expect(csp).toContain("frame-ancestors 'none'");
+  });
+
+  it("allows only self, Supabase and Turnstile in script-src and connect-src (NFR-PRIV-3)", () => {
+    const csp = buildDynamicCsp("test-nonce-123");
+    assertOnlyAllowedHosts(scriptSrc(csp));
+    assertOnlyAllowedHosts(connectSrc(csp));
   });
 });
