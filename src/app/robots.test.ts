@@ -7,7 +7,7 @@ describe("robots.txt (FR-SEO-6)", () => {
 
   it("allows public routes and disallows private ones", () => {
     expect(rule.allow).toBe("/");
-    expect(rule.disallow).toEqual(["/admin", "/me", "/submit", "/api"]);
+    expect(rule.disallow).toEqual(["/admin", "/me", "/submit", "/api", "/search"]);
   });
 
   it("points at the sitemap index on the production origin", () => {

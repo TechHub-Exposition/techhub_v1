@@ -73,6 +73,10 @@ export function EventSearchForm({ search, options }: {
           <SearchSelect name="price" label={labels.price} value={search.price} options={[{ slug: "free", name: labels.free }]} />
           <SearchSelect name="date" label={labels.date} value={search.date}
             options={searchDates.map((slug) => ({ slug, name: labels.dates[slug] }))} />
+          <label className="flex items-center gap-2 self-end text-sm">
+            <input type="checkbox" name="past" value="1" defaultChecked={search.past === "1"} className="size-5 accent-gold-200" />
+            {labels.past}
+          </label>
           <div className="search-date-range gap-4 sm:col-span-2 sm:grid-cols-2 lg:col-span-3">
             <label className="flex min-w-0 flex-col gap-1.5 text-sm">
               {labels.from}

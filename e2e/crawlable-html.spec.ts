@@ -34,7 +34,7 @@ test.describe("crawlable HTML, no JS", () => {
     const res = await request.get("/robots.txt");
     expect(res.status()).toBe(200);
     const body = await res.text();
-    for (const path of ["/admin", "/me", "/submit", "/api"]) {
+    for (const path of ["/admin", "/me", "/submit", "/api", "/search"]) {
       expect(body).toContain(`Disallow: ${path}`);
     }
     expect(body).toContain("Sitemap: https://techhub.exposition.lk/sitemap.xml");

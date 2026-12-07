@@ -9,7 +9,7 @@ describe("public event search query strings", () => {
     const params = {
       q: "Flutter & Dart", type: "workshops", subtype: "hands-on", topic: "mobile", city: "malabe",
       institution: "sliit", mode: "in_person", date: "custom", from: "2026-12-01", to: "2026-12-31",
-      price: "free", after: "2026-12-04T12:00:00.123456+05:30", afterId: "30000000-0000-4000-8000-000000000001",
+      price: "free", past: "1", after: "2026-12-04T12:00:00.123456+05:30", afterId: "30000000-0000-4000-8000-000000000001",
     };
     const url = new URL(eventSearchHref(parse(params)), "https://techhub.example");
     expect(url.pathname).toBe("/search");
@@ -56,5 +56,6 @@ describe("Sri Lanka calendar windows", () => {
       from: "2028-02-29T00:00:00+05:30", to: "2028-03-01T00:00:00+05:30",
     });
     expect(searchDateRange(parse({}), sunday)).toEqual({ from: sunday.toISOString() });
+    expect(searchDateRange(parse({ past: "1" }), sunday)).toEqual({ from: "-infinity" });
   });
 });

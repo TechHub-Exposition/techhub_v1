@@ -100,6 +100,7 @@ export const messages = {
     dates: { today: "Today", weekend: "This weekend", week: "This week", month: "This month", custom: "Custom range" },
     from: "From date",
     to: "Through date",
+    past: "Include past events",
     any: "Any",
     submit: "Search events",
     clear: "Clear filters",

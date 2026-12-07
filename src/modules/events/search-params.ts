@@ -20,6 +20,8 @@ const searchFields = z.object({
   from: day,
   to: day,
   price: optional(z.literal("free")),
+  /** FR-DISC-8: include events that have ended. Only widens the default "from now" window. */
+  past: optional(z.literal("1")),
   after: optional(z.iso.datetime({ offset: true }).max(40)),
   afterId: optional(z.uuid()),
 });
@@ -49,8 +51,8 @@ const SLT_OFFSET_MS = 330 * 60_000;
 const DAY_MS = 86_400_000;
 
 /** Bounded filters use local calendar days and an exclusive end. Week starts on Monday. */
-export function searchDateRange({ date, from, to }: EventSearch, now: Date): { from: string; to?: string } {
-  if (!date) return { from: now.toISOString() };
+export function searchDateRange({ date, from, to, past }: EventSearch, now: Date): { from: string; to?: string } {
+  if (!date) return { from: past ? "-infinity" : now.toISOString() };
 
   const local = new Date(now.getTime() + SLT_OFFSET_MS);
   const today = local.toISOString().slice(0, 10);
@@ -70,6 +72,7 @@ export function searchDateRange({ date, from, to }: EventSearch, now: Date): { f
 
 export function searchLandingHref(search: EventSearch, now: Date): string | null {
   const { q, type, subtype, topic, city, institution, mode, date, price } = search;
+  // Landing pages list recent past events too, so `past` doesn't rule a landing link out.
   if (q || price || (mode && mode !== "online")) return null;
 
   let month: string | undefined;
