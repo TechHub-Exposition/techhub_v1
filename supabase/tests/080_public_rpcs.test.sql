@@ -79,6 +79,54 @@ select is((select array_agg(id) from public.search_events(p_q => 'quokka')),
   array['30000000-0000-4000-8000-000000000004'::uuid], 'search matches the host page name (FR-DISC-4)');
 select is((select count(*) from public.search_events(p_q => 'wombat'))::int, 0,
   'a pending host page''s name does not match');
+select is((select count(*) from public.search_events(p_q => 'Zebra Pending Meetup'))::int, 0,
+  'pending events stay out of public search even for an exact title');
+select is((select count(*) from public.search_events(p_q => 'no,such(query)'))::int, 0,
+  'query punctuation is handled as search text');
+
+-- Add the hybrid fixtures after the earlier count assertions. Their starts straddle the weekend.
+reset role;
+with weekend as (
+  select date_trunc('week', now() at time zone 'Asia/Colombo') + interval '12 days' as saturday
+)
+insert into public.events (id, type, subtype, topics, title, summary, starts_at, ends_at, mode,
+  venue_name, city, registration_mode, price_lkr, host_institution_id, status, submitted_by, approved_at)
+select fixture.id::uuid, 'hackathons', 'ctf', '{security}', 'Oryx CTF ' || fixture.label,
+  'A hybrid CTF with both local and remote participants.',
+  (weekend.saturday + fixture.start_offset) at time zone 'Asia/Colombo',
+  (weekend.saturday + fixture.start_offset + interval '2 hours') at time zone 'Asia/Colombo',
+  'hybrid', 'Main hall', 'malabe', 'none', 0, (select id from public.institutions where slug = 'sliit'),
+  'approved', '10000000-0000-4000-8000-000000000003', now()
+from weekend cross join (values
+  ('30000000-0000-4000-8000-000000000006', 'Friday', interval '-1 second'),
+  ('30000000-0000-4000-8000-000000000007', 'Saturday', interval '0 seconds'),
+  ('30000000-0000-4000-8000-000000000008', 'Monday', interval '2 days')
+) as fixture(id, label, start_offset);
+set local role anon;
+
+select is((select count(*) from public.search_events(p_q => 'oryx', p_mode => 'in_person'))::int, 3,
+  'hybrid events match in-person search');
+select is((select count(*) from public.search_events(p_q => 'oryx', p_mode => 'online'))::int, 3,
+  'hybrid events match online search');
+select ok(not exists (select 1 from public.search_events(p_q => 'zebra', p_mode => 'hybrid')),
+  'hybrid-only search does not include single-mode events');
+select ok(exists (select 1 from public.search_events(p_type => 'hackathons', p_limit => 100) where title = 'Zebra Capture The Flag'), 'type filter alone');
+select ok(exists (select 1 from public.search_events(p_subtype => 'ctf', p_limit => 100) where title = 'Zebra Capture The Flag'), 'subtype filter alone');
+select ok(exists (select 1 from public.search_events(p_topic => 'security', p_limit => 100) where title = 'Zebra Capture The Flag'), 'topic filter alone');
+select ok(exists (select 1 from public.search_events(p_city => 'malabe', p_limit => 100) where title = 'Zebra Capture The Flag'), 'city filter alone');
+select ok(exists (select 1 from public.search_events(p_institution => (select id from public.institutions where slug = 'sliit'), p_limit => 100)
+  where title = 'Zebra Capture The Flag'), 'institution filter alone');
+select ok(not exists (select 1 from public.search_events(p_free => true, p_from => '-infinity', p_limit => 100) where price_lkr > 0),
+  'free filter excludes paid events');
+with weekend as (
+  select date_trunc('week', now() at time zone 'Asia/Colombo') + interval '12 days' as saturday
+)
+select is((select array_agg(e.id) from weekend, public.search_events(
+    p_q => 'oryx', p_type => 'hackathons', p_subtype => 'ctf', p_topic => 'security', p_city => 'malabe',
+    p_institution => (select id from public.institutions where slug = 'sliit'), p_free => true, p_mode => 'online',
+    p_from => weekend.saturday at time zone 'Asia/Colombo',
+    p_to => (weekend.saturday + interval '2 days') at time zone 'Asia/Colombo') e),
+  array['30000000-0000-4000-8000-000000000007'::uuid], 'all filters combine and the local calendar window is half-open');
 reset role;
 
 -- institution_feed (FR-INST-5)

@@ -30,7 +30,12 @@ export default async function HomePage() {
       <InstitutionFeedSection />
 
       <div className="card">
-        <h2 className="text-xl font-bold text-fg">{messages.home.upcoming}</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-xl font-bold text-fg">{messages.home.upcoming}</h2>
+          <Link href="/search" prefetch={false} className="text-sm font-medium text-gold-200 underline">
+            {messages.search.heading}
+          </Link>
+        </div>
         {events.length === 0 ? (
           <p className="mt-2 text-fg-muted">{messages.home.empty}</p>
         ) : (

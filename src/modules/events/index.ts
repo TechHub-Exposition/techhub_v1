@@ -61,3 +61,6 @@ export {
   type LandingFilter,
 } from "./landing";
 export { getHubLinks, getLandingPage, type LandingPageData } from "./landing-queries";
+export { EventSearchForm } from "./event-search-form";
+export { eventSearchHref, parseEventSearch, recoverSearchFields } from "./search-params";
+export { loadEventSearchOptions, searchPublicEvents } from "./search-queries";

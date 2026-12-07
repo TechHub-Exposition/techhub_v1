@@ -142,6 +142,9 @@
            focus:border-gold-400 focus:outline-none;
   }
 
+  .search-date-range { display: none; }
+  fieldset:has(select[name="date"] option[value="custom"]:checked) .search-date-range { display: grid; }
+
   /* Login sheet (FR-AUTH-3): bottom sheet on mobile, centred modal from sm up. A native <dialog>. */
   .login-sheet {
     @apply fixed inset-x-0 bottom-0 top-auto m-0 w-full max-w-none rounded-t-2xl border border-line-strong
