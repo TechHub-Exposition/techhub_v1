@@ -3,6 +3,7 @@
 import type { z } from "zod";
 import { messages } from "@/lib/messages/en";
 import { createUserClient } from "@/lib/supabase/server";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import {
   needsPublicRevalidation,
   publishedOnInsert,
@@ -10,9 +11,13 @@ import {
 } from "./lifecycle";
 import { revalidatePublishedEvent } from "./revalidation";
 import {
+  cancelEventSchema,
   editEventSchema,
   submitEventSchema,
+  type CancelEventInput,
   type EditEventInput,
+  type PersonInput,
+  type ScheduleItemInput,
   type SubmitEventInput,
   type ActionResult,
 } from "./schemas";
@@ -33,6 +38,7 @@ function mapEventError(rawMessage: string | undefined): string {
   if (msg.includes("forbidden")) return messages.errors.forbidden;
   if (msg.includes("rate_limited")) return messages.errors.rateLimited;
   if (msg.includes("not_found")) return messages.errors.notFound;
+  if (msg.includes("not_cancellable")) return messages.errors.notCancellable;
   if (msg.includes("row-level security")) return messages.errors.forbidden;
   return messages.errors.generic;
 }
@@ -55,7 +61,9 @@ function revalidateSafely(params: Parameters<typeof revalidatePublishedEvent>[0]
 
 export async function submitEventAction(
   input: SubmitEventInput,
-): Promise<ActionResult<{ slug: string; status: string; autoApproved: boolean }>> {
+): Promise<
+  ActionResult<{ slug: string; status: string; autoApproved: boolean; sectionsWarning?: boolean }>
+> {
   const parsed = submitEventSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
 
@@ -65,8 +73,15 @@ export async function submitEventAction(
     return { ok: false, error: messages.errors.authRequired };
   }
 
+  // FR-SUB-4: verified before anything is written, and never sent to the DB as an event field.
+  // submitter_note, people and schedule are written separately after the event has an id.
+  const { turnstileToken, submitter_note, people, schedule, ...fields } = parsed.data;
+  if (!(await verifyTurnstileToken(turnstileToken))) {
+    return { ok: false, error: messages.errors.turnstileFailed };
+  }
+
   const insertPayload = {
-    ...parsed.data,
+    ...fields,
     subtype: parsed.data.subtype === "" ? null : parsed.data.subtype,
     description_md: parsed.data.description_md === "" ? null : parsed.data.description_md,
     venue_name: parsed.data.venue_name === "" ? null : parsed.data.venue_name,
@@ -85,12 +100,17 @@ export async function submitEventAction(
   const { data, error } = await supabase
     .from("events")
     .insert(insertPayload)
-    .select("slug, status, auto_approved, host_page_id, submitted_by")
+    .select("id, slug, status, auto_approved, host_page_id, submitted_by")
     .single();
 
   if (error) {
     return { ok: false, error: mapEventError(error.message) };
   }
+
+  // Best effort, same reasoning as revalidateSafely: the event itself is already correctly saved
+  // (pending or auto-published), so a note or a section row failing to write must not tell the
+  // submitter nothing happened. The submitter can add them later from the edit form (#30).
+  const sectionsWarning = !(await writeSections(supabase, data.id, { submitter_note, people, schedule }));
 
   if (publishedOnInsert(data)) {
     const [pageHandle, profileHandle] = await Promise.all([
@@ -105,6 +125,7 @@ export async function submitEventAction(
     slug: data.slug,
     status: data.status,
     autoApproved: data.auto_approved,
+    ...(sectionsWarning ? { sectionsWarning: true } : {}),
   };
 }
 
@@ -178,8 +199,97 @@ export async function editEventAction(
 }
 
 /* ------------------------------------------------------------------ */
+/*  Cancel event (FR-SUB-9)                                           */
+/* ------------------------------------------------------------------ */
+
+export async function cancelEventAction(input: CancelEventInput): Promise<ActionResult> {
+  const parsed = cancelEventSchema.safeParse(input);
+  if (!parsed.success) return invalid(parsed.error);
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { data: currentEvent, error: readError } = await supabase
+    .from("events")
+    .select("slug, host_page_id, submitted_by")
+    .eq("id", parsed.data.eventId)
+    .maybeSingle();
+  if (readError) {
+    return { ok: false, error: mapEventError(readError.message) };
+  }
+  if (!currentEvent) {
+    return { ok: false, error: messages.errors.notFound };
+  }
+
+  const { error } = await supabase.rpc("cancel_event", { p_event_id: parsed.data.eventId });
+  if (error) {
+    return { ok: false, error: mapEventError(error.message) };
+  }
+
+  // Still public at the same URL (with a cancelled banner), so the cache must drop the old copy now.
+  const [pageHandle, profileHandle] = await Promise.all([
+    resolvePageHandle(supabase, currentEvent.host_page_id),
+    resolveProfileHandle(supabase, currentEvent.submitted_by),
+  ]);
+  revalidateSafely({ slug: currentEvent.slug, pageHandle, profileHandle });
+
+  return { ok: true };
+}
+
+/* ------------------------------------------------------------------ */
 /*  Helpers                                                           */
 /* ------------------------------------------------------------------ */
+
+/** The note and the People/Schedule rows for a freshly inserted event. Returns false on any failure. */
+async function writeSections(
+  supabase: Awaited<ReturnType<typeof createUserClient>>,
+  eventId: string,
+  sections: { submitter_note?: string; people?: PersonInput[]; schedule?: ScheduleItemInput[] },
+): Promise<boolean> {
+  let ok = true;
+  if (sections.submitter_note) {
+    const { error } = await supabase
+      .from("event_review")
+      .update({ submitter_note: sections.submitter_note })
+      .eq("event_id", eventId);
+    if (error) {
+      console.error("submitter_note write failed", error.message);
+      ok = false;
+    }
+  }
+  if (sections.people?.length) {
+    const rows = sections.people.map((p) => ({
+      event_id: eventId,
+      name: p.name,
+      role: p.role,
+      title: p.title || null,
+    }));
+    const { error } = await supabase.from("event_people").insert(rows);
+    if (error) {
+      console.error("event_people write failed", error.message);
+      ok = false;
+    }
+  }
+  if (sections.schedule?.length) {
+    const rows = sections.schedule.map((s) => ({
+      event_id: eventId,
+      starts_at: s.starts_at,
+      ends_at: s.ends_at || null,
+      title: s.title,
+      description: s.description || null,
+      track: s.track || null,
+    }));
+    const { error } = await supabase.from("event_schedule").insert(rows);
+    if (error) {
+      console.error("event_schedule write failed", error.message);
+      ok = false;
+    }
+  }
+  return ok;
+}
 
 async function resolveProfileHandle(
   supabase: Awaited<ReturnType<typeof createUserClient>>,

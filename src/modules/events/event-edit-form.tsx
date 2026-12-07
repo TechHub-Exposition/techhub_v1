@@ -1,0 +1,337 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { startTransition, useState, type ReactNode } from "react";
+import { messages } from "@/lib/messages/en";
+import { cancelEventAction, editEventAction } from "./actions";
+import type { EventDetail } from "./queries";
+import { fromSltInputValue, toSltInputValue } from "./slt-datetime";
+
+const f = messages.eventEdit;
+
+/** Small local field wrapper; events can't import identity's (module boundaries, UI-1). */
+function Field({ id, label, help, children }: { id: string; label: string; help?: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-semibold text-fg">
+        {label}
+      </label>
+      {children}
+      {help && <p className="text-xs text-fg-muted">{help}</p>}
+    </div>
+  );
+}
+
+type FormState = {
+  title: string;
+  summary: string;
+  description_md: string;
+  starts_at: string;
+  ends_at: string;
+  mode: "in_person" | "online" | "hybrid";
+  venue_name: string;
+  address: string;
+  city: string;
+  online_url: string;
+  registration_mode: "url" | "none";
+  registration_url: string;
+  photo_album_url: string;
+  price_lkr: string;
+  capacity: string;
+  tags: string;
+};
+
+function initialState(event: EventDetail): FormState {
+  return {
+    title: event.title,
+    summary: event.summary,
+    description_md: event.descriptionMd ?? "",
+    starts_at: toSltInputValue(event.startsAt),
+    ends_at: toSltInputValue(event.endsAt),
+    mode: event.mode,
+    venue_name: event.venueName ?? "",
+    address: event.address ?? "",
+    city: event.city ?? "",
+    online_url: event.onlineUrl ?? "",
+    registration_mode: event.registrationMode,
+    registration_url: event.registrationUrl ?? "",
+    photo_album_url: event.photoAlbumUrl ?? "",
+    price_lkr: event.priceLkr === null ? "" : String(event.priceLkr),
+    capacity: event.capacity === null ? "" : String(event.capacity),
+    tags: event.tags.join(", "),
+  };
+}
+
+/** FR-SUB-8, -9 (#30): the owner's edit form and cancel button. */
+export function EventEditForm({ event }: { event: EventDetail }) {
+  const router = useRouter();
+  const [form, setForm] = useState<FormState>(() => initialState(event));
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelled, setCancelled] = useState(Boolean(event.cancelledAt));
+
+  function set<K extends keyof FormState>(key: K, value: FormState[K]) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function save() {
+    setPending(true);
+    setError(null);
+    setNotice(null);
+    startTransition(async () => {
+      // <input type="datetime-local"> only round-trips to the minute, so an untouched field must
+      // send the original full-precision timestamp back rather than a truncated one - otherwise
+      // every save looks like a schedule change and wrongly triggers re-review (FR-SUB-8).
+      const startsAt =
+        form.starts_at === toSltInputValue(event.startsAt) ? event.startsAt : fromSltInputValue(form.starts_at);
+      const endsAt =
+        form.ends_at === toSltInputValue(event.endsAt) ? event.endsAt : fromSltInputValue(form.ends_at);
+      const result = await editEventAction({
+        eventId: event.id,
+        title: form.title,
+        summary: form.summary,
+        description_md: form.description_md,
+        starts_at: startsAt,
+        ends_at: endsAt,
+        mode: form.mode,
+        venue_name: form.venue_name,
+        address: form.address,
+        city: form.city,
+        online_url: form.online_url,
+        registration_mode: form.registration_mode,
+        registration_url: form.registration_url,
+        photo_album_url: form.photo_album_url,
+        price_lkr: form.price_lkr === "" ? null : Number(form.price_lkr),
+        capacity: form.capacity === "" ? null : Number(form.capacity),
+        tags: form.tags
+          .split(",")
+          .map((t) => t.trim())
+          .filter(Boolean),
+      });
+      setPending(false);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setNotice(result.publishedWithoutReview ? f.saved : f.reReviewNotice);
+      router.refresh();
+    });
+  }
+
+  function cancelEvent() {
+    if (!window.confirm(f.cancelConfirm)) return;
+    setCancelling(true);
+    setError(null);
+    startTransition(async () => {
+      const result = await cancelEventAction({ eventId: event.id });
+      setCancelling(false);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setCancelled(true);
+      router.refresh();
+    });
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <form
+        className="card flex flex-col gap-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
+        <Field id="title" label={f.title}>
+          <input
+            id="title"
+            className="input"
+            value={form.title}
+            maxLength={120}
+            required
+            onChange={(e) => set("title", e.target.value)}
+          />
+        </Field>
+        <Field id="summary" label={f.summary}>
+          <textarea
+            id="summary"
+            className="input min-h-20"
+            value={form.summary}
+            maxLength={300}
+            required
+            onChange={(e) => set("summary", e.target.value)}
+          />
+        </Field>
+        <Field id="description" label={f.description} help={f.descriptionHelp}>
+          <textarea
+            id="description"
+            className="input min-h-32"
+            value={form.description_md}
+            maxLength={10000}
+            onChange={(e) => set("description_md", e.target.value)}
+          />
+        </Field>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field id="starts_at" label={f.starts}>
+            <input
+              id="starts_at"
+              type="datetime-local"
+              className="input"
+              value={form.starts_at}
+              required
+              onChange={(e) => set("starts_at", e.target.value)}
+            />
+          </Field>
+          <Field id="ends_at" label={f.ends}>
+            <input
+              id="ends_at"
+              type="datetime-local"
+              className="input"
+              value={form.ends_at}
+              required
+              onChange={(e) => set("ends_at", e.target.value)}
+            />
+          </Field>
+        </div>
+        <Field id="mode" label={f.mode}>
+          <select
+            id="mode"
+            className="input"
+            value={form.mode}
+            onChange={(e) => set("mode", e.target.value as FormState["mode"])}
+          >
+            <option value="in_person">{f.modeInPerson}</option>
+            <option value="online">{f.modeOnline}</option>
+            <option value="hybrid">{f.modeHybrid}</option>
+          </select>
+        </Field>
+        {form.mode !== "online" && (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field id="venue_name" label={f.venueName}>
+              <input
+                id="venue_name"
+                className="input"
+                value={form.venue_name}
+                maxLength={120}
+                onChange={(e) => set("venue_name", e.target.value)}
+              />
+            </Field>
+            <Field id="city" label={f.city} help={f.cityHelp}>
+              <input id="city" className="input" value={form.city} onChange={(e) => set("city", e.target.value)} />
+            </Field>
+            <Field id="address" label={f.address}>
+              <input
+                id="address"
+                className="input"
+                value={form.address}
+                maxLength={300}
+                onChange={(e) => set("address", e.target.value)}
+              />
+            </Field>
+          </div>
+        )}
+        {form.mode !== "in_person" && (
+          <Field id="online_url" label={f.onlineUrl}>
+            <input
+              id="online_url"
+              type="url"
+              className="input"
+              value={form.online_url}
+              onChange={(e) => set("online_url", e.target.value)}
+            />
+          </Field>
+        )}
+        <Field id="registration_mode" label={f.registrationMode}>
+          <select
+            id="registration_mode"
+            className="input"
+            value={form.registration_mode}
+            onChange={(e) => set("registration_mode", e.target.value as FormState["registration_mode"])}
+          >
+            <option value="url">{f.registrationModeUrl}</option>
+            <option value="none">{f.registrationModeNone}</option>
+          </select>
+        </Field>
+        {form.registration_mode === "url" && (
+          <Field id="registration_url" label={f.registrationUrl}>
+            <input
+              id="registration_url"
+              type="url"
+              className="input"
+              value={form.registration_url}
+              onChange={(e) => set("registration_url", e.target.value)}
+            />
+          </Field>
+        )}
+        <Field id="photo_album_url" label={f.photoAlbumUrl}>
+          <input
+            id="photo_album_url"
+            type="url"
+            className="input"
+            value={form.photo_album_url}
+            onChange={(e) => set("photo_album_url", e.target.value)}
+          />
+        </Field>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Field id="price_lkr" label={f.price} help={f.priceHelp}>
+            <input
+              id="price_lkr"
+              type="number"
+              min={0}
+              className="input"
+              value={form.price_lkr}
+              onChange={(e) => set("price_lkr", e.target.value)}
+            />
+          </Field>
+          <Field id="capacity" label={f.capacity}>
+            <input
+              id="capacity"
+              type="number"
+              min={1}
+              max={100000}
+              className="input"
+              value={form.capacity}
+              onChange={(e) => set("capacity", e.target.value)}
+            />
+          </Field>
+        </div>
+        <Field id="tags" label={f.tags} help={f.tagsHelp}>
+          <input id="tags" className="input" value={form.tags} onChange={(e) => set("tags", e.target.value)} />
+        </Field>
+
+        {error && (
+          <p role="alert" className="text-sm text-danger">
+            {error}
+          </p>
+        )}
+        {notice && !error && (
+          <p aria-live="polite" className="text-sm text-success">
+            {notice}
+          </p>
+        )}
+
+        <button type="submit" className="btn-primary self-start" disabled={pending}>
+          {pending ? f.saving : f.save}
+        </button>
+      </form>
+
+      {event.status === "approved" && (
+        <section className="card flex flex-col gap-3 border-danger/40">
+          <h2 className="eyebrow text-danger">{f.dangerZone}</h2>
+          {cancelled ? (
+            <p className="text-sm text-fg-muted">{f.cancelledNotice}</p>
+          ) : (
+            <>
+              <p className="text-sm text-fg-muted">{f.cancelHelp}</p>
+              <button type="button" className="btn-danger self-start" disabled={cancelling} onClick={cancelEvent}>
+                {cancelling ? f.cancelling : f.cancelEvent}
+              </button>
+            </>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

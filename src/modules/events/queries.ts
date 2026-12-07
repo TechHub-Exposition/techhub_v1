@@ -492,6 +492,21 @@ export async function getPublicCalendarEvent(slug: string) {
  * FR-EVT-4: Dynamic user-scoped query for /me/events/[slug] (submitter or admin viewing
  * pending/rejected events). RLS enforces access.
  */
+/**
+ * FR-SUB-8 (#30): whether the caller may edit this event (owner, host-page owner or admin). UX
+ * only: RLS, the re-review trigger and cancel_event enforce the same rule in Postgres. Reuses the
+ * read-only public wrapper around private.can_edit_event().
+ */
+export async function canEditEvent(eventId: string): Promise<boolean> {
+  const supabase = await createUserClient();
+  const { data, error } = await supabase.rpc("can_moderate_event_comments", { p_event_id: eventId });
+  if (error) {
+    console.error("canEditEvent failed:", error);
+    return false;
+  }
+  return data === true;
+}
+
 export async function getRestrictedEventBySlug(slug: string): Promise<EventDetail | null> {
   const supabase = await createUserClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();

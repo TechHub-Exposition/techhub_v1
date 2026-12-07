@@ -193,8 +193,10 @@ and stored as **plain text**:
 - `NEXT_PUBLIC_SITE_URL` = `https://techhub-dev.techhub-exposition.workers.dev` (https, no
   trailing slash)
 - `NEXT_TELEMETRY_DISABLED` = `1`
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY` = `1x00000000000000000000AA` (Cloudflare's always-passes test key; see §7)
 
-Never put a secret key, a `service_role` key or a prod value here, or anywhere in Cloudflare.
+Never put a Supabase secret key, a `service_role` key or a prod value here, or anywhere in Cloudflare
+(the only runtime secret is `TURNSTILE_SECRET`, §7).
 
 **Settings > Domains & Routes > workers.dev**: enable Cloudflare Access so only the team can open
 dev (ENV-6), once Access is available (§6; deferred for now). Add the same URL to the dev Supabase redirect list (above).
@@ -229,6 +231,23 @@ and **D1: Edit** (the deploy writes the prebuilt pages to KV and creates the D1 
    in the account's Workers KV metrics: the Free limit is 1,000 writes/day across dev and prod
    together. That is why `/` revalidates hourly (`revalidate = 3600`); don't shorten ISR timers.
 
+### 7. Turnstile (FR-SUB-4)
+
+Free, no card. The submission form renders the widget with `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and
+the Server Action verifies its token with `TURNSTILE_SECRET` before insert. Missing secret = every
+submission is rejected (fails closed).
+
+| | Site key (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`, build-time, public) | Secret (`TURNSTILE_SECRET`, runtime, server-only) |
+|---|---|---|
+| Local, CI | Cloudflare's always-passes test key `1x00000000000000000000AA` (`.env.example`, `ci.yml`) | test secret `1x0000000000000000000000000000000AA` (`.env.example`) |
+| PR previews | test key, hard-coded in `preview.yml` | inherited from the `techhub-dev` Worker (preview versions share its secrets) |
+| Dev (`techhub-dev`) | test key, in Workers Build variables (§3) | test secret, Worker **Settings > Variables and secrets** (type Secret) |
+| Prod (`techhub`) | real widget's site key, `production` GitHub environment var | real widget's secret: `pnpm exec wrangler secret put TURNSTILE_SECRET --env prod` (lead) |
+
+Create the real widget under **Turnstile > Add widget** (Managed mode, hostname
+`techhub.exposition.lk`) once the domain exists. Test keys on dev are deliberate: dev is not
+protected by Turnstile, the Postgres rate limits still apply.
+
 ### Backups (NFR-REL-1)
 
 R2 needs a card, so the nightly prod dump is an `age`-encrypted GitHub Actions artifact kept 35
@@ -241,7 +260,7 @@ Environments (Settings > Environments):
 
 | Environment | Secrets | Variables |
 |---|---|---|
-| `preview` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (optional; only once Access is enabled, §6) | dev `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` |
+| `preview` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (optional; only once Access is enabled, §6) | dev `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` is hardcoded in `preview.yml` to Cloudflare's published always-passes test key, not a secret) |
 | `dev` | `SUPABASE_DB_URL` (dev), for migrations on `main`. **Not set yet**, so migrations are manual (see above). The dev Worker itself is deployed by Workers Build. | none |
 | `backup` | `SUPABASE_DB_URL` (prod, Session pooler) | `BACKUP_AGE_RECIPIENT` (age public key); no required reviewer; `main` only |
 | `monitoring` | `CF_ANALYTICS_TOKEN` (Account Analytics: Read only), `CLOUDFLARE_ACCOUNT_ID` | `ALERT_ASSIGNEES` (GitHub logins); no required reviewer; `main` only. See `docs/runbooks/monitoring.md` |
