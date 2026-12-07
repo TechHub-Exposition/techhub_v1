@@ -1,7 +1,30 @@
 import { z } from "zod";
-import { crossFieldIssues, eventFields } from "./field-rules";
+import { crossFieldIssues, eventFields, isoDateTime } from "./field-rules";
 
 const uuidOrNull = z.uuid().nullable().optional();
+
+/* ------------------------------------------------------------------ */
+/*  Section schemas (FR-TYPE-9, #26): People and Schedule only in T1 - */
+/*  Organisations, Prizes and FAQ/rules are T1.5. Submit-only: editing */
+/*  sections is deferred to #45 (see the note on EventEditForm).      */
+/* ------------------------------------------------------------------ */
+
+const personSchema = z.object({
+  name: z.string().trim().min(1, "required").max(80, "must be 80 characters or fewer"),
+  role: z.enum(["speaker", "instructor", "judge", "mentor", "panelist", "host"]),
+  title: z.string().trim().max(80, "must be 80 characters or fewer").optional().or(z.literal("")),
+});
+
+const scheduleItemSchema = z.object({
+  starts_at: isoDateTime(),
+  ends_at: isoDateTime().optional().or(z.literal("")),
+  title: z.string().trim().min(1, "required").max(120, "must be 120 characters or fewer"),
+  description: z.string().trim().max(500, "must be 500 characters or fewer").optional().or(z.literal("")),
+  track: z.string().trim().max(40, "must be 40 characters or fewer").optional().or(z.literal("")),
+});
+
+export type PersonInput = z.infer<typeof personSchema>;
+export type ScheduleItemInput = z.infer<typeof scheduleItemSchema>;
 
 /** Fields a submitter may set. Never `status`, `submitted_by`, `auto_approved` (P0 rule 6). */
 const eventInputShape = {
@@ -28,7 +51,13 @@ function addCrossFieldIssues(
 /* ------------------------------------------------------------------ */
 
 export const submitEventSchema = z
-  .object({ ...eventInputShape, turnstileToken: z.string().min(1) })
+  .object({
+    ...eventInputShape,
+    turnstileToken: z.string().min(1),
+    submitter_note: z.string().trim().max(1000).optional().or(z.literal("")),
+    people: z.array(personSchema).max(50).optional(),
+    schedule: z.array(scheduleItemSchema).max(100).optional(),
+  })
   .superRefine((d, ctx) =>
     // On a new event an omitted field is empty, so every cross-field rule applies.
     addCrossFieldIssues(

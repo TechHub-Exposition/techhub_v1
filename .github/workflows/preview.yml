@@ -2,6 +2,7 @@
 # Needs the "preview" GitHub environment: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
 # optional CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET secrets and NEXT_PUBLIC_SUPABASE_URL,
 # NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, NEXT_PUBLIC_SITE_URL vars (all DEV).
+# NEXT_PUBLIC_TURNSTILE_SITE_KEY is Cloudflare's published always-passes test key, not a secret.
 # Until the Cloudflare token exists, `gate` passes and `deploy-preview` and `e2e` show as skipped.
 # Fork and Dependabot PRs get no environment secrets, so they skip the same way.
 
@@ -52,6 +53,7 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v5
