@@ -6,10 +6,95 @@ import { publicEnv } from "@/lib/env";
 import { formatEventDateTimeSlt } from "@/lib/format-slt";
 import { messages } from "@/lib/messages/en";
 import { getHostname, isSafeHttpsUrl } from "@/lib/safe-url";
-import { approveEventAction, rejectEventAction } from "./actions";
+import { approveEventAction, getAdminNoteAction, rejectEventAction, setAdminNoteAction } from "./actions";
+import { changedFields, Diff } from "./diff";
 import type { EventQueueItem } from "./queue";
 
 const m = messages.admin;
+
+// previous_snapshot (to_jsonb(old) - 'search', set only on a re-review) uses the events table's
+// own column names; map item's camelCase fields back to them so Diff lines up before and after.
+function currentSnapshot(item: EventQueueItem): Record<string, unknown> {
+  return {
+    type: item.type,
+    subtype: item.subtype,
+    title: item.title,
+    summary: item.summary,
+    description_md: item.descriptionMd,
+    starts_at: item.startsAt,
+    ends_at: item.endsAt,
+    mode: item.mode,
+    venue_name: item.venueName,
+    address: item.address,
+    city: item.city,
+    online_url: item.onlineUrl,
+    registration_mode: item.registrationMode,
+    registration_url: item.registrationUrl,
+    photo_album_url: item.photoAlbumUrl,
+    price_lkr: item.priceLkr,
+    capacity: item.capacity,
+    tags: item.tags,
+    details: item.details,
+  };
+}
+
+function AdminNote({ eventId }: { eventId: string }) {
+  const [note, setNote] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function load() {
+    if (note !== null) return;
+    setPending(true);
+    setError(null);
+    startTransition(async () => {
+      const result = await getAdminNoteAction({ eventId });
+      setPending(false);
+      if (result.ok) {
+        setNote(result.note ?? "");
+        setDraft(result.note ?? "");
+      } else {
+        setError(result.error);
+      }
+    });
+  }
+
+  function save() {
+    setPending(true);
+    setError(null);
+    startTransition(async () => {
+      const result = await setAdminNoteAction({ eventId, note: draft });
+      setPending(false);
+      if (!result.ok) setError(result.error);
+      else setNote(draft);
+    });
+  }
+
+  return (
+    <details onToggle={(ev) => ev.currentTarget.open && load()}>
+      <summary className="cursor-pointer text-sm font-medium text-fg">{m.adminNoteLabel}</summary>
+      {error && <p className="mt-2 text-sm text-danger">{error}</p>}
+      {note === null ? (
+        pending && <p className="mt-2 text-sm text-fg-muted">{m.loadingAdminNote}</p>
+      ) : (
+        <div className="mt-2 flex flex-col gap-2">
+          <textarea
+            className="input"
+            rows={3}
+            maxLength={2000}
+            value={draft}
+            onChange={(ev) => setDraft(ev.target.value)}
+            disabled={pending}
+          />
+          <button type="button" className="btn-secondary self-start" disabled={pending} onClick={save}>
+            {m.saveNote}
+          </button>
+        </div>
+      )}
+    </details>
+  );
+}
 
 function EventCard({ item }: { item: EventQueueItem }) {
   const router = useRouter();
@@ -47,6 +132,8 @@ function EventCard({ item }: { item: EventQueueItem }) {
     });
   }
 
+  const { before, after } = item.previousSnapshot ? changedFields(item.previousSnapshot, currentSnapshot(item)) : {};
+
   return (
     <div className="card flex flex-col gap-3" data-testid="admin-event-card">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -72,6 +159,7 @@ function EventCard({ item }: { item: EventQueueItem }) {
       )}
 
       <p className="text-sm text-fg">{item.summary}</p>
+      {item.descriptionMd && <p className="whitespace-pre-wrap text-sm text-fg-muted">{item.descriptionMd}</p>}
 
       <dl className="grid grid-cols-2 gap-2 text-sm text-fg-muted">
         <div>
@@ -90,7 +178,40 @@ function EventCard({ item }: { item: EventQueueItem }) {
           <dt className="font-medium text-fg">{m.registrationDomain}</dt>
           <dd>{isSafeHttpsUrl(item.registrationUrl) ? getHostname(item.registrationUrl) : "—"}</dd>
         </div>
+        <div>
+          <dt className="font-medium text-fg">{m.tags}</dt>
+          <dd>{item.tags.length > 0 ? item.tags.join(", ") : "—"}</dd>
+        </div>
+        <div>
+          <dt className="font-medium text-fg">{m.price}</dt>
+          <dd>
+            {item.priceLkr == null
+              ? "—"
+              : item.priceLkr === 0
+                ? m.priceFree
+                : `LKR ${item.priceLkr.toLocaleString("en-LK")}`}
+          </dd>
+        </div>
+        <div>
+          <dt className="font-medium text-fg">{m.capacity}</dt>
+          <dd>{item.capacity ?? "—"}</dd>
+        </div>
+        <div>
+          <dt className="font-medium text-fg">{m.onlineLink}</dt>
+          <dd>{isSafeHttpsUrl(item.onlineUrl) ? getHostname(item.onlineUrl) : "—"}</dd>
+        </div>
+        <div>
+          <dt className="font-medium text-fg">{m.photoAlbumLink}</dt>
+          <dd>{isSafeHttpsUrl(item.photoAlbumUrl) ? getHostname(item.photoAlbumUrl) : "—"}</dd>
+        </div>
       </dl>
+
+      {Object.keys(item.details).length > 0 && (
+        <p className="text-sm text-fg-muted">
+          <span className="font-medium text-fg">{m.typeDetails}: </span>
+          {JSON.stringify(item.details)}
+        </p>
+      )}
 
       {item.submitterNote && (
         <p className="text-sm text-fg-muted">
@@ -98,6 +219,19 @@ function EventCard({ item }: { item: EventQueueItem }) {
           {item.submitterNote}
         </p>
       )}
+
+      {/* A re-review caused only by a section edit snapshots an unchanged event row, so this stays
+          hidden; the section diff itself is in the audit log, not here. */}
+      {item.isResubmission && before && Object.keys(before).length > 0 && (
+        <details>
+          <summary className="cursor-pointer text-sm font-medium text-fg">{m.whatChanged}</summary>
+          <div className="mt-2">
+            <Diff before={before} after={after ?? null} />
+          </div>
+        </details>
+      )}
+
+      <AdminNote eventId={item.id} />
 
       <details>
         <summary className="cursor-pointer text-sm font-medium text-fg">{m.checklistTitle}</summary>

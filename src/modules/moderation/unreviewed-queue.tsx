@@ -9,34 +9,13 @@ import {
   unpublishEventAction,
   type PublishedWithoutReviewRow,
 } from "./actions";
+import { Diff } from "./diff";
 
 const m = messages.admin;
-
-// jsonb values (details, section rows) are objects: String() would print "[object Object]".
-function formatValue(value: unknown): string {
-  if (value === null || value === undefined) return "—";
-  return typeof value === "object" ? JSON.stringify(value) : String(value);
-}
 
 // revert_event_edit() only reverts edits of the events row itself; auto-publications have no
 // "before", and section edits can't be reverted through the events row.
 const REVERTIBLE_ACTIONS = new Set(["event.edited_unreviewed", "event.edited"]);
-
-function Diff({ before, after }: { before: Record<string, unknown> | null; after: Record<string, unknown> | null }) {
-  const keys = Array.from(new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})]));
-  if (keys.length === 0) return null;
-  return (
-    <dl className="grid grid-cols-1 gap-1 text-sm">
-      {keys.map((key) => (
-        <div key={key} className="flex flex-wrap gap-2">
-          <dt className="font-medium text-fg">{key}</dt>
-          <dd className="text-danger line-through">{formatValue(before?.[key])}</dd>
-          <dd className="text-success">{formatValue(after?.[key])}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
 
 function UnreviewedCard({ row }: { row: PublishedWithoutReviewRow }) {
   const router = useRouter();

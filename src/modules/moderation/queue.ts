@@ -36,15 +36,25 @@ export type LinkPageInstitutionInput = z.output<typeof linkPageInstitutionSchema
 export type EventQueueItem = {
   id: string;
   slug: string;
+  type: string;
+  subtype: string | null;
   title: string;
   summary: string;
+  descriptionMd: string | null;
   startsAt: string;
   endsAt: string;
   mode: string;
   venueName: string | null;
+  address: string | null;
   city: string | null;
+  onlineUrl: string | null;
   registrationUrl: string | null;
   registrationMode: string;
+  photoAlbumUrl: string | null;
+  priceLkr: number | null;
+  capacity: number | null;
+  tags: string[];
+  details: Record<string, unknown>;
   coverPath: string | null;
   createdAt: string;
   submitterHandle: string | null;
@@ -53,7 +63,15 @@ export type EventQueueItem = {
   submitterNote: string | null;
   isResubmission: boolean;
   possibleDuplicate: boolean;
+  previousSnapshot: Record<string, unknown> | null;
 };
+
+/** FR-ADM-2, DR-7: the admin-only note, read and set through get/set_admin_note. */
+export const getAdminNoteSchema = z.object({ eventId: z.string().uuid() });
+export type GetAdminNoteInput = z.output<typeof getAdminNoteSchema>;
+
+export const setAdminNoteSchema = z.object({ eventId: z.string().uuid(), note: z.string().trim().max(2000) });
+export type SetAdminNoteInput = z.output<typeof setAdminNoteSchema>;
 
 export type PageQueueItem = {
   id: string;

@@ -16,16 +16,19 @@ import {
 import {
   approveEventSchema,
   approvePageSchema,
+  getAdminNoteSchema,
   getSubmitterContactSchema,
   linkPageInstitutionSchema,
   mergePageSchema,
   rejectEventSchema,
   rejectPageSchema,
   revertEventEditSchema,
+  setAdminNoteSchema,
   type ApproveEventInput,
   type ApprovePageInput,
   type AuditLogRow,
   type EventQueueItem,
+  type GetAdminNoteInput,
   type GetSubmitterContactInput,
   type LinkPageInstitutionInput,
   type MergePageInput,
@@ -33,6 +36,7 @@ import {
   type RejectEventInput,
   type RejectPageInput,
   type RevertEventEditInput,
+  type SetAdminNoteInput,
 } from "./queue";
 
 export type ActionResult<T = void> =
@@ -240,15 +244,25 @@ export async function listPublishedWithoutReview(
 type EventRow = {
   id: string;
   slug: string;
+  type: string;
+  subtype: string | null;
   title: string;
   summary: string;
+  description_md: string | null;
   starts_at: string;
   ends_at: string;
   mode: string;
   venue_name: string | null;
+  address: string | null;
   city: string | null;
+  online_url: string | null;
   registration_url: string | null;
   registration_mode: string;
+  photo_album_url: string | null;
+  price_lkr: number | null;
+  capacity: number | null;
+  tags: string[];
+  details: Record<string, unknown>;
   cover_path: string | null;
   created_at: string;
 };
@@ -261,20 +275,31 @@ function mapEventQueueRow(row: {
   submitter_note: string | null;
   is_resubmission: boolean;
   possible_duplicate: boolean;
+  previous_snapshot: Record<string, unknown> | null;
 }): EventQueueItem {
   const e = row.event;
   return {
     id: e.id,
     slug: e.slug,
+    type: e.type,
+    subtype: e.subtype,
     title: e.title,
     summary: e.summary,
+    descriptionMd: e.description_md,
     startsAt: e.starts_at,
     endsAt: e.ends_at,
     mode: e.mode,
     venueName: e.venue_name,
+    address: e.address,
     city: e.city,
+    onlineUrl: e.online_url,
     registrationUrl: e.registration_url,
     registrationMode: e.registration_mode,
+    photoAlbumUrl: e.photo_album_url,
+    priceLkr: e.price_lkr,
+    capacity: e.capacity,
+    tags: e.tags,
+    details: e.details,
     coverPath: e.cover_path,
     createdAt: e.created_at,
     submitterHandle: row.submitter_handle,
@@ -283,6 +308,7 @@ function mapEventQueueRow(row: {
     submitterNote: row.submitter_note,
     isResubmission: row.is_resubmission,
     possibleDuplicate: row.possible_duplicate,
+    previousSnapshot: row.previous_snapshot,
   };
 }
 
@@ -297,6 +323,38 @@ export async function listPendingEvents(): Promise<ActionResult<{ items: EventQu
   const { data, error } = await supabase.rpc("admin_list_events", { p_status: "pending" });
   if (error) return { ok: false, error: mapModerationError(error.message) };
   return { ok: true, items: ((data ?? []) as Parameters<typeof mapEventQueueRow>[0][]).map(mapEventQueueRow) };
+}
+
+/** DR-7: the admin-only note. Reading it is admin-only at the DB (get_admin_note). */
+export async function getAdminNoteAction(input: GetAdminNoteInput): Promise<ActionResult<{ note: string | null }>> {
+  const parsed = getAdminNoteSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { data, error } = await supabase.rpc("get_admin_note", { p_event_id: parsed.data.eventId });
+  if (error) return { ok: false, error: mapModerationError(error.message) };
+  return { ok: true, note: (data as string | null) ?? null };
+}
+
+/** DR-7: sets the admin-only note; set_admin_note audits the change. */
+export async function setAdminNoteAction(input: SetAdminNoteInput): Promise<ActionResult> {
+  const parsed = setAdminNoteSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { error } = await supabase.rpc("set_admin_note", { p_event_id: parsed.data.eventId, p_note: parsed.data.note });
+  if (error) return { ok: false, error: mapModerationError(error.message) };
+  return { ok: true };
 }
 
 /** FR-ADM-3: approve a pending event; publishing revalidates / and the event page. */

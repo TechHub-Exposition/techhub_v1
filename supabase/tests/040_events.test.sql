@@ -420,6 +420,36 @@ select is((select is_resubmission from public.admin_list_events('pending')
 select is((select submitter_handle from public.admin_list_events('pending')
            where (event).title = 'AWS Community Day Colombo'), 'bob',
   'the queue shows the submitter''s handle');
+select is((select previous_snapshot ->> 'title' from public.admin_list_events('pending')
+           where (event).id = '30000000-0000-4000-8000-000000000004'), 'Bob Approved Meetup Two',
+  'the resubmission''s previous_snapshot carries the last approved title (#96)');
+select is((select previous_snapshot from public.admin_list_events('pending')
+           where (event).title = 'AWS Community Day Colombo'), null,
+  'a non-resubmission has no previous_snapshot');
 reset role;
+
+-- Admin note (DR-7, #96): readable and writable only through the two RPCs ----------------------
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
+set local role authenticated;
+select throws_ok($$ select public.get_admin_note('30000000-0000-4000-8000-000000000001') $$,
+  '42501', 'forbidden', 'a non-admin cannot read the admin note');
+select throws_ok($$ select public.set_admin_note('30000000-0000-4000-8000-000000000001', 'sneaky') $$,
+  '42501', 'forbidden', 'a non-admin cannot set the admin note');
+reset role;
+
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000001", "role": "authenticated"}', true);
+set local role authenticated;
+select is(public.get_admin_note('30000000-0000-4000-8000-000000000001'), null, 'no admin note yet');
+select lives_ok($$ select public.set_admin_note('30000000-0000-4000-8000-000000000001', 'Looks fine, approved quickly') $$,
+  'an admin sets the note');
+select is(public.get_admin_note('30000000-0000-4000-8000-000000000001'), 'Looks fine, approved quickly',
+  'the admin reads back the note');
+select throws_ok($$ select public.set_admin_note('00000000-0000-4000-8000-000000000000', 'x') $$,
+  'P0002', 'not_found', 'setting the note on a made-up event id is refused');
+reset role;
+select is((select count(*) from public.audit_log
+           where target_id = '30000000-0000-4000-8000-000000000001' and action = 'event.admin_note_set')::int, 1,
+  'setting the admin note is audit-logged (DR-7)');
+
 select * from finish();
 rollback;
