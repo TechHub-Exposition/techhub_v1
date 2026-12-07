@@ -42,3 +42,23 @@ export function commentAuthor(row: CommentRow): CommentAuthor {
     avatarUrl: row.author_avatar_url,
   };
 }
+
+/** What public.list_comments() actually returns: everything in CommentRow except author_deleted,
+ * which the FK (comments.author_id ... on delete set null) only lets us infer client-side. */
+export type RawListCommentsRow = Omit<CommentRow, "author_deleted">;
+
+export function mapCommentRow(raw: RawListCommentsRow): CommentRow {
+  return { ...raw, author_deleted: raw.author_id === null && !raw.deleted };
+}
+
+/** FR-CMT-1: top-level comment, or a reply (list_comments/the DB trigger reject deeper nesting). */
+export const postCommentSchema = z.object({
+  eventId: z.uuid(),
+  parentId: z.uuid().nullable().optional(),
+  body: z.string().trim().min(1).max(2000),
+});
+export type PostCommentInput = z.output<typeof postCommentSchema>;
+
+/** Shared by delete_comment, hide_comment and unhide_comment - all take just a comment id. */
+export const commentIdSchema = z.object({ commentId: z.uuid() });
+export type CommentIdInput = z.output<typeof commentIdSchema>;

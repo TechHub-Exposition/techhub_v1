@@ -14,7 +14,7 @@ update public.profile_private set city = 'colombo', interests = array['web']
   where user_id = '20000000-0000-4000-8000-000000000001';
 insert into public.user_roles (user_id, role) values ('20000000-0000-4000-8000-000000000005', 'admin');
 -- Reacting needs age_confirmed_at set (FR-RX age gate, 20261207000000_reaction_age_gate.sql).
-update public.profiles set age_confirmed_at = now() where id = '20000000-0000-4000-8000-000000000002';
+update public.profiles set age_confirmed_at = now();  -- reacting and commenting need it (age gates)
 
 insert into public.events (id, type, topics, title, summary, starts_at, ends_at, mode, registration_mode, status,
   submitted_by, created_by, approved_by, approved_at) values

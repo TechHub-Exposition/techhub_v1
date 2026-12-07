@@ -4,11 +4,11 @@ import { startTransition, useState } from "react";
 import Link from "next/link";
 import { messages } from "@/lib/messages/en";
 import { unpublishEventAction } from "./actions";
-import { resolveReportAction } from "./reports-actions";
+import { resolveReportAction, unhideCommentReportAction } from "./reports-actions";
 import type { AdminReportGroup } from "./reports";
 
 const m = messages.admin;
-const reportMessages = messages.report;
+const allReasons: Record<string, string> = { ...messages.report.reasons, ...messages.comments.reasons };
 
 function ReportCard({ group }: { group: AdminReportGroup }) {
   const router = useRouter();
@@ -68,6 +68,21 @@ function ReportCard({ group }: { group: AdminReportGroup }) {
     });
   }
 
+  function unhide() {
+    setPending(true);
+    setError(null);
+    startTransition(async () => {
+      const result = await unhideCommentReportAction({ targetId: group.targetId });
+      setPending(false);
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setResolved(true);
+      router.refresh();
+    });
+  }
+
   if (resolved) return null;
 
   return (
@@ -79,7 +94,8 @@ function ReportCard({ group }: { group: AdminReportGroup }) {
           </span>
         ) : null}
         <span className="text-sm font-medium text-fg">
-          {group.targetType === "event" && group.eventSlug ? (
+          {group.targetType === "comment" ? `${m.commentOn} ` : null}
+          {group.eventSlug ? (
             <Link href={`/e/${group.eventSlug}`} className="underline hover:text-gold-200">
               {group.eventTitle}
             </Link>
@@ -93,7 +109,7 @@ function ReportCard({ group }: { group: AdminReportGroup }) {
         {group.items.map((item) => (
           <li key={item.id} className="border-b border-line/50 pb-2 last:border-0">
             <p className="text-fg">
-              <span className="font-medium">{reportMessages.reasons[item.reason as keyof typeof reportMessages.reasons] ?? item.reason}</span>
+              <span className="font-medium">{allReasons[item.reason] ?? item.reason}</span>
               {" — "}
               <span className="text-fg-muted">
                 {m.reportedBy} {item.reporterHandle ?? "?"}
@@ -118,9 +134,15 @@ function ReportCard({ group }: { group: AdminReportGroup }) {
         </div>
       ) : null}
       <div className="flex gap-2">
-        <button type="button" className="btn-secondary" disabled={pending} onClick={() => resolve("actioned")}>
-          {m.resolveAction}
-        </button>
+        {group.targetType === "comment" && group.commentHidden ? (
+          <button type="button" className="btn-secondary" disabled={pending} onClick={unhide}>
+            {m.unhideAction}
+          </button>
+        ) : (
+          <button type="button" className="btn-secondary" disabled={pending} onClick={() => resolve("actioned")}>
+            {m.resolveAction}
+          </button>
+        )}
         <button type="button" className="btn-secondary" disabled={pending} onClick={() => resolve("dismiss")}>
           {m.dismissAction}
         </button>
