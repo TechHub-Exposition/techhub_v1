@@ -20,6 +20,10 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   poweredByHeader: false,
 
+  // FR-SEO-7: trailing-slash URLs must 301 (Next's built-in redirect is a 308). src/middleware.ts
+  // does it for the public routes.
+  skipTrailingSlashRedirect: true,
+
   turbopack: {
     rules: {
       "*.css": {
@@ -27,6 +31,12 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+
+  // FR-SEO-14: the IndexNow ownership file lives at /{key}.txt; the route only answers for the
+  // configured INDEXNOW_KEY. Keys are 8-128 chars, so robots.txt and the sitemaps never match.
+  async rewrites() {
+    return [{ source: "/:key([A-Za-z0-9-]{8,128}).txt", destination: "/indexnow/:key" }];
   },
 
   async headers() {

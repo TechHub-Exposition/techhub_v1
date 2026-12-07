@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ReactionButtons, ReportEventButton } from "@/modules/engagement";
 import { publicEnv } from "@/lib/env";
 import { formatEventDateTimeSlt } from "@/lib/format-slt";
 import {
@@ -12,6 +13,7 @@ import { messages } from "@/lib/messages/en";
 import { SafeMarkdown } from "@/lib/safe-markdown";
 import { buildMapUrl, getHostname, isSafeHttpsUrl } from "@/lib/safe-url";
 import { VerifiedBadge } from "@/lib/verified-badge";
+import { eventFacetLinks } from "./landing";
 import type { EventDetail } from "./queries";
 
 function RegistrationButton({
@@ -85,8 +87,16 @@ export function EventDetailView({ event }: { event: EventDetail }) {
     city: event.city,
     priceLkr: event.priceLkr,
     cancelledAt: event.cancelledAt,
+    previousStartsAt: event.previousStartsAt,
     registrationUrl: event.registrationUrl,
+    onlineUrl: event.onlineUrl,
+    capacity: event.capacity,
+    approvedAt: event.approvedAt,
+    imageUrl: coverUrl,
     hostName: event.hostName,
+    hostPageUrl: event.hostIsPage && event.hostHandle ? `${siteUrl}/p/${event.hostHandle}` : null,
+    performers: event.performers,
+    sponsors: event.sponsors,
     siteUrl,
   });
 
@@ -202,6 +212,15 @@ export function EventDetailView({ event }: { event: EventDetail }) {
           </div>
         ) : null}
 
+        {/* FR-RX-1, FR-RX-2: Interested/Going, only for the publicly live event */}
+        {event.status === "approved" ? (
+          <ReactionButtons
+            eventId={event.id}
+            interestedCount={event.interestedCount}
+            goingCount={event.goingCount}
+          />
+        ) : null}
+
         <div className="hidden pt-2 md:block">
           <RegistrationButton
             registrationMode={event.registrationMode}
@@ -209,6 +228,20 @@ export function EventDetailView({ event }: { event: EventDetail }) {
           />
         </div>
       </header>
+
+      {/* FR-SEO-13: facet chips link to the type, subtype, topic, city, institution and month pages */}
+      <nav aria-label={messages.landing.facetsHeading} className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-fg-muted">{messages.landing.facetsHeading}</span>
+        {eventFacetLinks(event).map((link) => (
+          <Link
+            key={link.path}
+            href={link.path}
+            className="rounded-full border border-line px-2.5 py-0.5 text-xs text-fg-muted hover:text-fg"
+          >
+            {link.name}
+          </Link>
+        ))}
+      </nav>
 
       {/* Core metadata grid (FR-EVT-1) */}
       <section className="card grid gap-4 sm:grid-cols-2">
@@ -361,6 +394,13 @@ export function EventDetailView({ event }: { event: EventDetail }) {
             })}
           </div>
         </section>
+      ) : null}
+
+      {/* FR-VER-7: Report, only for the publicly live event (the DB trigger would reject others anyway) */}
+      {event.status === "approved" ? (
+        <div className="flex justify-end">
+          <ReportEventButton eventId={event.id} />
+        </div>
       ) : null}
 
       {/* FR-EVT-5: Sticky mobile bottom bar at 360px width */}

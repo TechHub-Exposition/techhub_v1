@@ -19,6 +19,9 @@ export type TopicLabel = {
   name: string;
 };
 
+/** A person or organisation shown on the event, with an optional https link. */
+export type EventParty = { name: string; url: string | null };
+
 export type EventDetail = {
   id: string;
   slug: string;
@@ -33,6 +36,7 @@ export type EventDetail = {
   descriptionMd: string | null;
   startsAt: string;
   endsAt: string;
+  previousStartsAt: string | null;
   mode: "in_person" | "online" | "hybrid";
   venueName: string | null;
   address: string | null;
@@ -48,14 +52,23 @@ export type EventDetail = {
   coverPath: string | null;
   status: "pending" | "approved" | "rejected";
   cancelledAt: string | null;
+  approvedAt: string | null;
+  /** Speakers, instructors and panelists, for `performer` JSON-LD (FR-SEO-4). */
+  performers: EventParty[];
+  /** Sponsor organisations, for `sponsor` JSON-LD (FR-SEO-4). */
+  sponsors: EventParty[];
   hostName: string | null;
   hostHandle: string | null;
   hostIsPage: boolean;
   hostVerified: boolean;
   institutionName: string | null;
+  interestedCount: number;
+  goingCount: number;
+  institutionSlug: string | null;
+  cityName: string | null;
 };
 
-type RawCardRow = {
+export type RawCardRow = {
   slug: string;
   title: string;
   starts_at: string;
@@ -75,6 +88,7 @@ type RawDetailRow = {
   description_md: string | null;
   starts_at: string;
   ends_at: string;
+  previous_starts_at: string | null;
   mode: "in_person" | "online" | "hybrid";
   venue_name: string | null;
   address: string | null;
@@ -90,14 +104,16 @@ type RawDetailRow = {
   cover_path: string | null;
   status: "pending" | "approved" | "rejected";
   cancelled_at: string | null;
+  approved_at: string | null;
   event_type: { name: string; schema_org_type: string } | null;
   host_page: { handle: string; name: string; verified: boolean } | null;
   submitter: { handle: string | null; display_name: string | null; verified: boolean } | null;
-  institution: { name: string } | null;
+  institution: { name: string; slug: string } | null;
+  city_row: { name: string } | null;
 };
 
 const DETAIL_SELECT =
-  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, event_type:event_types(name, schema_org_type), host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), institution:institutions(name)";
+  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, previous_starts_at, mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, approved_at, event_type:event_types(name, schema_org_type), host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), institution:institutions(name, slug), city_row:cities(name)";
 
 async function resolveLookupLabels(
   supabase: ReturnType<typeof createPublicClient>,
@@ -140,10 +156,50 @@ async function resolveLookupLabels(
   };
 }
 
+type Sections = { performers: EventParty[]; sponsors: EventParty[] };
+
+const PERFORMER_ROLES = ["speaker", "instructor", "panelist"];
+
+/** People and sponsors for structured data. RLS makes them as visible as the parent event. */
+async function loadSections(
+  supabase: ReturnType<typeof createPublicClient>,
+  eventId: string,
+): Promise<Sections> {
+  const [people, orgs] = await Promise.all([
+    supabase
+      .from("event_people")
+      .select("name, link_url")
+      .eq("event_id", eventId)
+      .in("role", PERFORMER_ROLES)
+      .order("sort"),
+    supabase
+      .from("event_orgs")
+      .select("name, link_url")
+      .eq("event_id", eventId)
+      .eq("kind", "sponsor")
+      .order("sort"),
+  ]);
+  if (people.error || orgs.error) {
+    const error = people.error ?? orgs.error;
+    console.error("loadSections failed:", error);
+    throw new Error(error!.message);
+  }
+  const toParty = (r: { name: string; link_url: string | null }): EventParty => ({
+    name: r.name,
+    url: r.link_url,
+  });
+  return {
+    performers: (people.data ?? []).map(toParty),
+    sponsors: (orgs.data ?? []).map(toParty),
+  };
+}
+
 function mapDetailRow(
   row: RawDetailRow,
   subtypeName: string | null,
   topicLabels: TopicLabel[],
+  sections: Sections,
+  counts: { interested: number; going: number },
 ): EventDetail {
   const hostIsPage = Boolean(row.host_page);
   const hostName = row.host_page?.name ?? row.submitter?.display_name ?? null;
@@ -166,6 +222,7 @@ function mapDetailRow(
     descriptionMd: row.description_md,
     startsAt: row.starts_at,
     endsAt: row.ends_at,
+    previousStartsAt: row.previous_starts_at,
     mode: row.mode,
     venueName: row.venue_name,
     address: row.address,
@@ -181,11 +238,37 @@ function mapDetailRow(
     coverPath: row.cover_path,
     status: row.status,
     cancelledAt: row.cancelled_at,
+    approvedAt: row.approved_at,
+    performers: sections.performers,
+    sponsors: sections.sponsors,
     hostName,
     hostHandle,
     hostIsPage,
     hostVerified,
     institutionName: row.institution?.name ?? null,
+    interestedCount: counts.interested,
+    goingCount: counts.going,
+    institutionSlug: row.institution?.slug ?? null,
+    cityName: row.city_row?.name ?? null,
+  };
+}
+
+/** Shared by the feed and the landing pages so both show the same host and verified state. */
+export const EVENT_CARD_SELECT =
+  "slug, title, starts_at, auto_approved, host_page:pages(name, verified), submitter:profiles!events_submitted_by_fkey(display_name, verified)";
+
+export function mapCardRow(row: RawCardRow): EventCard {
+  const hostName = row.host_page?.name ?? row.submitter?.display_name ?? null;
+  const hostVerified = row.host_page
+    ? Boolean(row.host_page.verified)
+    : Boolean(row.submitter?.verified);
+  return {
+    slug: row.slug,
+    title: row.title,
+    startsAt: row.starts_at,
+    hostName,
+    hostVerified,
+    autoApproved: Boolean(row.auto_approved),
   };
 }
 
@@ -199,9 +282,7 @@ export async function listUpcomingEvents(): Promise<EventCard[]> {
     const supabase = createPublicClient();
     const { data, error } = await supabase
       .from("events")
-      .select(
-        "slug, title, starts_at, auto_approved, host_page:pages(name, verified), submitter:profiles!events_submitted_by_fkey(display_name, verified)",
-      )
+      .select(EVENT_CARD_SELECT)
       .eq("status", "approved")
       .is("cancelled_at", null)
       .is("removed_at", null)
@@ -213,21 +294,7 @@ export async function listUpcomingEvents(): Promise<EventCard[]> {
       throw new Error(error.message);
     }
 
-    return ((data ?? []) as unknown as RawCardRow[]).map((row) => {
-      const hostName = row.host_page?.name ?? row.submitter?.display_name ?? null;
-      const hostVerified = row.host_page
-        ? Boolean(row.host_page.verified)
-        : Boolean(row.submitter?.verified);
-
-      return {
-        slug: row.slug,
-        title: row.title,
-        startsAt: row.starts_at,
-        hostName,
-        hostVerified,
-        autoApproved: Boolean(row.auto_approved),
-      };
-    });
+    return ((data ?? []) as unknown as RawCardRow[]).map(mapCardRow);
   } catch (err) {
     console.error("listUpcomingEvents failed:", err);
     if (process.env.NEXT_PHASE === "phase-production-build") {
@@ -270,8 +337,15 @@ export const getPublicEventBySlug = cache(async (slug: string): Promise<EventDet
   if (!data) return null;
 
   const row = data as unknown as RawDetailRow;
-  const { subtypeName, topicLabels } = await resolveLookupLabels(supabase, row);
-  return mapDetailRow(row, subtypeName, topicLabels);
+  const [{ subtypeName, topicLabels }, sections, { data: countsData }] = await Promise.all([
+    resolveLookupLabels(supabase, row),
+    loadSections(supabase, row.id),
+    // FR-RX-3: public counts only, through the aggregate RPC - never the reactions table itself.
+    supabase.rpc("event_reaction_counts", { p_event_ids: [row.id] }),
+  ]);
+  const countsRow = (countsData as { interested: number; going: number }[] | null)?.[0];
+  const counts = { interested: countsRow?.interested ?? 0, going: countsRow?.going ?? 0 };
+  return mapDetailRow(row, subtypeName, topicLabels, sections, counts);
 });
 
 /**
@@ -296,6 +370,11 @@ export async function getRestrictedEventBySlug(slug: string): Promise<EventDetai
   if (!data) return null;
 
   const row = data as unknown as RawDetailRow;
-  const { subtypeName, topicLabels } = await resolveLookupLabels(createPublicClient(), row);
-  return mapDetailRow(row, subtypeName, topicLabels);
+  const publicClient = createPublicClient();
+  const [{ subtypeName, topicLabels }, sections] = await Promise.all([
+    resolveLookupLabels(publicClient, row),
+    loadSections(supabase, row.id),
+  ]);
+  // A preview of a pending/rejected event: reactions only apply once it's approved and live.
+  return mapDetailRow(row, subtypeName, topicLabels, sections, { interested: 0, going: 0 });
 }

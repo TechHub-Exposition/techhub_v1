@@ -47,7 +47,9 @@ const validInput = {
   registration_mode: "none" as const,
 };
 
-const revalidated = () => vi.mocked(revalidatePath).mock.calls.map((c) => c[0]);
+// Concrete paths only: landing-page route patterns (type "page") are covered in revalidation.test.ts.
+const revalidated = () =>
+  vi.mocked(revalidatePath).mock.calls.filter((c) => c[1] === undefined).map((c) => c[0]);
 
 beforeEach(() => {
   vi.mocked(revalidatePath).mockClear();

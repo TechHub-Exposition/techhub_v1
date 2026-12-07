@@ -39,6 +39,24 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
           </header>
           <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10">{children}</main>
+          {/* FR-LEGAL-1, FR-LEGAL-2 */}
+          <footer className="mx-auto w-full max-w-5xl px-4 py-8 text-sm text-fg-muted">
+            <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-2">
+              <Link href="/privacy" className="hover:text-fg">
+                {messages.legal.footerPrivacy}
+              </Link>
+              <Link href="/terms" className="hover:text-fg">
+                {messages.legal.footerTerms}
+              </Link>
+              <Link href="/guidelines" className="hover:text-fg">
+                {messages.legal.footerGuidelines}
+              </Link>
+              <Link href="/contact" className="hover:text-fg">
+                {messages.legal.footerContact}
+              </Link>
+            </nav>
+            <p className="mt-3">{messages.legal.footerCopyright}</p>
+          </footer>
         </AuthProvider>
       </body>
     </html>

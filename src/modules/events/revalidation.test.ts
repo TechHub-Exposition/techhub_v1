@@ -2,26 +2,32 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("./indexnow", () => ({ pingIndexNow: vi.fn() }));
 
 import { revalidatePath } from "next/cache";
+import { pingIndexNow } from "./indexnow";
 import { revalidatePublishedEvent } from "./revalidation";
 
 const revalidatePathMock = vi.mocked(revalidatePath);
+const pingMock = vi.mocked(pingIndexNow);
+
+/** Concrete-path revalidations only; the route-pattern ones for landing pages have their own test. */
+const concretePaths = () => revalidatePathMock.mock.calls.filter(([, type]) => type === undefined);
 
 beforeEach(() => {
   revalidatePathMock.mockClear();
+  pingMock.mockClear();
 });
 
 describe("revalidatePublishedEvent (FR-VER-2, FR-VER-3)", () => {
   it("always refreshes the landing feed", () => {
     revalidatePublishedEvent();
-    expect(revalidatePathMock).toHaveBeenCalledTimes(1);
-    expect(revalidatePathMock).toHaveBeenCalledWith("/");
+    expect(concretePaths()).toEqual([["/"]]);
   });
 
   it("refreshes the event page and host page for a single publish", () => {
     revalidatePublishedEvent({ slug: "ai-meetup-2026-12-10", pageHandle: "gdg-colombo" });
-    expect(revalidatePathMock.mock.calls).toEqual([
+    expect(concretePaths()).toEqual([
       ["/"],
       ["/e/ai-meetup-2026-12-10"],
       ["/p/gdg-colombo"],
@@ -35,7 +41,7 @@ describe("revalidatePublishedEvent (FR-VER-2, FR-VER-3)", () => {
       pageHandle: "page",
       pageHandles: ["page", "other", ""],
     });
-    expect(revalidatePathMock.mock.calls).toEqual([
+    expect(concretePaths()).toEqual([
       ["/"],
       ["/e/one"],
       ["/e/two"],
@@ -46,6 +52,32 @@ describe("revalidatePublishedEvent (FR-VER-2, FR-VER-3)", () => {
 
   it("refreshes submitter profiles (/u/[handle] is ISR since #69)", () => {
     revalidatePublishedEvent({ profileHandle: "nimali", profileHandles: ["nimali", "kasun", ""] });
-    expect(revalidatePathMock.mock.calls).toEqual([["/"], ["/u/nimali"], ["/u/kasun"]]);
+    expect(concretePaths()).toEqual([["/"], ["/u/nimali"], ["/u/kasun"]]);
+  });
+});
+
+describe("IndexNow ping (FR-SEO-14)", () => {
+  it("submits the event and page URLs once, but not noindex profiles", () => {
+    revalidatePublishedEvent({ slug: "ai-meetup-2026-12-10", pageHandle: "gdg", profileHandle: "sam" });
+    expect(pingMock).toHaveBeenCalledTimes(1);
+    expect([...pingMock.mock.calls[0][0]]).toEqual(["/", "/e/ai-meetup-2026-12-10", "/p/gdg"]);
+    // The slugs are passed too, so the ping can add the event's landing pages.
+    expect([...(pingMock.mock.calls[0][1] ?? [])]).toEqual(["ai-meetup-2026-12-10"]);
+  });
+});
+
+describe("landing page revalidation (FR-SEO-8, NFR-SEO-3)", () => {
+  it("refreshes every landing route pattern on any publish change", () => {
+    revalidatePublishedEvent({ slug: "ai-meetup-2026-12-10" });
+    const patterns = revalidatePathMock.mock.calls.filter(([, type]) => type === "page").map(([p]) => p);
+    expect(patterns).toEqual([
+      "/events/in/[city]",
+      "/events/topic/[topic]",
+      "/events/[type]",
+      "/events/[type]/[subtype]",
+      "/events/[type]/in/[city]",
+      "/events/[type]/in/[city]/[month]",
+      "/i/[slug]",
+    ]);
   });
 });
