@@ -83,6 +83,8 @@ select is_empty(
        and has_table_privilege('authenticated', c.oid, 'TRUNCATE') $$,
   'no table can be truncated by authenticated');
 
+-- has_column_privilege() names the column's own schema: Postgres may evaluate it before the
+-- table_schema = 'public' filter, and 'public.' || table_name then hits auth.users and errors.
 -- NFR-PRIV-1: no column named like an email column is readable by anon or authenticated, other
 -- than pages.contact_email - a page's own published public contact address (FR-PAGE-1..6), not a
 -- personal account email.
@@ -90,8 +92,8 @@ select is_empty(
   $$ select table_name || '.' || column_name from information_schema.columns c
      where table_schema = 'public' and column_name ilike '%email%'
        and not (table_name = 'pages' and column_name = 'contact_email')
-       and (has_column_privilege('anon', 'public.' || table_name, column_name, 'SELECT')
-            or has_column_privilege('authenticated', 'public.' || table_name, column_name, 'SELECT')) $$,
+       and (has_column_privilege('anon', format('%I.%I', table_schema, table_name), column_name, 'SELECT')
+            or has_column_privilege('authenticated', format('%I.%I', table_schema, table_name), column_name, 'SELECT')) $$,
   'no anon/authenticated-readable column is named like an email column');
 
 -- NFR-PRIV-1: for seeded data, no anon/authenticated-readable column actually holds an email-like
@@ -107,8 +109,8 @@ begin
     from information_schema.columns c
     where c.table_schema = 'public' and c.data_type in ('text', 'character varying', 'character')
       and not (c.table_name = 'pages' and c.column_name = 'contact_email')
-      and (has_column_privilege('anon', 'public.' || c.table_name, c.column_name, 'SELECT')
-           or has_column_privilege('authenticated', 'public.' || c.table_name, c.column_name, 'SELECT'))
+      and (has_column_privilege('anon', format('%I.%I', c.table_schema, c.table_name), c.column_name, 'SELECT')
+           or has_column_privilege('authenticated', format('%I.%I', c.table_schema, c.table_name), c.column_name, 'SELECT'))
   loop
     execute format('select count(*) from public.%I where %I like %L', r.table_name, r.column_name, '%@%')
       into leak_count;
