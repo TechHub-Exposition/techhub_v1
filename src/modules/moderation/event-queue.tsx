@@ -2,6 +2,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { startTransition, useState } from "react";
+import Link from "next/link";
 import { publicEnv } from "@/lib/env";
 import { formatEventDateTimeSlt } from "@/lib/format-slt";
 import { messages } from "@/lib/messages/en";
@@ -11,6 +12,10 @@ import { changedFields, Diff } from "./diff";
 import type { EventQueueItem } from "./queue";
 
 const m = messages.admin;
+
+// Inlined rather than imported from @/modules/events: that barrel also re-exports server-only
+// query code, which breaks the client bundle for this "use client" component.
+const eventEditPath = (slug: string) => `/me/events/${slug}/edit`;
 
 // previous_snapshot (to_jsonb(old) - 'search', set only on a re-review) uses the events table's
 // own column names; map item's camelCase fields back to them so Diff lines up before and after.
@@ -248,6 +253,9 @@ function EventCard({ item }: { item: EventQueueItem }) {
         <button type="button" className="btn-primary" disabled={pending} onClick={approve}>
           {m.approve}
         </button>
+        <Link href={eventEditPath(item.slug)} prefetch={false} className="btn-secondary">
+          {m.editEvent}
+        </Link>
         <input
           className="input"
           placeholder={m.reasonLabel}

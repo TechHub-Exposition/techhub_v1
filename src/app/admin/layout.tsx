@@ -20,6 +20,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link href="/admin" className="btn-secondary">
             {m.eventsTab}
           </Link>
+          <Link href="/admin/events/new" className="btn-secondary">
+            {m.newEventTab}
+          </Link>
           <Link href="/admin/pages" className="btn-secondary">
             {m.pagesTab}
           </Link>

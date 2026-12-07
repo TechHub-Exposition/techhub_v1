@@ -49,6 +49,7 @@ export {
   type SetAdminNoteInput,
 } from "./queue";
 export { EventQueue } from "./event-queue";
+export { EditEventBySlug } from "./edit-by-slug";
 export { PageQueue } from "./page-queue";
 export { UnreviewedQueue } from "./unreviewed-queue";
 export { TaxonomyAdmin } from "./taxonomy-admin";
