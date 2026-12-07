@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createUserClient } from "@/lib/supabase/server";
+import { mapCommentRow, type CommentRow, type RawListCommentsRow } from "@/modules/engagement";
 
 export type EventCard = {
   slug: string;
@@ -64,6 +65,7 @@ export type EventDetail = {
   institutionName: string | null;
   interestedCount: number;
   goingCount: number;
+  comments: CommentRow[];
   institutionSlug: string | null;
   cityName: string | null;
 };
@@ -200,6 +202,7 @@ function mapDetailRow(
   topicLabels: TopicLabel[],
   sections: Sections,
   counts: { interested: number; going: number },
+  comments: CommentRow[],
 ): EventDetail {
   const hostIsPage = Boolean(row.host_page);
   const hostName = row.host_page?.name ?? row.submitter?.display_name ?? null;
@@ -248,6 +251,7 @@ function mapDetailRow(
     institutionName: row.institution?.name ?? null,
     interestedCount: counts.interested,
     goingCount: counts.going,
+    comments,
     institutionSlug: row.institution?.slug ?? null,
     cityName: row.city_row?.name ?? null,
   };
@@ -345,7 +349,13 @@ export const getPublicEventBySlug = cache(async (slug: string): Promise<EventDet
   ]);
   const countsRow = (countsData as { interested: number; going: number }[] | null)?.[0];
   const counts = { interested: countsRow?.interested ?? 0, going: countsRow?.going ?? 0 };
-  return mapDetailRow(row, subtypeName, topicLabels, sections, counts);
+
+  // FR-CMT-4: list_comments() is anon-callable and already blanks hidden/deleted bodies, so the
+  // first render (and the logged-out "first 3" gate) works without any client round trip.
+  const { data: commentsData } = await supabase.rpc("list_comments", { p_event_id: row.id });
+  const comments = ((commentsData ?? []) as RawListCommentsRow[]).map(mapCommentRow);
+
+  return mapDetailRow(row, subtypeName, topicLabels, sections, counts, comments);
 });
 
 /**
@@ -375,6 +385,6 @@ export async function getRestrictedEventBySlug(slug: string): Promise<EventDetai
     resolveLookupLabels(publicClient, row),
     loadSections(supabase, row.id),
   ]);
-  // A preview of a pending/rejected event: reactions only apply once it's approved and live.
-  return mapDetailRow(row, subtypeName, topicLabels, sections, { interested: 0, going: 0 });
+  // A preview of a pending/rejected event: reactions and comments only apply once it's approved.
+  return mapDetailRow(row, subtypeName, topicLabels, sections, { interested: 0, going: 0 }, []);
 }

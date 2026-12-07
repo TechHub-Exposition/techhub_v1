@@ -1,7 +1,7 @@
 "use server";
 import { messages } from "@/lib/messages/en";
 import { createUserClient } from "@/lib/supabase/server";
-import { reportEventSchema, type ReportEventInput } from "./reports";
+import { reportCommentSchema, reportEventSchema, type ReportCommentInput, type ReportEventInput } from "./reports";
 import {
   clearReactionSchema,
   getMyReactionSchema,
@@ -11,15 +11,23 @@ import {
   type ReactionKind,
   type SetReactionInput,
 } from "./reactions";
+import {
+  commentIdSchema,
+  mapCommentRow,
+  postCommentSchema,
+  type CommentIdInput,
+  type CommentRow,
+  type PostCommentInput,
+} from "./comments";
 
 export type ActionResult<T = void> =
   | (T extends void ? { ok: true } : { ok: true } & T)
   | { ok: false; error: string; field?: string };
 
-function mapReportError(error: { code?: string; message?: string } | null): string {
+function mapReportError(error: { code?: string; message?: string } | null, kind: "event" | "comment" = "event"): string {
   if (!error) return messages.errors.generic;
   console.error("report action failed", error.code, error.message);
-  if (error.code === "23505") return messages.report.alreadyReported;
+  if (error.code === "23505") return kind === "comment" ? messages.comments.alreadyReported : messages.report.alreadyReported;
   if (error.code === "P0001" || error.message?.includes("rate_limited")) {
     return messages.report.rateLimited;
   }
@@ -126,4 +134,131 @@ export async function getMyReactionAction(
     .maybeSingle();
   if (error) return { ok: false, error: mapReactionError(error) };
   return { ok: true, kind: (data as { kind: ReactionKind } | null)?.kind ?? null };
+}
+
+function mapCommentError(error: { code?: string; message?: string } | null): string {
+  if (!error) return messages.errors.generic;
+  console.error("comment action failed", error.code, error.message);
+  if (error.message?.includes("rate_limited")) return messages.comments.rateLimited;
+  if (error.message?.includes("comments_closed")) return messages.comments.closed;
+  if (error.code === "22023" || error.message?.includes("invalid_parent")) return messages.errors.invalidInput;
+  if (error.code === "42501" || error.message?.includes("forbidden")) return messages.errors.forbidden;
+  return messages.errors.generic;
+}
+
+/**
+ * FR-CMT-1, FR-CMT-5, FR-CMT-11: post a top-level comment or a reply. private.comments_before_insert()
+ * sets author_id, enforces the reply depth, rate limits and the open/closed window server-side; this
+ * is only ever a second line of defense against a direct REST call.
+ */
+export async function postCommentAction(
+  input: PostCommentInput,
+): Promise<ActionResult<{ comment: CommentRow }>> {
+  const parsed = postCommentSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { eventId, parentId, body } = parsed.data;
+  const [{ data, error }, { data: profile }] = await Promise.all([
+    supabase
+      .from("comments")
+      .insert({ event_id: eventId, parent_id: parentId ?? null, body })
+      .select("id, parent_id, author_id, hidden, deleted_at, created_at")
+      .single(),
+    supabase.from("profiles").select("handle, display_name, avatar_url").eq("id", claims.claims.sub).single(),
+  ]);
+  if (error || !data) return { ok: false, error: mapCommentError(error) };
+
+  const row = data as {
+    id: string;
+    parent_id: string | null;
+    author_id: string | null;
+    hidden: boolean;
+    deleted_at: string | null;
+    created_at: string;
+  };
+  const authorProfile = profile as { handle: string; display_name: string | null; avatar_url: string | null } | null;
+  return {
+    ok: true,
+    comment: mapCommentRow({
+      id: row.id,
+      parent_id: row.parent_id,
+      author_id: row.author_id,
+      author_handle: authorProfile?.handle ?? null,
+      author_display_name: authorProfile?.display_name ?? null,
+      author_avatar_url: authorProfile?.avatar_url ?? null,
+      body,
+      hidden: row.hidden,
+      deleted: row.deleted_at !== null,
+      created_at: row.created_at,
+      // The poster can't be the event's owner/admin and only just posted this, so neither badge
+      // applies yet even when true - matching list_comments would need another round trip for a
+      // badge on your own fresh comment; CommentSection resyncs this from the server shortly after.
+      is_organiser: false,
+      is_admin: false,
+    }),
+  };
+}
+
+/** FR-CMT-6: soft delete - the author only, enforced again by public.delete_comment itself. */
+export async function deleteCommentAction(input: CommentIdInput): Promise<ActionResult> {
+  const parsed = commentIdSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { error } = await supabase.rpc("delete_comment", { p_comment_id: parsed.data.commentId });
+  if (error) return { ok: false, error: mapCommentError(error) };
+  return { ok: true };
+}
+
+/** FR-CMT-9: the event owner (incl. host page owner) or an admin - enforced again by hide_comment. */
+export async function hideCommentAction(input: CommentIdInput): Promise<ActionResult> {
+  const parsed = commentIdSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { error } = await supabase.rpc("hide_comment", { p_comment_id: parsed.data.commentId });
+  if (error) return { ok: false, error: mapCommentError(error) };
+  return { ok: true };
+}
+
+/** FR-CMT-7: report a comment; public.reports' own trigger rate-limits (20/day for comments). */
+export async function reportCommentAction(input: ReportCommentInput): Promise<ActionResult> {
+  const parsed = reportCommentSchema.safeParse(input);
+  if (!parsed.success) {
+    const path = parsed.error.issues[0]?.path[0];
+    return {
+      ok: false,
+      error: messages.errors.invalidInput,
+      ...(typeof path === "string" ? { field: path } : {}),
+    };
+  }
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { commentId, reason, note } = parsed.data;
+  const { error } = await supabase
+    .from("reports")
+    .insert({ target_type: "comment", target_id: commentId, reason, note: note ?? null });
+  if (error) return { ok: false, error: mapReportError(error, "comment") };
+  return { ok: true };
 }

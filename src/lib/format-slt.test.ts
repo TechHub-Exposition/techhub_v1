@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatEventDateTimeSlt } from "./format-slt";
+import { formatEventDateTimeSlt, formatRelativeTime } from "./format-slt";
 
 describe("formatEventDateTimeSlt (C-4)", () => {
   it("formats UTC timestamps in Asia/Colombo (SLT) regardless of machine TZ", () => {
@@ -7,5 +7,21 @@ describe("formatEventDateTimeSlt (C-4)", () => {
     const formatted = formatEventDateTimeSlt("2026-12-10T04:00:00Z");
     expect(formatted).toContain("9:30");
     expect(formatted).toContain("SLT");
+  });
+});
+
+describe("formatRelativeTime (FR-CMT-3)", () => {
+  const now = new Date("2026-12-10T12:00:00Z");
+
+  it("formats seconds, minutes, hours and days ago", () => {
+    expect(formatRelativeTime("2026-12-10T11:59:50Z", now)).toBe("just now");
+    expect(formatRelativeTime("2026-12-10T11:55:00Z", now)).toBe("5m ago");
+    expect(formatRelativeTime("2026-12-10T09:00:00Z", now)).toBe("3h ago");
+    expect(formatRelativeTime("2026-12-08T12:00:00Z", now)).toBe("2d ago");
+  });
+
+  it("falls back to months and years for older comments", () => {
+    expect(formatRelativeTime("2026-10-10T12:00:00Z", now)).toBe("2mo ago");
+    expect(formatRelativeTime("2024-12-10T12:00:00Z", now)).toBe("2y ago");
   });
 });

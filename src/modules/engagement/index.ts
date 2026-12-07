@@ -2,15 +2,39 @@
  * engagement: Interested/Going reactions and comments (T1.5), event reports (FR-VER-7, T1).
  * Public API of the module. Other modules and src/app import ONLY from "@/modules/engagement".
  */
-export { commentAuthor, commentRowSchema, type CommentAuthor, type CommentRow } from "./comments";
+export {
+  commentAuthor,
+  commentIdSchema,
+  commentRowSchema,
+  mapCommentRow,
+  postCommentSchema,
+  type CommentAuthor,
+  type CommentIdInput,
+  type CommentRow,
+  type PostCommentInput,
+  type RawListCommentsRow,
+} from "./comments";
 export {
   clearReactionAction,
+  deleteCommentAction,
   getMyReactionAction,
+  hideCommentAction,
+  postCommentAction,
+  reportCommentAction,
   reportEventAction,
   setReactionAction,
   type ActionResult,
 } from "./actions";
-export { EVENT_REPORT_REASONS, reportEventSchema, type EventReportReason, type ReportEventInput } from "./reports";
+export {
+  COMMENT_REPORT_REASONS,
+  EVENT_REPORT_REASONS,
+  reportCommentSchema,
+  reportEventSchema,
+  type CommentReportReason,
+  type EventReportReason,
+  type ReportCommentInput,
+  type ReportEventInput,
+} from "./reports";
 export {
   REACTION_KINDS,
   clearReactionSchema,
@@ -23,3 +47,4 @@ export {
 } from "./reactions";
 export { ReportEventButton } from "./report-button";
 export { ReactionButtons } from "./reaction-buttons";
+export { CommentSection } from "./comment-section";
