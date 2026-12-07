@@ -5,6 +5,7 @@
 export {
   approveEventAction,
   approvePageAction,
+  getAdminNoteAction,
   getSubmitterContactAction,
   linkPageInstitutionAction,
   listAuditLog,
@@ -15,6 +16,7 @@ export {
   rejectEventAction,
   rejectPageAction,
   revertEventEditAction,
+  setAdminNoteAction,
   setVerifiedAction,
   unpublishAllAction,
   unpublishEventAction,
@@ -24,16 +26,19 @@ export {
 export {
   approveEventSchema,
   approvePageSchema,
+  getAdminNoteSchema,
   getSubmitterContactSchema,
   linkPageInstitutionSchema,
   mergePageSchema,
   rejectEventSchema,
   rejectPageSchema,
   revertEventEditSchema,
+  setAdminNoteSchema,
   type ApproveEventInput,
   type ApprovePageInput,
   type AuditLogRow,
   type EventQueueItem,
+  type GetAdminNoteInput,
   type GetSubmitterContactInput,
   type LinkPageInstitutionInput,
   type MergePageInput,
@@ -41,6 +46,7 @@ export {
   type RejectEventInput,
   type RejectPageInput,
   type RevertEventEditInput,
+  type SetAdminNoteInput,
 } from "./queue";
 export { EventQueue } from "./event-queue";
 export { PageQueue } from "./page-queue";

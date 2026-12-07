@@ -133,6 +133,57 @@ test.describe("admin panel", () => {
     }
   });
 
+  test("an admin sees a resubmission's field diff and can save an admin note (#96)", async ({ page, context }) => {
+    const admin = await createUser("Admin Diff Checker");
+    const submitter = await createUser("Event Resubmitter");
+    await sql`insert into public.user_roles (user_id, role) values (${admin.id}, 'admin')`;
+    const [event] = await sql<{ id: string }[]>`
+      insert into public.events (type, topics, title, summary, starts_at, ends_at, mode,
+        registration_mode, status, submitted_by, created_by, approved_at)
+      values ('meetups', '{web}', 'E2E Diff Event Before', 'An approved event about to be edited.',
+        now() + interval '10 days', now() + interval '10 days 2 hours', 'online', 'none', 'approved',
+        ${submitter.id}, ${submitter.id}, now())
+      returning id`;
+    // As the submitter: a sensitive-field edit on an approved, untrusted event re-pends it and
+    // snapshots the "before" (events_b_before_update in 20261201050000_events.sql).
+    await sql.begin(async (tx) => {
+      await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: submitter.id, role: "authenticated" })}, true)`;
+      await tx`update public.events set title = 'E2E Diff Event After' where id = ${event.id}`;
+    });
+
+    try {
+      await signIn(context, admin);
+      await page.goto("/admin");
+      const card = page.getByTestId("admin-event-card").filter({ hasText: "E2E Diff Event After" });
+      await expect(card).toBeVisible();
+      await expect(card.getByText("Edited after approval")).toBeVisible();
+
+      await card.getByText("What changed").click();
+      await expect(card.getByText("E2E Diff Event Before")).toBeVisible();
+      await expect(card.getByText("E2E Diff Event After")).toHaveCount(2); // card heading + diff's "after"
+
+      await card.getByText("Admin note (not shown to the submitter)").click();
+      const saveButton = card.getByRole("button", { name: "Save note" });
+      await card.locator("textarea").fill("Checked the edit, looks fine.");
+      await saveButton.click();
+      // The button stays disabled while the save is in flight, so waiting for it to re-enable
+      // is a real completion signal instead of a race against the Server Action.
+      await expect(saveButton).toBeEnabled();
+
+      const [note] = await sql<{ admin_note: string | null }[]>`
+        select admin_note from public.event_review where event_id = ${event.id}`;
+      expect(note.admin_note).toBe("Checked the edit, looks fine.");
+
+      await page.reload();
+      const reloadedCard = page.getByTestId("admin-event-card").filter({ hasText: "E2E Diff Event After" });
+      await reloadedCard.getByText("Admin note (not shown to the submitter)").click();
+      await expect(reloadedCard.locator("textarea")).toHaveValue("Checked the edit, looks fine.");
+    } finally {
+      await sql`delete from public.events where id = ${event.id}`;
+      await sql`delete from auth.users where id in (${admin.id}, ${submitter.id})`;
+    }
+  });
+
   test("the audit log, published-without-review and taxonomy pages render for an admin (FR-ADM-8, -11, -13)", async ({
     page,
     context,
