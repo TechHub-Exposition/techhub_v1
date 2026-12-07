@@ -13,6 +13,8 @@ export type EventJsonLdInput = {
   city: string | null;
   priceLkr: number | null;
   cancelledAt: string | null;
+  /** Set by the DB when an approved event's start moves (FR-SEO-11). */
+  previousStartsAt?: string | null;
   registrationUrl: string | null;
   hostName: string | null;
   siteUrl: string;
@@ -35,9 +37,13 @@ export function buildEventJsonLd(event: EventJsonLdInput): Record<string, unknow
         ? "https://schema.org/MixedEventAttendanceMode"
         : "https://schema.org/OfflineEventAttendanceMode";
 
+  // FR-SEO-11: cancelled wins over rescheduled; a moved start date reports the old one.
+  const rescheduled = !event.cancelledAt && Boolean(event.previousStartsAt);
   const eventStatus = event.cancelledAt
     ? "https://schema.org/EventCancelled"
-    : "https://schema.org/EventScheduled";
+    : rescheduled
+      ? "https://schema.org/EventRescheduled"
+      : "https://schema.org/EventScheduled";
 
   const location =
     event.mode === "online"
@@ -60,6 +66,7 @@ export function buildEventJsonLd(event: EventJsonLdInput): Record<string, unknow
     description: event.summary,
     startDate: event.startsAt,
     endDate: event.endsAt,
+    previousStartDate: rescheduled ? event.previousStartsAt : undefined,
     eventAttendanceMode: attendanceMode,
     eventStatus,
     url: `${event.siteUrl}/e/${event.slug}`,

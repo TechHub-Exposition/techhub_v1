@@ -1,4 +1,6 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { canonicalUrl } from "@/lib/canonical";
 import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
 import { listUpcomingEvents } from "@/modules/events";
@@ -8,6 +10,8 @@ import { listUpcomingEvents } from "@/modules/events";
 // revalidatePath("/") within NFR-SEO-3's 5 minutes. This page must never read cookies
 // or the session; logged-in UI hydrates on the client (<AuthStatus/> in the layout).
 export const revalidate = 3600;
+
+export const metadata: Metadata = { alternates: { canonical: canonicalUrl("/") } };
 
 export default async function HomePage() {
   const events = await listUpcomingEvents();

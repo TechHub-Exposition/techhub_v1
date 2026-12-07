@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { canonicalUrl } from "@/lib/canonical";
 import { messages } from "@/lib/messages/en";
 import {
   EventDetailView,
@@ -32,6 +33,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: event.title,
     description: event.summary,
+    // FR-SEO-7: absolute, self-referencing canonical on the production origin.
+    alternates: { canonical: canonicalUrl(`/e/${event.slug}`) },
     openGraph: {
       title: event.title,
       description: event.summary,

@@ -30,6 +30,23 @@ describe("json-ld (FR-EVT-6, SEC-8)", () => {
     expect(ld.eventStatus).toBe("https://schema.org/EventCancelled");
   });
 
+  it("reports EventRescheduled with previousStartDate after a date move (FR-SEO-11)", () => {
+    const ld = buildEventJsonLd({ ...baseEvent, previousStartsAt: "2026-12-03T04:00:00Z" });
+    expect(ld.eventStatus).toBe("https://schema.org/EventRescheduled");
+    expect(ld.previousStartDate).toBe("2026-12-03T04:00:00Z");
+  });
+
+  it("cancelled takes precedence over rescheduled and scheduled is the default", () => {
+    const both = buildEventJsonLd({
+      ...baseEvent,
+      cancelledAt: "2026-12-05T00:00:00Z",
+      previousStartsAt: "2026-12-03T04:00:00Z",
+    });
+    expect(both.eventStatus).toBe("https://schema.org/EventCancelled");
+    expect(both.previousStartDate).toBeUndefined();
+    expect(buildEventJsonLd(baseEvent).eventStatus).toBe("https://schema.org/EventScheduled");
+  });
+
   it("builds BreadcrumbList JSON-LD (FR-SEO-12)", () => {
     const crumbs = buildBreadcrumbJsonLd([
       { name: "Home", url: "https://techhub.exposition.lk/" },
