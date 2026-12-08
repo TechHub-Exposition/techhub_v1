@@ -99,24 +99,64 @@ async function decodeCover(file: File): Promise<{
   }
 }
 
-async function canvasToWebp(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
-  return new Promise((resolve, reject) => {
+let webpEncodePromise: Promise<typeof import("@jsquash/webp/encode").default> | null = null;
+
+function getWasmWebpEncoder() {
+  if (!webpEncodePromise) {
+    webpEncodePromise = import("@jsquash/webp/encode").then((mod) => mod.default);
+  }
+  return webpEncodePromise;
+}
+
+async function nativeCanvasToWebp(canvas: HTMLCanvasElement, quality: number): Promise<Blob | null> {
+  return new Promise((resolve) => {
     try {
       canvas.toBlob(
         (blob) => {
           if (blob && blob.type === "image/webp") {
             resolve(blob);
           } else {
-            reject(new CoverImageError("encode_failed"));
+            resolve(null);
           }
         },
         "image/webp",
         quality,
       );
     } catch {
-      reject(new CoverImageError("encode_failed"));
+      resolve(null);
     }
   });
+}
+
+async function wasmCanvasToWebp(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  quality: number,
+): Promise<Blob> {
+  try {
+    const encode = await getWasmWebpEncoder();
+    const imageData = ctx.getImageData(0, 0, width, height);
+    const encoded = await encode(imageData, { quality: Math.round(quality * 100) });
+    return new Blob([encoded], { type: "image/webp" });
+  } catch {
+    webpEncodePromise = null;
+    throw new CoverImageError("encode_failed");
+  }
+}
+
+async function canvasToWebp(
+  canvas: HTMLCanvasElement,
+  ctx: CanvasRenderingContext2D,
+  quality: number,
+): Promise<Blob> {
+  const nativeBlob = await nativeCanvasToWebp(canvas, quality);
+  if (nativeBlob) {
+    return nativeBlob;
+  }
+  // Safari (macOS and iOS) does not encode WebP in canvas.toBlob and returns image/png;
+  // lazy-load the WASM WebP encoder only when native encoding is unavailable.
+  return wasmCanvasToWebp(ctx, canvas.width, canvas.height, quality);
 }
 
 export async function processCoverImage(file: File): Promise<Blob> {
@@ -161,7 +201,7 @@ export async function processCoverImage(file: File): Promise<Blob> {
 
     const qualities = [0.85, 0.75, 0.65];
     for (const q of qualities) {
-      const blob = await canvasToWebp(canvas, q);
+      const blob = await canvasToWebp(canvas, ctx, q);
       if (blob.size <= COVER_MAX_BYTES) {
         return blob;
       }

@@ -1,11 +1,18 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   coverCropRect,
   coverOutputSize,
   COVER_MAX_WIDTH,
   COVER_ASPECT_RATIO,
   CoverImageError,
+  processCoverImage,
 } from "./cover-image";
+
+const mockWasmEncode = vi.fn(async () => new Uint8Array([0x52, 0x49, 0x46, 0x46]).buffer);
+
+vi.mock("@jsquash/webp/encode", () => ({
+  default: mockWasmEncode,
+}));
 
 describe("coverCropRect", () => {
   it("crops 4:3 to 16:9 center", () => {
@@ -87,5 +94,46 @@ describe("constants", () => {
   });
   it("COVER_ASPECT_RATIO is 16/9", () => {
     expect(COVER_ASPECT_RATIO).toBeCloseTo(16 / 9);
+  });
+});
+
+describe("processCoverImage WebP fallback", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  it("falls back to WASM WebP encoder when canvas.toBlob returns image/png (Safari behavior)", async () => {
+    const fakeImageData = { data: new Uint8ClampedArray(4), width: 100, height: 56 } as ImageData;
+    const fakeCtx = {
+      imageSmoothingEnabled: false,
+      imageSmoothingQuality: "low",
+      drawImage: vi.fn(),
+      getImageData: vi.fn(() => fakeImageData),
+    };
+    const fakeCanvas = {
+      width: 0,
+      height: 0,
+      getContext: vi.fn(() => fakeCtx),
+      toBlob: vi.fn((cb: (b: Blob | null) => void) => {
+        // Simulate Safari silently returning PNG for image/webp
+        cb(new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: "image/png" }));
+      }),
+    };
+
+    vi.stubGlobal("document", {
+      createElement: vi.fn(() => fakeCanvas),
+    });
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn(async () => ({ width: 100, height: 100, close: vi.fn() })),
+    );
+
+    const input = new File([new Uint8Array([1, 2, 3])], "photo.jpg", { type: "image/jpeg" });
+    const output = await processCoverImage(input);
+
+    expect(output.type).toBe("image/webp");
+    expect(fakeCtx.getImageData).toHaveBeenCalledWith(0, 0, 100, 56);
+    expect(mockWasmEncode).toHaveBeenCalledWith(fakeImageData, { quality: 85 });
   });
 });
