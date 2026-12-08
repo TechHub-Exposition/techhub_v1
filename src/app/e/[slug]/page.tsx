@@ -58,9 +58,10 @@ export default async function EventDetailPage({ params }: PageProps) {
     notFound();
   }
 
+  const ended = !event.cancelledAt && Date.parse(event.endsAt) <= new Date().getTime();
   return (
     <>
-      <EventDetailView event={event} />
+      <EventDetailView event={event} ended={ended} />
       {/* FR-SEO-13: footer links to every indexable hub, so any event is two clicks from them. */}
       <div className="mx-auto mt-8 max-w-3xl">
         <BrowseLinks />

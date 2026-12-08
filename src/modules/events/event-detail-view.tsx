@@ -46,7 +46,7 @@ function RegistrationButton({
   );
 }
 
-export function EventDetailView({ event }: { event: EventDetail }) {
+export function EventDetailView({ event, ended = false }: { event: EventDetail; ended?: boolean }) {
   const env = publicEnv();
   const siteUrl = env.NEXT_PUBLIC_SITE_URL;
   const mapUrl =
@@ -163,6 +163,11 @@ export function EventDetailView({ event }: { event: EventDetail }) {
           {messages.eventDetail.cancelledBanner}
         </div>
       ) : null}
+      {ended ? (
+        <p className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg-soft">
+          {messages.eventDetail.endedBanner(formatEventDateTimeSlt(event.endsAt))}
+        </p>
+      ) : null}
 
       {/* FR-EVT-1: Cover image */}
       {coverUrl ? (
@@ -222,12 +227,14 @@ export function EventDetailView({ event }: { event: EventDetail }) {
           />
         ) : null}
 
-        <div className="hidden pt-2 md:block">
-          <RegistrationButton
-            registrationMode={event.registrationMode}
-            registrationUrl={event.registrationUrl}
-          />
-        </div>
+        {!ended ? (
+          <div className="hidden pt-2 md:block">
+            <RegistrationButton
+              registrationMode={event.registrationMode}
+              registrationUrl={event.registrationUrl}
+            />
+          </div>
+        ) : null}
       </header>
 
       {/* FR-SEO-13: facet chips link to the type, subtype, topic, city, institution and month pages */}
@@ -410,15 +417,17 @@ export function EventDetailView({ event }: { event: EventDetail }) {
       ) : null}
 
       {/* FR-EVT-5: Sticky mobile bottom bar at 360px width */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-overlay p-3 backdrop-blur-md md:hidden">
-        <div className="mx-auto flex max-w-3xl items-center justify-center">
-          <RegistrationButton
-            registrationMode={event.registrationMode}
-            registrationUrl={event.registrationUrl}
-            className="btn-solid w-full justify-center"
-          />
+      {!ended ? (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-overlay p-3 backdrop-blur-md md:hidden">
+          <div className="mx-auto flex max-w-3xl items-center justify-center">
+            <RegistrationButton
+              registrationMode={event.registrationMode}
+              registrationUrl={event.registrationUrl}
+              className="btn-solid w-full justify-center"
+            />
+          </div>
         </div>
-      </div>
+      ) : null}
     </article>
   );
 }

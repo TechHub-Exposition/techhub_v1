@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, Mock } from "vitest";
-import { listUpcomingEvents } from "./queries";
+import { getUpcomingFeed, listUpcomingEvents } from "./queries";
 import { createPublicClient } from "@/lib/supabase/public";
 
 vi.mock("server-only", () => ({}));
@@ -24,7 +24,8 @@ describe("listUpcomingEvents (FR-VER-1)", () => {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
     is: vi.fn().mockReturnThis(),
-    gte: vi.fn().mockReturnThis(),
+    gt: vi.fn().mockReturnThis(),
+    or: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
     limit: vi.fn().mockImplementation(() => ({
       data: mockRows,
@@ -111,5 +112,37 @@ describe("listUpcomingEvents (FR-VER-1)", () => {
     await listUpcomingEvents();
     expect(mockSupabase.is).toHaveBeenCalledWith("cancelled_at", null);
     expect(mockSupabase.is).toHaveBeenCalledWith("removed_at", null);
+  });
+
+  it("paginates tied start times using the last visible slug", async () => {
+    (createPublicClient as Mock).mockReturnValue(mockSupabase);
+    const startsAt = "2026-12-10T00:00:00+00:00";
+    const rows = Array.from({ length: 45 }, (_, index) => ({
+      slug: `event-${String(index + 1).padStart(2, "0")}`,
+      title: "Event",
+      starts_at: startsAt,
+      auto_approved: false,
+      host_page: null,
+      submitter: null,
+    }));
+    mockRows = rows.slice(0, 21);
+    const first = await getUpcomingFeed();
+    expect(first.events).toHaveLength(20);
+    expect(first.nextCursor).toEqual({ startsAt, slug: "event-20" });
+    expect(mockSupabase.order).toHaveBeenLastCalledWith("slug", { ascending: true });
+
+    mockRows = rows.slice(20, 41);
+    const second = await getUpcomingFeed({}, first.nextCursor);
+    expect(mockSupabase.or).toHaveBeenLastCalledWith(
+      `starts_at.gt.${startsAt},and(starts_at.eq.${startsAt},slug.gt.event-20)`,
+    );
+    expect(second.nextCursor).toEqual({ startsAt, slug: "event-40" });
+
+    mockRows = rows.slice(40);
+    const third = await getUpcomingFeed({}, second.nextCursor);
+    expect([first.events.length, second.events.length, third.events.length]).toEqual([20, 20, 5]);
+    expect([...first.events, ...second.events, ...third.events].map(({ slug }) => slug))
+      .toEqual(rows.map(({ slug }) => slug));
+    expect(third.nextCursor).toBeUndefined();
   });
 });

@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { feedHref, parseFeedParams, sriLankaWeekend } from "./feed-params";
+
+describe("Public feed parameters", () => {
+  it("keeps a city other than Colombo and a precise timestamp across pages", () => {
+    const cursor = { startsAt: "2026-12-10T00:00:00.123456+05:30", slug: "meetup-20" };
+    const href = feedHref({ city: "sri-jayawardenepura-kotte" }, cursor);
+    const { searchParams } = new URL(href, "https://example.test");
+
+    expect(parseFeedParams(searchParams)).toEqual({
+      filters: { city: "sri-jayawardenepura-kotte" },
+      cursor,
+    });
+  });
+
+  it.each([
+    "city=colombo&city=kandy",
+    "city=kandy%2Cstatus.eq.pending",
+    "afterSlug=meetup-20",
+    "after=2026-12-10T00:00:00Z&afterSlug=meetup-20%29",
+  ])("rejects invalid or repeated feed input (%s)", (query) => {
+    expect(parseFeedParams(new URLSearchParams(query))).toBeNull();
+  });
+});
+
+describe("Sri Lanka weekend filtering", () => {
+  it("includes the current weekend until Monday 00:00 in Colombo", () => {
+    expect(sriLankaWeekend(new Date("2026-12-13T18:29:59Z"))).toEqual({
+      start: "2026-12-11T18:30:00.000Z",
+      end: "2026-12-13T18:30:00.000Z",
+    });
+    expect(sriLankaWeekend(new Date("2026-12-13T18:30:00Z"))).toEqual({
+      start: "2026-12-18T18:30:00.000Z",
+      end: "2026-12-20T18:30:00.000Z",
+    });
+  });
+});

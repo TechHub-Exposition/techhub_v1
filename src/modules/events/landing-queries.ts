@@ -20,7 +20,7 @@ import {
   type LandingKind,
   type ListCounts,
 } from "./landing";
-import { EVENT_CARD_SELECT, mapCardRow, type EventCard, type RawCardRow } from "./queries";
+import { EVENT_CARD_SELECT, mapCardRow, type EventSummary, type RawCardRow } from "./queries";
 
 type Db = ReturnType<typeof createPublicClient>;
 
@@ -37,8 +37,8 @@ export type LandingPageData = {
   introMd: string | null;
   /** Templated intro with live facts, shown when there is no admin copy and for month/combo pages. */
   introFacts: string;
-  upcoming: EventCard[];
-  past: EventCard[];
+  upcoming: EventSummary[];
+  past: EventSummary[];
   upcomingCount: number;
   past12mCount: number;
   /** FR-SEO-9: false renders `noindex, follow` and keeps the page out of sitemaps. */

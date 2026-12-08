@@ -4,11 +4,16 @@
  */
 export { EventDetailView } from "./event-detail-view";
 export { EventEditForm } from "./event-edit-form";
+export { UpcomingFeed } from "./upcoming-feed";
+export { feedHref, parseFeedParams } from "./feed-params";
+export { createEventCalendar } from "./calendar";
 export {
   getEventRouteStatus,
+  getPublicCalendarEvent,
   getPublicEventBySlug,
   getRestrictedEventBySlug,
   canEditEvent,
+  getUpcomingFeed,
   listUpcomingEvents,
   type EventCard,
   type EventDetail,
@@ -49,7 +54,7 @@ export {
   type SeedImportLookups,
   type ValidatedEventRow,
 } from "./seed-import";
-export { listHostedEvents, listMySubmissions, type HostedEvents, type Submission } from "./profile-queries";
+export { listHostedEvents, listPageHostedEvents, listMySubmissions, type HostedEvents, type Submission } from "./profile-queries";
 export { type HostedEvent, type SubmissionStatus } from "./lists";
 export { eventPath, eventPreviewPath, eventEditPath } from "./paths";
 export { formatEventDate } from "./format";

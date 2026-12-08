@@ -5,7 +5,9 @@ import { expect, test } from "./fixtures";
 // returns to /submit after login, and it works from the keyboard.
 test("Submit opens the login sheet when logged out and returns to /submit", async ({ page }) => {
   await page.goto("/");
-  const submit = page.getByRole("link", { name: messages.nav.submit });
+  const submit = page
+    .getByRole("navigation", { name: messages.nav.main })
+    .getByRole("link", { name: messages.nav.submit, exact: true });
   // Wait for the session check to finish: the header shows "Log in" once it knows.
   await expect(page.getByRole("link", { name: messages.auth.signIn })).toBeVisible();
 
