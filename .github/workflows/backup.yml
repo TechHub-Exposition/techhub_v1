@@ -85,7 +85,7 @@ jobs:
           echo "name=$name" >> "$GITHUB_OUTPUT"
           ls -l "$RUNNER_TEMP/out"
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.encrypt.outputs.name }}
           path: ${{ runner.temp }}/out/*.tar.gz.age
