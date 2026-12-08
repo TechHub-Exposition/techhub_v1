@@ -18,7 +18,9 @@ export {
   type EventCard,
   type EventDetail,
   type EventParty,
+  type EventPerson,
   type EventRouteStatus,
+  type EventScheduleItem,
   type TopicLabel,
 } from "./queries";
 export { revalidatePublishedEvent, type RevalidatePublishedEventParams } from "./revalidation";

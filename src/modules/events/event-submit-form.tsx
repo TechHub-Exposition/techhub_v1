@@ -10,16 +10,10 @@ import { eventPath, eventPreviewPath } from "./paths";
 import type { PersonInput, ScheduleItemInput } from "./schemas";
 import { fromSltInputValue } from "./slt-datetime";
 import type { SubmitFormLookups } from "./submit-queries";
+import { PeopleEditor } from "./people-editor";
+import { ScheduleEditor } from "./schedule-editor";
 
 const f = messages.submit;
-const ROLES: { value: PersonInput["role"]; label: string }[] = [
-  { value: "speaker", label: f.roleSpeaker },
-  { value: "instructor", label: f.roleInstructor },
-  { value: "judge", label: f.roleJudge },
-  { value: "mentor", label: f.roleMentor },
-  { value: "panelist", label: f.rolePanelist },
-  { value: "host", label: f.roleHost },
-];
 
 type TurnstileApi = {
   render: (el: Element, opts: Record<string, unknown>) => string;
@@ -42,9 +36,6 @@ function Field({ id, label, help, children }: { id: string; label: string; help?
     </div>
   );
 }
-
-type PersonRow = { name: string; role: PersonInput["role"]; title: string };
-type ScheduleRow = { starts_at: string; ends_at: string; title: string; description: string; track: string };
 
 type FormState = {
   type: string;
@@ -70,8 +61,8 @@ type FormState = {
   capacity: string;
   tags: string;
   submitter_note: string;
-  people: PersonRow[];
-  schedule: ScheduleRow[];
+  people: PersonInput[];
+  schedule: ScheduleItemInput[];
 };
 
 const initialState: FormState = {
@@ -162,26 +153,6 @@ export function EventSubmitForm({
     });
   }
 
-  function addPerson() {
-    set("people", [...form.people, { name: "", role: "speaker", title: "" }]);
-  }
-  function updatePerson(i: number, patch: Partial<PersonRow>) {
-    set("people", form.people.map((p, idx) => (idx === i ? { ...p, ...patch } : p)));
-  }
-  function removePerson(i: number) {
-    set("people", form.people.filter((_, idx) => idx !== i));
-  }
-
-  function addScheduleItem() {
-    set("schedule", [...form.schedule, { starts_at: "", ends_at: "", title: "", description: "", track: "" }]);
-  }
-  function updateScheduleItem(i: number, patch: Partial<ScheduleRow>) {
-    set("schedule", form.schedule.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
-  }
-  function removeScheduleItem(i: number) {
-    set("schedule", form.schedule.filter((_, idx) => idx !== i));
-  }
-
   async function handleCoverChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -244,17 +215,18 @@ export function EventSubmitForm({
       const people: PersonInput[] = showPeople
         ? form.people
             .filter((p) => p.name.trim())
-            .map((p) => ({ name: p.name, role: p.role, title: p.title }))
+            .map((p) => ({ name: p.name, role: p.role, title: p.title, link_url: p.link_url, consent: p.consent }))
         : [];
       const schedule: ScheduleItemInput[] = showSchedule
         ? form.schedule
             .filter((s) => s.title.trim() && s.starts_at)
             .map((s) => ({
               starts_at: fromSltInputValue(s.starts_at),
-              ends_at: fromSltInputValue(s.ends_at),
+              ends_at: fromSltInputValue(s.ends_at ?? ""),
               title: s.title,
               description: s.description,
               track: s.track,
+              person_ids: s.person_ids,
             }))
         : [];
 
@@ -404,6 +376,12 @@ export function EventSubmitForm({
           onChange={(e) => set("description_md", e.target.value)}
         />
       </Field>
+
+      {(form.type === "hackathons" || form.type === "career-fairs") && (
+        <p className="text-xs text-fg-muted" role="note">
+          {form.type === "hackathons" ? f.hackathonDetailsHelp : f.careerFairDetailsHelp}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field id="starts_at" label={f.starts}>
@@ -557,81 +535,22 @@ export function EventSubmitForm({
       </Field>
 
       {showPeople && (
-        <fieldset className="flex flex-col gap-3 rounded-lg border border-line p-4">
-          <legend className="text-sm font-semibold text-fg">{selectedType?.sectionLabels.people ?? f.peopleSectionTitle}</legend>
-          <p className="text-xs text-fg-muted">{f.peopleHelp}</p>
-          {form.people.map((p, i) => (
-            <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end">
-              <Field id={`person-name-${i}`} label={f.personName}>
-                <input id={`person-name-${i}`} className="input" value={p.name} maxLength={80} onChange={(e) => updatePerson(i, { name: e.target.value })} />
-              </Field>
-              <Field id={`person-role-${i}`} label={f.personRole}>
-                <select id={`person-role-${i}`} className="input" value={p.role} onChange={(e) => updatePerson(i, { role: e.target.value as PersonInput["role"] })}>
-                  {ROLES.map((r) => (
-                    <option key={r.value} value={r.value}>
-                      {r.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field id={`person-title-${i}`} label={f.personTitle}>
-                <input id={`person-title-${i}`} className="input" value={p.title} maxLength={80} onChange={(e) => updatePerson(i, { title: e.target.value })} />
-              </Field>
-              <button type="button" className="btn-danger" onClick={() => removePerson(i)}>
-                {f.removePerson}
-              </button>
-            </div>
-          ))}
-          <button type="button" className="btn-secondary self-start" onClick={addPerson}>
-            {f.addPerson}
-          </button>
-        </fieldset>
+        <PeopleEditor
+          people={form.people}
+          onChange={(p) => set("people", p)}
+          sectionLabel={selectedType?.sectionLabels.people ?? f.peopleSectionTitle}
+          sectionHelp={f.peopleHelp}
+        />
       )}
 
       {showSchedule && (
-        <fieldset className="flex flex-col gap-3 rounded-lg border border-line p-4">
-          <legend className="text-sm font-semibold text-fg">{selectedType?.sectionLabels.schedule ?? f.scheduleSectionTitle}</legend>
-          <p className="text-xs text-fg-muted">{f.scheduleHelp}</p>
-          {form.schedule.map((s, i) => (
-            <div key={i} className="flex flex-col gap-2 rounded border border-line/60 p-3">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <Field id={`sched-starts-${i}`} label={f.scheduleStarts}>
-                  <input
-                    id={`sched-starts-${i}`}
-                    type="datetime-local"
-                    className="input"
-                    value={s.starts_at}
-                    onChange={(e) => updateScheduleItem(i, { starts_at: e.target.value })}
-                  />
-                </Field>
-                <Field id={`sched-ends-${i}`} label={f.scheduleEnds}>
-                  <input
-                    id={`sched-ends-${i}`}
-                    type="datetime-local"
-                    className="input"
-                    value={s.ends_at}
-                    onChange={(e) => updateScheduleItem(i, { ends_at: e.target.value })}
-                  />
-                </Field>
-              </div>
-              <Field id={`sched-title-${i}`} label={f.scheduleTitle}>
-                <input id={`sched-title-${i}`} className="input" value={s.title} maxLength={120} onChange={(e) => updateScheduleItem(i, { title: e.target.value })} />
-              </Field>
-              <Field id={`sched-description-${i}`} label={f.scheduleDescription}>
-                <input id={`sched-description-${i}`} className="input" value={s.description} maxLength={500} onChange={(e) => updateScheduleItem(i, { description: e.target.value })} />
-              </Field>
-              <Field id={`sched-track-${i}`} label={f.scheduleTrack}>
-                <input id={`sched-track-${i}`} className="input" value={s.track} maxLength={40} onChange={(e) => updateScheduleItem(i, { track: e.target.value })} />
-              </Field>
-              <button type="button" className="btn-danger self-start" onClick={() => removeScheduleItem(i)}>
-                {f.removeScheduleItem}
-              </button>
-            </div>
-          ))}
-          <button type="button" className="btn-secondary self-start" onClick={addScheduleItem}>
-            {f.addScheduleItem}
-          </button>
-        </fieldset>
+        <ScheduleEditor
+          schedule={form.schedule}
+          onChange={(s) => set("schedule", s)}
+          sectionLabel={selectedType?.sectionLabels.schedule ?? f.scheduleSectionTitle}
+          sectionHelp={f.scheduleHelp}
+          peopleOptions={form.people.map((p) => ({ id: crypto.randomUUID(), name: p.name }))}
+        />
       )}
 
       <Script

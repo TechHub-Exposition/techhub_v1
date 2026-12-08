@@ -37,6 +37,29 @@ export type TopicLabel = {
 /** A person or organisation shown on the event, with an optional https link. */
 export type EventParty = { name: string; url: string | null };
 
+/** Full person data for detail page rendering. */
+export type EventPerson = {
+  id: string;
+  name: string;
+  role: string;
+  title: string | null;
+  link_url: string | null;
+  photo_path: string | null;
+  sort: number;
+};
+
+/** Full schedule item for detail page rendering. */
+export type EventScheduleItem = {
+  id: string;
+  starts_at: string;
+  ends_at: string | null;
+  title: string;
+  description: string | null;
+  track: string | null;
+  person_ids: string[];
+  sort: number;
+};
+
 export type EventDetail = {
   id: string;
   slug: string;
@@ -83,6 +106,10 @@ export type EventDetail = {
   comments: CommentRow[];
   institutionSlug: string | null;
   cityName: string | null;
+  /** Full people data for detail page sections (FR-TYPE-10). */
+  people?: EventPerson[];
+  /** Full schedule data for detail page sections (FR-TYPE-10). */
+  schedule?: EventScheduleItem[];
 };
 
 export type RawCardRow = {
@@ -225,6 +252,40 @@ async function loadSections(
     performers: (people.data ?? []).map(toParty),
     sponsors: (orgs.data ?? []).map(toParty),
   };
+}
+
+/** Load full people data for detail page sections. */
+async function loadPeople(
+  supabase: ReturnType<typeof createPublicClient>,
+  eventId: string,
+): Promise<EventPerson[]> {
+  const { data, error } = await supabase
+    .from("event_people")
+    .select("id, name, role, title, link_url, photo_path, sort")
+    .eq("event_id", eventId)
+    .order("sort");
+  if (error) {
+    console.error("loadPeople failed:", error);
+    throw new Error(error.message);
+  }
+  return (data ?? []) as EventPerson[];
+}
+
+/** Load full schedule data for detail page sections. */
+async function loadSchedule(
+  supabase: ReturnType<typeof createPublicClient>,
+  eventId: string,
+): Promise<EventScheduleItem[]> {
+  const { data, error } = await supabase
+    .from("event_schedule")
+    .select("id, starts_at, ends_at, title, description, track, person_ids, sort")
+    .eq("event_id", eventId)
+    .order("sort");
+  if (error) {
+    console.error("loadSchedule failed:", error);
+    throw new Error(error.message);
+  }
+  return (data ?? []) as EventScheduleItem[];
 }
 
 function mapDetailRow(
@@ -448,11 +509,13 @@ export const getPublicEventBySlug = cache(async (slug: string): Promise<EventDet
   if (!data) return null;
 
   const row = data as unknown as RawDetailRow;
-  const [{ subtypeName, topicLabels }, sections, { data: countsData }] = await Promise.all([
+  const [{ subtypeName, topicLabels }, sections, { data: countsData }, people, schedule] = await Promise.all([
     resolveLookupLabels(supabase, row),
     loadSections(supabase, row.id),
     // FR-RX-3: public counts only, through the aggregate RPC - never the reactions table itself.
     supabase.rpc("event_reaction_counts", { p_event_ids: [row.id] }),
+    loadPeople(supabase, row.id),
+    loadSchedule(supabase, row.id),
   ]);
   const countsRow = (countsData as { interested: number; going: number }[] | null)?.[0];
   const counts = { interested: countsRow?.interested ?? 0, going: countsRow?.going ?? 0 };
@@ -462,7 +525,7 @@ export const getPublicEventBySlug = cache(async (slug: string): Promise<EventDet
   const { data: commentsData } = await supabase.rpc("list_comments", { p_event_id: row.id });
   const comments = ((commentsData ?? []) as RawListCommentsRow[]).map(mapCommentRow);
 
-  return mapDetailRow(row, subtypeName, topicLabels, sections, counts, comments);
+  return { ...mapDetailRow(row, subtypeName, topicLabels, sections, counts, comments), people, schedule };
 });
 
 /** The calendar download only needs times, title and location. It never loads event discussion. */
@@ -526,10 +589,12 @@ export async function getRestrictedEventBySlug(slug: string): Promise<EventDetai
 
   const row = data as unknown as RawDetailRow;
   const publicClient = createPublicClient();
-  const [{ subtypeName, topicLabels }, sections] = await Promise.all([
+  const [{ subtypeName, topicLabels }, sections, people, schedule] = await Promise.all([
     resolveLookupLabels(publicClient, row),
     loadSections(supabase, row.id),
+    loadPeople(supabase, row.id),
+    loadSchedule(supabase, row.id),
   ]);
   // A preview of a pending/rejected event: reactions and comments only apply once it's approved.
-  return mapDetailRow(row, subtypeName, topicLabels, sections, { interested: 0, going: 0 }, []);
+  return { ...mapDetailRow(row, subtypeName, topicLabels, sections, { interested: 0, going: 0 }, []), people, schedule };
 }

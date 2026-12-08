@@ -5,6 +5,9 @@ import { messages } from "@/lib/messages/en";
 import { cancelEventAction, editEventAction } from "./actions";
 import type { EventDetail } from "./queries";
 import { fromSltInputValue, toSltInputValue } from "./slt-datetime";
+import { PeopleEditor } from "./people-editor";
+import { ScheduleEditor } from "./schedule-editor";
+import type { PersonInput, ScheduleItemInput } from "./schemas";
 
 const f = messages.eventEdit;
 
@@ -38,9 +41,26 @@ type FormState = {
   price_lkr: string;
   capacity: string;
   tags: string;
+  people: PersonInput[];
+  schedule: ScheduleItemInput[];
 };
 
 function initialState(event: EventDetail): FormState {
+  const people: PersonInput[] = (event.people ?? []).map((p) => ({
+    name: p.name,
+    role: p.role as PersonInput["role"],
+    title: p.title ?? "",
+    link_url: p.link_url ?? "",
+    consent: true, // existing people already consented
+  }));
+  const schedule: ScheduleItemInput[] = (event.schedule ?? []).map((s) => ({
+    starts_at: s.starts_at,
+    ends_at: s.ends_at ?? "",
+    title: s.title,
+    description: s.description ?? "",
+    track: s.track ?? "",
+    person_ids: s.person_ids ?? [],
+  }));
   return {
     title: event.title,
     summary: event.summary,
@@ -58,6 +78,8 @@ function initialState(event: EventDetail): FormState {
     price_lkr: event.priceLkr === null ? "" : String(event.priceLkr),
     capacity: event.capacity === null ? "" : String(event.capacity),
     tags: event.tags.join(", "),
+    people,
+    schedule,
   };
 }
 
@@ -300,6 +322,21 @@ export function EventEditForm({ event }: { event: EventDetail }) {
         <Field id="tags" label={f.tags} help={f.tagsHelp}>
           <input id="tags" className="input" value={form.tags} onChange={(e) => set("tags", e.target.value)} />
         </Field>
+
+        <PeopleEditor
+          people={form.people}
+          onChange={(p) => set("people", p)}
+          sectionLabel="People"
+          sectionHelp="Speakers, instructors, judges, mentors, panelists or hosts."
+        />
+
+        <ScheduleEditor
+          schedule={form.schedule}
+          onChange={(s) => set("schedule", s)}
+          sectionLabel="Schedule"
+          sectionHelp="The agenda or flow of the event."
+          peopleOptions={form.people.map((p, i) => ({ id: `temp-${i}`, name: p.name }))}
+        />
 
         {error && (
           <p role="alert" className="text-sm text-danger">

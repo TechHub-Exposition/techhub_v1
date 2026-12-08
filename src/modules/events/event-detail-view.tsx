@@ -15,6 +15,7 @@ import { buildMapUrl, getHostname, isSafeHttpsUrl } from "@/lib/safe-url";
 import { VerifiedBadge } from "@/lib/verified-badge";
 import { eventFacetLinks } from "./landing";
 import type { EventDetail } from "./queries";
+import { SectionRender } from "./section-render";
 
 function RegistrationButton({
   registrationMode,
@@ -365,6 +366,9 @@ export function EventDetailView({ event, ended = false }: { event: EventDetail; 
           </a>
         </section>
       ) : null}
+
+      {/* FR-TYPE-10: People, Schedule, Prizes, Organisations, FAQ sections */}
+      <SectionRender event={event} />
 
       {/* FR-TYPE-10: Event Details Sections */}
       {Object.entries(event.details).length > 0 ? (

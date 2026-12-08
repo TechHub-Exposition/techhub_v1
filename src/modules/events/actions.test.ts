@@ -133,8 +133,8 @@ describe("submitEventAction (FR-SUB-4, FR-VER-2)", () => {
     const r = await submitEventAction({
       ...validInput,
       submitter_note: "Please check our Facebook page too.",
-      people: [{ name: "Nimali Perera", role: "speaker", title: "" }],
-      schedule: [{ starts_at: "2026-12-20T18:00:00+05:30", ends_at: "", title: "Opening", description: "", track: "" }],
+      people: [{ name: "Nimali Perera", role: "speaker", title: "", link_url: "", consent: true }],
+      schedule: [{ starts_at: "2026-12-20T18:00:00+05:30", ends_at: "", title: "Opening", description: "", track: "", person_ids: [] }],
     });
 
     expect(r).toMatchObject({ ok: true });
@@ -143,12 +143,12 @@ describe("submitEventAction (FR-SUB-4, FR-VER-2)", () => {
     expect(calls).toContainEqual({
       table: "event_people",
       op: "insert",
-      payload: [{ event_id: "e1", name: "Nimali Perera", role: "speaker", title: null }],
+      payload: [{ event_id: "e1", name: "Nimali Perera", role: "speaker", title: null, link_url: null }],
     });
     expect(calls).toContainEqual({
       table: "event_schedule",
       op: "insert",
-      payload: [{ event_id: "e1", starts_at: "2026-12-20T18:00:00+05:30", ends_at: null, title: "Opening", description: null, track: null }],
+      payload: [{ event_id: "e1", starts_at: "2026-12-20T18:00:00+05:30", ends_at: null, title: "Opening", description: null, track: null, person_ids: [] }],
     });
   });
 
@@ -162,7 +162,7 @@ describe("submitEventAction (FR-SUB-4, FR-VER-2)", () => {
 
     const r = await submitEventAction({
       ...validInput,
-      people: [{ name: "Nimali Perera", role: "speaker", title: "" }],
+      people: [{ name: "Nimali Perera", role: "speaker", title: "", link_url: "", consent: true }],
     });
 
     expect(r).toMatchObject({ ok: true, sectionsWarning: true });

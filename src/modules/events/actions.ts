@@ -139,7 +139,7 @@ export async function editEventAction(
   const parsed = editEventSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
 
-  const { eventId, ...updates } = parsed.data;
+  const { eventId, people, schedule, ...updates } = parsed.data;
 
   const supabase = await createUserClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
@@ -175,6 +175,14 @@ export async function editEventAction(
 
   if (error) {
     return { ok: false, error: mapEventError(error.message) };
+  }
+
+  // Write sections (delete existing, insert new) if provided
+  if (people !== undefined || schedule !== undefined) {
+    const ok = await writeEditSections(supabase, eventId, { people, schedule });
+    if (!ok) {
+      console.warn("sections write failed for event", eventId);
+    }
   }
 
   // The DB keeps status 'approved' only when the edit needed no re-review; a slug is locked once
@@ -266,6 +274,8 @@ async function writeSections(
       name: p.name,
       role: p.role,
       title: p.title || null,
+      link_url: p.link_url || null,
+      // consent is app-side only (FR-TYPE-13), not stored
     }));
     const { error } = await supabase.from("event_people").insert(rows);
     if (error) {
@@ -281,11 +291,66 @@ async function writeSections(
       title: s.title,
       description: s.description || null,
       track: s.track || null,
+      person_ids: s.person_ids || [],
     }));
     const { error } = await supabase.from("event_schedule").insert(rows);
     if (error) {
       console.error("event_schedule write failed", error.message);
       ok = false;
+    }
+  }
+  return ok;
+}
+
+/** Delete and re-insert People/Schedule rows for an existing event. Returns false on any failure. */
+async function writeEditSections(
+  supabase: Awaited<ReturnType<typeof createUserClient>>,
+  eventId: string,
+  sections: { people?: PersonInput[] | null; schedule?: ScheduleItemInput[] | null },
+): Promise<boolean> {
+  let ok = true;
+  if (sections.people !== undefined) {
+    const { error: delErr } = await supabase.from("event_people").delete().eq("event_id", eventId);
+    if (delErr) {
+      console.error("event_people delete failed", delErr.message);
+      ok = false;
+    }
+    if (sections.people?.length) {
+      const rows = sections.people.map((p) => ({
+        event_id: eventId,
+        name: p.name,
+        role: p.role,
+        title: p.title || null,
+        link_url: p.link_url || null,
+      }));
+      const { error } = await supabase.from("event_people").insert(rows);
+      if (error) {
+        console.error("event_people write failed", error.message);
+        ok = false;
+      }
+    }
+  }
+  if (sections.schedule !== undefined) {
+    const { error: delErr } = await supabase.from("event_schedule").delete().eq("event_id", eventId);
+    if (delErr) {
+      console.error("event_schedule delete failed", delErr.message);
+      ok = false;
+    }
+    if (sections.schedule?.length) {
+      const rows = sections.schedule.map((s) => ({
+        event_id: eventId,
+        starts_at: s.starts_at,
+        ends_at: s.ends_at || null,
+        title: s.title,
+        description: s.description || null,
+        track: s.track || null,
+        person_ids: s.person_ids || [],
+      }));
+      const { error } = await supabase.from("event_schedule").insert(rows);
+      if (error) {
+        console.error("event_schedule write failed", error.message);
+        ok = false;
+      }
     }
   }
   return ok;

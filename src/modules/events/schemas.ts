@@ -13,6 +13,8 @@ const personSchema = z.object({
   name: z.string().trim().min(1, "required").max(80, "must be 80 characters or fewer"),
   role: z.enum(["speaker", "instructor", "judge", "mentor", "panelist", "host"]),
   title: z.string().trim().max(80, "must be 80 characters or fewer").optional().or(z.literal("")),
+  link_url: z.string().trim().url("must be a valid https:// URL").optional().or(z.literal("")),
+  consent: z.boolean(),
 });
 
 const scheduleItemSchema = z.object({
@@ -21,6 +23,7 @@ const scheduleItemSchema = z.object({
   title: z.string().trim().min(1, "required").max(120, "must be 120 characters or fewer"),
   description: z.string().trim().max(500, "must be 500 characters or fewer").optional().or(z.literal("")),
   track: z.string().trim().max(40, "must be 40 characters or fewer").optional().or(z.literal("")),
+  person_ids: z.array(z.uuid()).max(20).optional(),
 });
 
 export type PersonInput = z.infer<typeof personSchema>;
@@ -58,7 +61,7 @@ export const submitEventSchema = z
     people: z.array(personSchema).max(50).optional(),
     schedule: z.array(scheduleItemSchema).max(100).optional(),
   })
-  .superRefine((d, ctx) =>
+  .superRefine((d, ctx) => {
     // On a new event an omitted field is empty, so every cross-field rule applies.
     addCrossFieldIssues(
       {
@@ -68,8 +71,20 @@ export const submitEventSchema = z
         registration_url: d.registration_url ?? null,
       },
       ctx,
-    ),
-  );
+    );
+    // FR-TYPE-13: consent required for each person
+    if (d.people) {
+      d.people.forEach((p, i) => {
+        if (!p.consent) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["people", i, "consent"],
+            message: "must confirm consent",
+          });
+        }
+      });
+    }
+  });
 
 export type SubmitEventInput = z.input<typeof submitEventSchema>;
 
@@ -82,8 +97,26 @@ export type SubmitEventInput = z.input<typeof submitEventSchema>;
  * merged row.
  */
 export const editEventSchema = z
-  .object({ eventId: z.uuid(), ...z.object(eventInputShape).partial().shape })
-  .superRefine(addCrossFieldIssues);
+  .object({
+    eventId: z.uuid(),
+    ...z.object(eventInputShape).partial().shape,
+    people: z.array(personSchema).max(50).optional(),
+    schedule: z.array(scheduleItemSchema).max(100).optional(),
+  })
+  .superRefine((d, ctx) => {
+    addCrossFieldIssues(d, ctx);
+    if (d.people) {
+      d.people.forEach((p, i) => {
+        if (!p.consent) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["people", i, "consent"],
+            message: "must confirm consent",
+          });
+        }
+      });
+    }
+  });
 
 export type EditEventInput = z.input<typeof editEventSchema>;
 
