@@ -2,22 +2,51 @@
 
 import { useState } from "react";
 import { messages } from "@/lib/messages/en";
+import { buildEventShareLinks } from "./share";
 
-export function EventCardShare({ title, url }: { title: string; url: string }) {
+function shouldUseNativeShare(): boolean {
+  if (typeof navigator === "undefined" || typeof navigator.share !== "function") {
+    return false;
+  }
+  const coarsePointer = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+  const mobileUa = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  return coarsePointer || mobileUa;
+}
+
+export function EventShareMenu({
+  title,
+  url,
+  variant = "card",
+}: {
+  title: string;
+  url: string;
+  variant?: "card" | "detail";
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
   const [status, setStatus] = useState<"ready" | "copied" | "show-link">("ready");
   const labels = messages.eventCard;
+  const links = buildEventShareLinks(title, url);
 
-  async function share() {
-    try {
-      if (navigator.share) {
-        await navigator.share({ title, url });
-        setStatus("ready");
-        return;
-      }
-    } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") return;
+  async function onShareClick() {
+    if (menuOpen) {
+      setMenuOpen(false);
+      return;
     }
 
+    if (shouldUseNativeShare()) {
+      try {
+        await navigator.share({ title, url });
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+      }
+    }
+
+    setStatus("ready");
+    setMenuOpen(true);
+  }
+
+  async function copyLink() {
     try {
       await navigator.clipboard.writeText(url);
       setStatus("copied");
@@ -26,27 +55,57 @@ export function EventCardShare({ title, url }: { title: string; url: string }) {
     }
   }
 
+  const triggerClass =
+    variant === "detail"
+      ? "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line-strong px-4 py-2 text-sm font-medium text-fg-soft transition hover:border-line-gold hover:text-gold-200"
+      : "inline-flex min-h-11 cursor-pointer items-center rounded-md px-3 text-sm text-gold-200 hover:bg-gold-400/10";
+
+  const menuClass =
+    variant === "detail"
+      ? "mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface-2 p-2"
+      : "flex flex-wrap items-center gap-1 px-1 pb-1";
+
+  const itemClass =
+    "inline-flex min-h-11 cursor-pointer items-center rounded px-2 text-sm text-fg-soft hover:underline";
+
   return (
     <div className="relative z-10 min-w-0">
       <button
         type="button"
+        aria-expanded={menuOpen}
         aria-label={labels.shareLabel(title)}
-        onClick={share}
-        className="inline-flex min-h-11 cursor-pointer items-center rounded-md px-3 text-sm text-gold-200 hover:bg-gold-400/10"
+        onClick={onShareClick}
+        className={triggerClass}
       >
         {labels.share}
       </button>
-      <span role="status" className="ml-1 text-xs text-fg-muted">
-        {status === "copied" ? labels.copied : null}
-      </span>
-      {status === "show-link" ? (
-        <input
-          aria-label={labels.eventLink}
-          className="input min-h-11 w-full text-xs"
-          value={url}
-          readOnly
-          onFocus={(event) => event.currentTarget.select()}
-        />
+      {menuOpen ? (
+        <div className={menuClass}>
+          <button type="button" onClick={copyLink} className={itemClass}>
+            {labels.copyLink}
+          </button>
+          <a href={links.whatsapp} target="_blank" rel="noopener noreferrer" className={itemClass}>
+            {labels.shareWhatsapp}
+          </a>
+          <a href={links.linkedin} target="_blank" rel="noopener noreferrer" className={itemClass}>
+            {labels.shareLinkedin}
+          </a>
+          <a href={links.x} target="_blank" rel="noopener noreferrer" className={itemClass}>
+            {labels.shareX}
+          </a>
+          <span role="status" className="px-2 text-xs text-fg-muted">
+            {status === "copied" ? labels.copied : null}
+          </span>
+          {status === "show-link" ? (
+            <input
+              aria-label={labels.eventLink}
+              className="input min-h-11 w-full text-xs"
+              value={url}
+              readOnly
+              onFocus={(event) => event.currentTarget.select()}
+            />
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

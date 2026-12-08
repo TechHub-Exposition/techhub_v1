@@ -3,12 +3,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
-import { googleCalendarUrl } from "./calendar";
+import { formatCalendarLocation, googleCalendarUrl } from "./calendar";
+import { EventCalendarMenu } from "./event-calendar-menu";
+import { EventShareMenu } from "./event-card-share";
 import { landingPath } from "./landing";
-import { EventCardShare } from "./event-card-share";
 import { formatEventDay, formatEventTime } from "./format";
-import { eventPath } from "./paths";
+import { eventIcsPath, eventPath } from "./paths";
 import type { EventCard } from "./queries";
+import { eventCanonicalUrl } from "./share";
 
 export type EventCardUrls = { siteUrl: string; storageUrl: string };
 
@@ -35,11 +37,15 @@ function focusEventLink(link: HTMLAnchorElement | null) {
 
 export function EventCardView({ event, urls, focusTitle }: { event: EventCard; urls: EventCardUrls; focusTitle?: boolean }) {
   const path = eventPath(event.slug);
-  const url = `${urls.siteUrl}${path}`;
+  const canonicalEventUrl = eventCanonicalUrl(event.slug);
   const location = event.mode === "online" ? messages.home.online : event.city;
   const price = event.priceLkr ? `LKR ${event.priceLkr.toLocaleString("en-LK")}` : messages.home.free;
   const labels = messages.eventCard;
-  const calendarUrl = googleCalendarUrl({ ...event, url, location: location ?? "" });
+  const calendarUrl = googleCalendarUrl({
+    ...event,
+    url: canonicalEventUrl,
+    location: formatCalendarLocation({ mode: event.mode, city: event.city }),
+  });
 
   return (
     <article className="event-card">
@@ -101,20 +107,12 @@ export function EventCardView({ event, urls, focusTitle }: { event: EventCard; u
         ) : null}
       </div>
       <div className="event-card-actions">
-        <EventCardShare title={event.title} url={url} />
-        <details className="relative z-10">
-          <summary aria-label={labels.calendarLabel(event.title)} className="flex min-h-11 cursor-pointer list-none items-center rounded-md px-3 text-sm text-gold-200 hover:bg-gold-400/10">
-            {labels.calendar}
-          </summary>
-          <div className="flex flex-wrap gap-1 px-1 pb-1">
-            <a href={`${path}/calendar`} className="inline-flex min-h-11 items-center rounded px-2 text-sm text-fg-soft hover:underline">
-              {labels.downloadCalendar}
-            </a>
-            <a href={calendarUrl} className="inline-flex min-h-11 items-center rounded px-2 text-sm text-fg-soft hover:underline">
-              {labels.googleCalendar}
-            </a>
-          </div>
-        </details>
+        <EventShareMenu title={event.title} url={canonicalEventUrl} />
+        <EventCalendarMenu
+          title={event.title}
+          icsPath={eventIcsPath(event.slug)}
+          googleUrl={calendarUrl}
+        />
       </div>
     </article>
   );
