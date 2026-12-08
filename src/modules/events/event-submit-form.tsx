@@ -215,7 +215,14 @@ export function EventSubmitForm({
       const people: PersonInput[] = showPeople
         ? form.people
             .filter((p) => p.name.trim())
-            .map((p) => ({ name: p.name, role: p.role, title: p.title, link_url: p.link_url, consent: p.consent }))
+            .map((p) => ({
+              id: p.id,
+              name: p.name,
+              role: p.role,
+              title: p.title,
+              link_url: p.link_url,
+              consent: p.consent,
+            }))
         : [];
       const schedule: ScheduleItemInput[] = showSchedule
         ? form.schedule
@@ -549,7 +556,7 @@ export function EventSubmitForm({
           onChange={(s) => set("schedule", s)}
           sectionLabel={selectedType?.sectionLabels.schedule ?? f.scheduleSectionTitle}
           sectionHelp={f.scheduleHelp}
-          peopleOptions={form.people.map((p) => ({ id: crypto.randomUUID(), name: p.name }))}
+          peopleOptions={form.people.map((p, i) => ({ id: p.id ?? String(i), name: p.name }))}
         />
       )}
 

@@ -10,7 +10,7 @@ import { createUserClient } from "@/lib/supabase/server";
 import { verifyTurnstileToken } from "@/lib/turnstile";
 import { cancelEventAction, editEventAction, submitEventAction } from "./actions";
 
-type Row = Record<string, unknown> | null;
+type Row = Record<string, unknown> | Record<string, unknown>[] | null;
 
 /** Minimal Supabase stand-in: each table returns the next queued result for its query. */
 function fakeClient(
@@ -29,8 +29,10 @@ function fakeClient(
     const builder = {
       insert: (p: unknown) => ((op = "insert"), (payload = p), builder),
       update: (p: unknown) => ((op = "update"), (payload = p), builder),
+      delete: () => ((op = "delete"), builder),
       select: () => builder,
       eq: () => builder,
+      in: () => builder,
       single: async () => (calls.push({ table, op, payload }), result()),
       maybeSingle: async () => (calls.push({ table, op, payload }), result()),
       // Lets `await supabase.from(t).insert(rows)` resolve directly, with no `.select()` chained
@@ -122,6 +124,73 @@ describe("submitEventAction (FR-SUB-4, FR-VER-2)", () => {
 
     expect(r).toMatchObject({ ok: false, field: "registration_url" });
     expect(calls).toEqual([]);
+  });
+
+  it("rejects a person without consent before touching the database (FR-TYPE-13)", async () => {
+    const { client, calls } = fakeClient({});
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+
+    const r = await submitEventAction({
+      ...validInput,
+      people: [{ name: "Nimali", role: "speaker", title: "", link_url: "", consent: false }],
+    });
+
+    expect(r).toMatchObject({ ok: false, field: "people" });
+    expect(calls).toEqual([]);
+  });
+
+  it("rejects non-https person link_url (http:// and javascript:)", async () => {
+    const { client, calls } = fakeClient({});
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+
+    for (const badUrl of ["http://example.com", "javascript:alert(1)"]) {
+      const r = await submitEventAction({
+        ...validInput,
+        people: [{ name: "Nimali", role: "speaker", title: "", link_url: badUrl, consent: true }],
+      });
+      expect(r).toMatchObject({ ok: false, field: "people" });
+    }
+    expect(calls).toEqual([]);
+  });
+
+  it("maps client person keys to inserted DB ids when saving schedule links", async () => {
+    const { client, calls } = fakeClient({
+      events: [{ id: "e1", slug: "ai-2026-12-20", status: "pending", auto_approved: false, host_page_id: null, submitted_by: "user-1" }],
+      event_people: [[{ id: "db-person-1" }]],
+    });
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+
+    const r = await submitEventAction({
+      ...validInput,
+      people: [{ id: "client-p-1", name: "Nimali Perera", role: "speaker", title: "", link_url: "", consent: true }],
+      schedule: [
+        {
+          starts_at: "2026-12-20T18:00:00+05:30",
+          ends_at: "",
+          title: "Opening",
+          description: "",
+          track: "",
+          person_ids: ["client-p-1", "unknown-key"],
+        },
+      ],
+    });
+
+    expect(r).toMatchObject({ ok: true });
+    expect(calls).toContainEqual({
+      table: "event_schedule",
+      op: "insert",
+      payload: [
+        {
+          event_id: "e1",
+          starts_at: "2026-12-20T18:00:00+05:30",
+          ends_at: null,
+          title: "Opening",
+          description: null,
+          track: null,
+          person_ids: ["db-person-1"],
+        },
+      ],
+    });
   });
 
   it("writes the submitter note and People/Schedule rows for the new event (#26)", async () => {
@@ -216,6 +285,52 @@ describe("editEventAction (FR-VER-3)", () => {
     await editEventAction({ eventId, title: "Colombo AI Meetup v2" });
 
     expect(revalidated()).toEqual([]);
+  });
+
+  it("does not update or delete unchanged people/schedule rows on edit (FR-SUB-8)", async () => {
+    const personId = "22222222-2222-4222-8222-222222222222";
+    const schedId = "33333333-3333-4333-8333-333333333333";
+    const { client, calls } = fakeClient({
+      events: [
+        { slug: "ai-2026-12-20", status: "approved", host_page_id: null, submitted_by: "user-1" },
+        { slug: "ai-2026-12-20", status: "approved", host_page_id: null, submitted_by: "user-1" },
+      ],
+      event_people: [[{ id: personId, name: "Nimali", role: "speaker", title: null, link_url: null }]],
+      event_schedule: [
+        [
+          {
+            id: schedId,
+            starts_at: "2026-12-20T12:30:00Z", // same instant as 18:00+05:30
+            ends_at: null,
+            title: "Opening",
+            description: null,
+            track: null,
+            person_ids: [personId],
+          },
+        ],
+      ],
+    });
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+
+    const r = await editEventAction({
+      eventId,
+      people: [{ id: personId, name: "Nimali", role: "speaker", title: "", link_url: "", consent: true }],
+      schedule: [
+        {
+          id: schedId,
+          starts_at: "2026-12-20T18:00:00+05:30",
+          ends_at: "",
+          title: "Opening",
+          description: "",
+          track: "",
+          person_ids: [personId],
+        },
+      ],
+    });
+
+    expect(r).toMatchObject({ ok: true, publishedWithoutReview: true });
+    expect(calls.filter((c) => c.table === "event_people" && c.op !== "select")).toEqual([]);
+    expect(calls.filter((c) => c.table === "event_schedule" && c.op !== "select")).toEqual([]);
   });
 });
 

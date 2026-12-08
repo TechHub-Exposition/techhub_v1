@@ -2,6 +2,30 @@ import { messages } from "@/lib/messages/en";
 
 const SLT_TIME_ZONE = "Asia/Colombo";
 
+/** C-4: Format an ISO timestamp as "YYYY-MM-DD" in Sri Lanka time (Asia/Colombo). */
+export function formatSltDateKey(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: SLT_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+/** C-4: Format an ISO timestamp as "HH:mm" (24-hour) in Sri Lanka time (Asia/Colombo). */
+export function formatSltTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: SLT_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+}
+
 /**
  * C-4: Format timestamptz values in Asia/Colombo (SLT) regardless of server or test timezone.
  */

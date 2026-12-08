@@ -177,11 +177,11 @@ export async function editEventAction(
     return { ok: false, error: mapEventError(error.message) };
   }
 
-  // Write sections (delete existing, insert new) if provided
+  // Diff-update People/Schedule if provided; never delete+re-insert unchanged rows (FR-SUB-8).
   if (people !== undefined || schedule !== undefined) {
     const ok = await writeEditSections(supabase, eventId, { people, schedule });
     if (!ok) {
-      console.warn("sections write failed for event", eventId);
+      return { ok: false, error: messages.errors.generic };
     }
   }
 
@@ -251,6 +251,23 @@ export async function cancelEventAction(input: CancelEventInput): Promise<Action
 /*  Helpers                                                           */
 /* ------------------------------------------------------------------ */
 
+function resolvePersonIds(
+  personIds: string[] | undefined,
+  personIdMap: Map<string, string>,
+): string[] {
+  if (!personIds?.length) return [];
+  const seen = new Set<string>();
+  const resolved: string[] = [];
+  for (const key of personIds) {
+    const mapped = personIdMap.get(key);
+    if (mapped && !seen.has(mapped)) {
+      seen.add(mapped);
+      resolved.push(mapped);
+    }
+  }
+  return resolved;
+}
+
 /** The note and the People/Schedule rows for a freshly inserted event. Returns false on any failure. */
 async function writeSections(
   supabase: Awaited<ReturnType<typeof createUserClient>>,
@@ -268,6 +285,7 @@ async function writeSections(
       ok = false;
     }
   }
+  const personIdMap = new Map<string, string>();
   if (sections.people?.length) {
     const rows = sections.people.map((p) => ({
       event_id: eventId,
@@ -277,10 +295,18 @@ async function writeSections(
       link_url: p.link_url || null,
       // consent is app-side only (FR-TYPE-13), not stored
     }));
-    const { error } = await supabase.from("event_people").insert(rows);
+    const { data: insertedPeople, error } = await supabase
+      .from("event_people")
+      .insert(rows)
+      .select("id");
     if (error) {
       console.error("event_people write failed", error.message);
       ok = false;
+    } else if (Array.isArray(insertedPeople)) {
+      sections.people.forEach((p, idx) => {
+        const dbId = (insertedPeople[idx] as { id?: string } | undefined)?.id;
+        if (p.id && dbId) personIdMap.set(p.id, dbId);
+      });
     }
   }
   if (sections.schedule?.length) {
@@ -291,7 +317,7 @@ async function writeSections(
       title: s.title,
       description: s.description || null,
       track: s.track || null,
-      person_ids: s.person_ids || [],
+      person_ids: resolvePersonIds(s.person_ids, personIdMap),
     }));
     const { error } = await supabase.from("event_schedule").insert(rows);
     if (error) {
@@ -302,58 +328,196 @@ async function writeSections(
   return ok;
 }
 
-/** Delete and re-insert People/Schedule rows for an existing event. Returns false on any failure. */
+type ExistingPersonRow = {
+  id: string;
+  name: string;
+  role: string;
+  title: string | null;
+  link_url: string | null;
+};
+
+type ExistingScheduleRow = {
+  id: string;
+  starts_at: string;
+  ends_at: string | null;
+  title: string;
+  description: string | null;
+  track: string | null;
+  person_ids: string[] | null;
+};
+
+function sameInstant(a: string | null, b: string | null): boolean {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return new Date(a).getTime() === new Date(b).getTime();
+}
+
+function sameStringArray(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
+/**
+ * Diff-update People/Schedule rows for an existing event so unchanged rows keep their IDs and
+ * don't fire re-review triggers (FR-SUB-8). Returns false on any failure.
+ */
 async function writeEditSections(
   supabase: Awaited<ReturnType<typeof createUserClient>>,
   eventId: string,
   sections: { people?: PersonInput[] | null; schedule?: ScheduleItemInput[] | null },
 ): Promise<boolean> {
-  let ok = true;
-  if (sections.people !== undefined) {
-    const { error: delErr } = await supabase.from("event_people").delete().eq("event_id", eventId);
-    if (delErr) {
-      console.error("event_people delete failed", delErr.message);
-      ok = false;
-    }
-    if (sections.people?.length) {
-      const rows = sections.people.map((p) => ({
-        event_id: eventId,
+  const { data: existingPeopleData, error: peopleReadErr } = await supabase
+    .from("event_people")
+    .select("id, name, role, title, link_url")
+    .eq("event_id", eventId);
+  if (peopleReadErr) {
+    console.error("event_people read failed", peopleReadErr.message);
+    return false;
+  }
+  const existingPeople = (existingPeopleData ?? []) as ExistingPersonRow[];
+  const existingPeopleById = new Map(existingPeople.map((r) => [r.id, r]));
+  const personIdMap = new Map<string, string>();
+  const removedPeopleIds: string[] = [];
+
+  if (sections.people !== undefined && sections.people !== null) {
+    const keptIds = new Set<string>();
+    const toInsert: { clientKey?: string; row: Record<string, unknown> }[] = [];
+
+    for (const p of sections.people) {
+      const normalized = {
         name: p.name,
         role: p.role,
         title: p.title || null,
         link_url: p.link_url || null,
-      }));
-      const { error } = await supabase.from("event_people").insert(rows);
-      if (error) {
-        console.error("event_people write failed", error.message);
-        ok = false;
+      };
+      const existing = p.id ? existingPeopleById.get(p.id) : undefined;
+      if (existing) {
+        keptIds.add(existing.id);
+        personIdMap.set(existing.id, existing.id);
+        const changed =
+          existing.name !== normalized.name ||
+          existing.role !== normalized.role ||
+          (existing.title ?? null) !== normalized.title ||
+          (existing.link_url ?? null) !== normalized.link_url;
+        if (changed) {
+          const { error: updErr } = await supabase
+            .from("event_people")
+            .update(normalized)
+            .eq("id", existing.id);
+          if (updErr) {
+            console.error("event_people update failed", updErr.message);
+            return false;
+          }
+        }
+      } else {
+        toInsert.push({ clientKey: p.id, row: { event_id: eventId, ...normalized } });
       }
     }
-  }
-  if (sections.schedule !== undefined) {
-    const { error: delErr } = await supabase.from("event_schedule").delete().eq("event_id", eventId);
-    if (delErr) {
-      console.error("event_schedule delete failed", delErr.message);
-      ok = false;
+
+    if (toInsert.length > 0) {
+      const { data: inserted, error: insErr } = await supabase
+        .from("event_people")
+        .insert(toInsert.map((x) => x.row))
+        .select("id");
+      if (insErr) {
+        console.error("event_people insert failed", insErr.message);
+        return false;
+      }
+      if (Array.isArray(inserted)) {
+        toInsert.forEach((item, idx) => {
+          const dbId = (inserted[idx] as { id?: string } | undefined)?.id;
+          if (item.clientKey && dbId) personIdMap.set(item.clientKey, dbId);
+        });
+      }
     }
-    if (sections.schedule?.length) {
-      const rows = sections.schedule.map((s) => ({
-        event_id: eventId,
+
+    for (const r of existingPeople) {
+      if (!keptIds.has(r.id)) removedPeopleIds.push(r.id);
+    }
+  } else {
+    for (const r of existingPeople) personIdMap.set(r.id, r.id);
+  }
+
+  if (sections.schedule !== undefined && sections.schedule !== null) {
+    const { data: existingSchedData, error: schedReadErr } = await supabase
+      .from("event_schedule")
+      .select("id, starts_at, ends_at, title, description, track, person_ids")
+      .eq("event_id", eventId);
+    if (schedReadErr) {
+      console.error("event_schedule read failed", schedReadErr.message);
+      return false;
+    }
+    const existingSched = (existingSchedData ?? []) as ExistingScheduleRow[];
+    const existingSchedById = new Map(existingSched.map((r) => [r.id, r]));
+    const keptSchedIds = new Set<string>();
+    const toInsertSched: Record<string, unknown>[] = [];
+
+    for (const s of sections.schedule) {
+      const normalized = {
         starts_at: s.starts_at,
         ends_at: s.ends_at || null,
         title: s.title,
         description: s.description || null,
         track: s.track || null,
-        person_ids: s.person_ids || [],
-      }));
-      const { error } = await supabase.from("event_schedule").insert(rows);
-      if (error) {
-        console.error("event_schedule write failed", error.message);
-        ok = false;
+        person_ids: resolvePersonIds(s.person_ids, personIdMap),
+      };
+      const existing = s.id ? existingSchedById.get(s.id) : undefined;
+      if (existing) {
+        keptSchedIds.add(existing.id);
+        const changed =
+          !sameInstant(existing.starts_at, normalized.starts_at) ||
+          !sameInstant(existing.ends_at, normalized.ends_at) ||
+          existing.title !== normalized.title ||
+          (existing.description ?? null) !== normalized.description ||
+          (existing.track ?? null) !== normalized.track ||
+          !sameStringArray(existing.person_ids ?? [], normalized.person_ids);
+        if (changed) {
+          const { error: updErr } = await supabase
+            .from("event_schedule")
+            .update(normalized)
+            .eq("id", existing.id);
+          if (updErr) {
+            console.error("event_schedule update failed", updErr.message);
+            return false;
+          }
+        }
+      } else {
+        toInsertSched.push({ event_id: eventId, ...normalized });
+      }
+    }
+
+    if (toInsertSched.length > 0) {
+      const { error: insErr } = await supabase.from("event_schedule").insert(toInsertSched);
+      if (insErr) {
+        console.error("event_schedule insert failed", insErr.message);
+        return false;
+      }
+    }
+
+    const removedSchedIds = existingSched.filter((r) => !keptSchedIds.has(r.id)).map((r) => r.id);
+    if (removedSchedIds.length > 0) {
+      const { error: delErr } = await supabase
+        .from("event_schedule")
+        .delete()
+        .in("id", removedSchedIds);
+      if (delErr) {
+        console.error("event_schedule delete failed", delErr.message);
+        return false;
       }
     }
   }
-  return ok;
+
+  if (removedPeopleIds.length > 0) {
+    const { error: delErr } = await supabase
+      .from("event_people")
+      .delete()
+      .in("id", removedPeopleIds);
+    if (delErr) {
+      console.error("event_people delete failed", delErr.message);
+      return false;
+    }
+  }
+
+  return true;
 }
 
 async function resolveProfileHandle(

@@ -1,4 +1,4 @@
-"use client";
+import { formatSltDateKey, formatSltTime } from "@/lib/format-slt";
 import { messages } from "@/lib/messages/en";
 import { isSafeHttpsUrl } from "@/lib/safe-url";
 import type { EventDetail, EventPerson, EventScheduleItem } from "./queries";
@@ -20,14 +20,6 @@ export type PeopleByRole = {
 
 function groupPeopleByRole(people: EventPerson[]): PeopleByRole[] {
   const roleOrder = ["speaker", "instructor", "judge", "mentor", "panelist", "host"];
-  const roleLabels: Record<string, string> = {
-    speaker: messages.submit.roleSpeaker + "s",
-    instructor: messages.submit.roleInstructor + "s",
-    judge: messages.submit.roleJudge + "s",
-    mentor: messages.submit.roleMentor + "s",
-    panelist: messages.submit.rolePanelist + "s",
-    host: messages.submit.roleHost + "s",
-  };
   const grouped = new Map<string, EventPerson[]>();
   for (const p of people) {
     if (!grouped.has(p.role)) grouped.set(p.role, []);
@@ -35,13 +27,13 @@ function groupPeopleByRole(people: EventPerson[]): PeopleByRole[] {
   }
   return roleOrder
     .filter((r) => grouped.has(r))
-    .map((r) => ({ role: r, label: roleLabels[r] ?? r, people: grouped.get(r)! }));
+    .map((r) => ({ role: r, label: f.roleHeadings[r] ?? r, people: grouped.get(r)! }));
 }
 
 function groupScheduleByDayAndTrack(schedule: EventScheduleItem[]): ScheduleByDay[] {
   const byDay = new Map<string, Map<string, EventScheduleItem[]>>();
   for (const item of schedule) {
-    const date = item.starts_at.split("T")[0]; // ISO date
+    const date = formatSltDateKey(item.starts_at);
     if (!byDay.has(date)) byDay.set(date, new Map());
     const track = item.track ?? "";
     if (!byDay.get(date)!.has(track)) byDay.get(date)!.set(track, []);
@@ -97,7 +89,7 @@ export function SectionRender({ event }: { event: EventDetail }) {
                     <div key={item.id} className="flex flex-col gap-1 border-l border-line pl-3">
                       <div className="flex items-baseline gap-2">
                         <time className="text-xs font-mono text-fg-muted">
-                          {item.starts_at.split("T")[1]?.slice(0, 5)}
+                          {formatSltTime(item.starts_at)}
                         </time>
                         <span className="text-sm font-semibold text-fg">{item.title}</span>
                       </div>
