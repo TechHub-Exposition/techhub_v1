@@ -1,5 +1,6 @@
+import fs from "node:fs";
 import path from "node:path";
-import { build } from "esbuild";
+import ts from "typescript";
 import { expect, test } from "./fixtures";
 
 /**
@@ -8,17 +9,23 @@ import { expect, test } from "./fixtures";
  */
 test.describe("cover-image browser processing", () => {
   test("converts a JPEG with GPS EXIF into a WebP without an EXIF chunk", async ({ page }) => {
-    const result = await build({
-      entryPoints: [path.resolve(__dirname, "../src/modules/events/cover-image.ts")],
-      bundle: true,
-      write: false,
-      format: "iife",
-      globalName: "CoverImageModule",
-      platform: "browser",
+    const sourcePath = path.resolve(__dirname, "../src/modules/events/cover-image.ts");
+    const source = fs.readFileSync(sourcePath, "utf8");
+    const { outputText } = ts.transpileModule(source, {
+      compilerOptions: {
+        module: ts.ModuleKind.ESNext,
+        target: ts.ScriptTarget.ES2022,
+      },
     });
 
     await page.setContent("<!doctype html><html><body></body></html>");
-    await page.addScriptTag({ content: result.outputFiles[0].text });
+    await page.addScriptTag({
+      type: "module",
+      content: `${outputText}\nwindow.__processCoverImage = processCoverImage;\n`,
+    });
+    await page.waitForFunction(
+      () => typeof (window as unknown as { __processCoverImage?: unknown }).__processCoverImage === "function",
+    );
 
     const output = await page.evaluate(async () => {
       // 1. Create a valid 320x180 JPEG in-browser.
@@ -65,11 +72,11 @@ test.describe("cover-image browser processing", () => {
       jpegWithExif.set(baseBytes.slice(2), 2 + app1.length);
 
       const file = new File([jpegWithExif], "gps-photo.jpg", { type: "image/jpeg" });
-      const { processCoverImage } = (
+      const processCoverImage = (
         window as unknown as {
-          CoverImageModule: { processCoverImage: (f: File) => Promise<Blob> };
+          __processCoverImage: (f: File) => Promise<Blob>;
         }
-      ).CoverImageModule;
+      ).__processCoverImage;
 
       const webpBlob = await processCoverImage(file);
       const webpBytes = Array.from(new Uint8Array(await webpBlob.arrayBuffer()));
