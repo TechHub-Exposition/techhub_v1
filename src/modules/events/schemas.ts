@@ -1,26 +1,32 @@
 import { z } from "zod";
-import { crossFieldIssues, eventFields, isoDateTime } from "./field-rules";
+import { crossFieldIssues, eventFields, httpsUrl, isoDateTime } from "./field-rules";
 
 const uuidOrNull = z.uuid().nullable().optional();
 
 /* ------------------------------------------------------------------ */
 /*  Section schemas (FR-TYPE-9, #26): People and Schedule only in T1 - */
-/*  Organisations, Prizes and FAQ/rules are T1.5. Submit-only: editing */
-/*  sections is deferred to #45 (see the note on EventEditForm).      */
+/*  Organisations, Prizes and FAQ/rules are T1.5.                      */
 /* ------------------------------------------------------------------ */
 
+const clientKey = z.string().min(1).max(64).optional();
+
 const personSchema = z.object({
+  id: clientKey,
   name: z.string().trim().min(1, "required").max(80, "must be 80 characters or fewer"),
   role: z.enum(["speaker", "instructor", "judge", "mentor", "panelist", "host"]),
   title: z.string().trim().max(80, "must be 80 characters or fewer").optional().or(z.literal("")),
+  link_url: httpsUrl().optional().or(z.literal("")),
+  consent: z.boolean(),
 });
 
 const scheduleItemSchema = z.object({
+  id: clientKey,
   starts_at: isoDateTime(),
   ends_at: isoDateTime().optional().or(z.literal("")),
   title: z.string().trim().min(1, "required").max(120, "must be 120 characters or fewer"),
   description: z.string().trim().max(500, "must be 500 characters or fewer").optional().or(z.literal("")),
   track: z.string().trim().max(40, "must be 40 characters or fewer").optional().or(z.literal("")),
+  person_ids: z.array(z.string().min(1).max(64)).max(20).optional(),
 });
 
 export type PersonInput = z.infer<typeof personSchema>;
@@ -58,7 +64,7 @@ export const submitEventSchema = z
     people: z.array(personSchema).max(50).optional(),
     schedule: z.array(scheduleItemSchema).max(100).optional(),
   })
-  .superRefine((d, ctx) =>
+  .superRefine((d, ctx) => {
     // On a new event an omitted field is empty, so every cross-field rule applies.
     addCrossFieldIssues(
       {
@@ -68,8 +74,20 @@ export const submitEventSchema = z
         registration_url: d.registration_url ?? null,
       },
       ctx,
-    ),
-  );
+    );
+    // FR-TYPE-13: consent required for each person
+    if (d.people) {
+      d.people.forEach((p, i) => {
+        if (!p.consent) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["people", i, "consent"],
+            message: "must confirm consent",
+          });
+        }
+      });
+    }
+  });
 
 export type SubmitEventInput = z.input<typeof submitEventSchema>;
 
@@ -82,8 +100,26 @@ export type SubmitEventInput = z.input<typeof submitEventSchema>;
  * merged row.
  */
 export const editEventSchema = z
-  .object({ eventId: z.uuid(), ...z.object(eventInputShape).partial().shape })
-  .superRefine(addCrossFieldIssues);
+  .object({
+    eventId: z.uuid(),
+    ...z.object(eventInputShape).partial().shape,
+    people: z.array(personSchema).max(50).optional(),
+    schedule: z.array(scheduleItemSchema).max(100).optional(),
+  })
+  .superRefine((d, ctx) => {
+    addCrossFieldIssues(d, ctx);
+    if (d.people) {
+      d.people.forEach((p, i) => {
+        if (!p.consent) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["people", i, "consent"],
+            message: "must confirm consent",
+          });
+        }
+      });
+    }
+  });
 
 export type EditEventInput = z.input<typeof editEventSchema>;
 

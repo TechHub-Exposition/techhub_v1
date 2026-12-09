@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatEventDateTimeSlt, formatRelativeTime } from "./format-slt";
+import { formatEventDateTimeSlt, formatRelativeTime, formatSltDateKey, formatSltDayHeading, formatSltTime } from "./format-slt";
 
 describe("formatEventDateTimeSlt (C-4)", () => {
   it("formats UTC timestamps in Asia/Colombo (SLT) regardless of machine TZ", () => {
@@ -7,6 +7,21 @@ describe("formatEventDateTimeSlt (C-4)", () => {
     const formatted = formatEventDateTimeSlt("2026-12-10T04:00:00Z");
     expect(formatted).toContain("9:30");
     expect(formatted).toContain("SLT");
+  });
+
+  it("groups and formats schedule dates/times in SLT rather than UTC", () => {
+    // 03:30 UTC = 09:00 SLT same day
+    expect(formatSltDateKey("2026-12-20T03:30:00Z")).toBe("2026-12-20");
+    expect(formatSltTime("2026-12-20T03:30:00Z")).toBe("09:00");
+
+    // 20:00 UTC = 01:30 SLT next day
+    expect(formatSltDateKey("2026-12-20T20:00:00Z")).toBe("2026-12-21");
+    expect(formatSltTime("2026-12-20T20:00:00Z")).toBe("01:30");
+  });
+
+  it("formats an SLT day key as a readable heading", () => {
+    expect(formatSltDayHeading("2026-12-20")).toBe("Sun, 20 Dec 2026");
+    expect(formatSltDayHeading(formatSltDateKey("2026-12-20T20:00:00Z"))).toBe("Mon, 21 Dec 2026");
   });
 });
 

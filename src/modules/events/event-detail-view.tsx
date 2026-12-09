@@ -19,6 +19,7 @@ import { EventShareMenu } from "./event-card-share";
 import { eventFacetLinks } from "./landing";
 import { eventIcsPath } from "./paths";
 import type { EventDetail } from "./queries";
+import { SectionRender } from "./section-render";
 import { eventCanonicalUrl } from "./share";
 
 function RegistrationButton({
@@ -398,6 +399,9 @@ export function EventDetailView({ event, ended = false }: { event: EventDetail; 
           </a>
         </section>
       ) : null}
+
+      {/* FR-TYPE-10: People, Schedule, Prizes, Organisations, FAQ sections */}
+      <SectionRender event={event} />
 
       {/* FR-TYPE-10: Event Details Sections */}
       {Object.entries(event.details).length > 0 ? (
