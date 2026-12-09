@@ -69,7 +69,7 @@ select is_empty(
        ('events', 'status'), ('events', 'submitted_by'), ('events', 'approved_by'), ('events', 'approved_at'),
        ('events', 'auto_approved'), ('events', 'cancelled_at'), ('events', 'slug'), ('events', 'created_by'),
        ('events', 'removed_at'), ('profiles', 'verified'), ('profiles', 'id'), ('pages', 'verified'),
-       ('pages', 'institution_id'), ('pages', 'owner_id'), ('pages', 'status'), ('comments', 'hidden'),
+       ('pages', 'institution_id'), ('pages', 'status'), ('comments', 'hidden'),
        ('comments', 'author_id'), ('reports', 'status'), ('reports', 'priority'), ('reports', 'reporter_id'),
        ('articles', 'status'), ('articles', 'author_id'), ('institution_requests', 'status'),
        ('institution_requests', 'user_id'), ('event_review', 'rejection_reason'))

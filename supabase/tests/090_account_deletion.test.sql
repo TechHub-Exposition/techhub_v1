@@ -38,17 +38,15 @@ reset role;
 select set_config('request.jwt.claims', '', true);
 
 -- Carol owns a page: her deletion must be blocked until she transfers it (FR-PAGE-4).
-insert into public.pages (handle, name, type, description, status, owner_id, created_by)
+insert into public.pages (handle, name, type, description, status, created_by)
 values ('carols_page', 'Carol''s Page', 'community', 'A test page owned by Carol.', 'approved',
-  '20000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000003');
+  '20000000-0000-4000-8000-000000000003');
 
 -- Dave creates a page but an admin later transfers ownership away from him (FR-PAGE-4 flow);
 -- he should still be able to delete his account once he's no longer the owner.
-insert into public.pages (handle, name, type, description, status, owner_id, created_by)
+insert into public.pages (handle, name, type, description, status, created_by)
 values ('daves_page', 'Dave''s Page', 'community', 'A test page created by Dave.', 'approved',
-  '20000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000004');
-insert into public.page_members (page_id, user_id, role) values
-  ((select id from public.pages where handle = 'daves_page'), '20000000-0000-4000-8000-000000000004', 'owner');
+  '20000000-0000-4000-8000-000000000004');
 insert into public.page_follows (user_id, page_id) values
   ('20000000-0000-4000-8000-000000000004', (select id from public.pages where handle = 'daves_page'));
 select set_config('request.jwt.claims', '{"sub": "20000000-0000-4000-8000-000000000005", "role": "authenticated"}', true);

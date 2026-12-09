@@ -29,7 +29,7 @@ insert into public.events (id, type, subtype, topics, title, summary, starts_at,
    'An approved meetup that already happened last month.', now() - interval '30 days', now() - interval '30 days' + interval '2 hours',
    'online', null, null, 'none', 500, null, 'approved', '10000000-0000-4000-8000-000000000003', now() - interval '40 days');
 -- FR-DISC-4: description and host page name are searchable; a pending page's name is not.
-insert into public.pages (id, handle, name, type, description, status, owner_id, approved_at) values
+insert into public.pages (id, handle, name, type, description, status, created_by, approved_at) values
   ('20000000-0000-4000-8000-000000000001', 'quokka_devs', 'Quokka Developers', 'community',
    'Approved community page.', 'approved', '10000000-0000-4000-8000-000000000003', now()),
   ('20000000-0000-4000-8000-000000000002', 'wombat_guild', 'Wombat Guild', 'community',
