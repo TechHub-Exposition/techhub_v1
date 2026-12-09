@@ -254,15 +254,17 @@ export function EventDetailView({ event, ended = false }: { event: EventDetail; 
           </div>
         ) : null}
 
-        {/* FR-CAL-1, FR-SHARE-1, FR-SHARE-2: Add to calendar and Share for active approved events */}
+        {/* FR-CAL-1, FR-SHARE-1, FR-SHARE-2: Share for approved events; Add to calendar only before it ends */}
         {event.status === "approved" && !event.cancelledAt ? (
           <div className="flex flex-wrap items-start gap-2 pt-1">
-            <EventCalendarMenu
-              title={event.title}
-              icsPath={eventIcsPath(event.slug)}
-              googleUrl={calendarUrl}
-              variant="detail"
-            />
+            {!ended ? (
+              <EventCalendarMenu
+                title={event.title}
+                icsPath={eventIcsPath(event.slug)}
+                googleUrl={calendarUrl}
+                variant="detail"
+              />
+            ) : null}
             <EventShareMenu title={event.title} url={canonicalEventUrl} variant="detail" />
           </div>
         ) : null}

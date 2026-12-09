@@ -27,7 +27,9 @@ test.describe("event calendar and share (#18)", () => {
 
     const legacyCalRes = await request.get(`/e/${slug}/calendar`, { maxRedirects: 0 });
     expect(legacyCalRes.status()).toBe(308);
-    expect(legacyCalRes.headers()["location"]).toBe(`/e/${slug}/ics`);
+    // NextResponse.redirect sends an absolute Location; compare the path only.
+    const location = legacyCalRes.headers()["location"] ?? "";
+    expect(new URL(location, icsRes.url()).pathname).toBe(`/e/${slug}/ics`);
 
     await page.goto(`/e/${slug}`, { waitUntil: "domcontentloaded" });
     await page.getByText(messages.eventCard.calendar, { exact: true }).first().click();

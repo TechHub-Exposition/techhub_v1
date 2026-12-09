@@ -12,7 +12,7 @@ import { eventIcsPath, eventPath } from "./paths";
 import type { EventCard } from "./queries";
 import { eventCanonicalUrl } from "./share";
 
-export type EventCardUrls = { siteUrl: string; storageUrl: string };
+export type EventCardUrls = { storageUrl: string };
 
 const placeholderSymbols: Readonly<Partial<Record<string, string>>> = {
   meetups: "◎",
