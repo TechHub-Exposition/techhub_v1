@@ -4,7 +4,9 @@ import {
   buildUrlset,
   chunkEntries,
   escapeXml,
+  eventSitemapFiles,
   latestLastModified,
+  sitemapIndexEntries,
 } from "./sitemap";
 
 describe("escapeXml", () => {
@@ -62,5 +64,45 @@ describe("chunkEntries", () => {
 
   it("gives no pages for an empty list", () => {
     expect(chunkEntries([])).toEqual([]);
+  });
+});
+
+const rows = [
+  { slug: "b-2026-12-12", type: "workshops", updatedAt: "2026-12-02T00:00:00Z" },
+  { slug: "a-2026-12-10", type: "meetups", updatedAt: "2026-12-05T00:00:00Z" },
+  { slug: "c-2026-12-11", type: "meetups", updatedAt: "2026-12-08T00:00:00Z" },
+];
+
+describe("eventSitemapFiles", () => {
+  it("makes one file per type with event URLs", () => {
+    const files = eventSitemapFiles(rows);
+    expect(files.map((f) => f.name)).toEqual(["events-meetups.xml", "events-workshops.xml"]);
+    expect(files[0].entries.map((e) => e.path)).toEqual(["/e/a-2026-12-10", "/e/c-2026-12-11"]);
+  });
+
+  it("starts a second file after 45,000 events", () => {
+    const many = Array.from({ length: 45_001 }, (_, i) => ({
+      slug: `e-${String(i).padStart(6, "0")}`,
+      type: "meetups",
+      updatedAt: "2026-12-01T00:00:00Z",
+    }));
+    expect(eventSitemapFiles(many).map((f) => f.name)).toEqual([
+      "events-meetups.xml",
+      "events-meetups-2.xml",
+    ]);
+  });
+
+  it("gives no files when there are no events", () => {
+    expect(eventSitemapFiles([])).toEqual([]);
+  });
+});
+
+describe("sitemapIndexEntries", () => {
+  it("points at /sitemaps/<name> and uses each file's newest date", () => {
+    const index = sitemapIndexEntries(eventSitemapFiles(rows));
+    expect(index).toEqual([
+      { path: "/sitemaps/events-meetups.xml", lastModified: "2026-12-08T00:00:00.000Z" },
+      { path: "/sitemaps/events-workshops.xml", lastModified: "2026-12-02T00:00:00.000Z" },
+    ]);
   });
 });

@@ -3,6 +3,7 @@
  * rule is unit-tested; the database side comes later.
  */
 import { PROD_ORIGIN } from "@/lib/robots-headers";
+import { eventPath } from "./paths";
 
 /** Google allows 50,000 URLs per sitemap; the SRS paginates at 45,000 (FR-SEO-5). */
 export const MAX_URLS_PER_SITEMAP = 45_000;
@@ -67,4 +68,46 @@ export function chunkEntries<T>(items: T[], size = MAX_URLS_PER_SITEMAP): T[][] 
   const chunks: T[][] = [];
   for (let i = 0; i < items.length; i += size) chunks.push(items.slice(i, i + size));
   return chunks;
+}
+
+// ---- Event sitemaps --------------------------------------------------------------------------
+
+/** What the sitemap needs from one public event row. */
+export type EventSitemapRow = { slug: string; type: string; updatedAt: string };
+
+export type SitemapFile = { name: string; entries: SitemapEntry[] };
+
+/** File name of a child sitemap: `events-meetups.xml`, then `events-meetups-2.xml`, ... */
+export function eventSitemapName(type: string, page: number): string {
+  return page <= 1 ? `events-${type}.xml` : `events-${type}-${page}.xml`;
+}
+
+/**
+ * One sitemap file per event type (upcoming and past together), split every 45,000 URLs
+ * (FR-SEO-5). Sorted so the output is stable between runs.
+ */
+export function eventSitemapFiles(rows: EventSitemapRow[]): SitemapFile[] {
+  const byType = new Map<string, SitemapEntry[]>();
+  for (const row of rows) {
+    const list = byType.get(row.type) ?? [];
+    list.push({ path: eventPath(row.slug), lastModified: row.updatedAt });
+    byType.set(row.type, list);
+  }
+  return [...byType.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .flatMap(([type, entries]) => {
+      entries.sort((a, b) => a.path.localeCompare(b.path));
+      return chunkEntries(entries).map((chunk, i) => ({
+        name: eventSitemapName(type, i + 1),
+        entries: chunk,
+      }));
+    });
+}
+
+/** The index's own entries: one per child file, dated by its newest page. */
+export function sitemapIndexEntries(files: SitemapFile[]): SitemapEntry[] {
+  return files.map((f) => ({
+    path: `/sitemaps/${f.name}`,
+    lastModified: latestLastModified(f.entries),
+  }));
 }
