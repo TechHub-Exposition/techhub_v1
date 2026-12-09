@@ -81,3 +81,5 @@ export { loadEventSearchOptions, searchPublicEvents } from "./search-queries";
 export { buildSitemapIndex, buildUrlset, eventSitemapFiles, sitemapIndexEntries } from "./sitemap";
 export { landingEventsOf, landingSitemapEntries, landingSitemapFiles } from "./sitemap-landing";
 export { listLandingIntroWords, listSitemapEvents } from "./sitemap-queries";
+
+export { PAGES_SITEMAP_NAME, pageSitemapEntries } from "./sitemap-pages";

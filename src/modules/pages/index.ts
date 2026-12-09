@@ -10,3 +10,5 @@ export {
   type PublicPageVerification,
   type ReconfirmVerificationPage,
 } from "./queries";
+
+export { listPageSitemapRows, type PageSitemapRow } from "./sitemap-queries";
