@@ -5,7 +5,7 @@ Owner: Discovery/SEO (issue #23). Covers FR-SEO-5, FR-SEO-15, NFR-SEO-7, NFR-SEO
 ## What the app serves (FR-SEO-5)
 
 `/sitemap.xml` is a sitemap index. It is rewritten (`next.config.ts`) to `src/app/sitemaps/[name]/route.ts`,
-which serves every file below. The route is ISR (`revalidate = 3600`) and is refreshed on demand by
+which serves every file below. The route is ISR (`revalidate = 86400`) and is refreshed on demand by
 `revalidatePublishedEvent()` after every publish, edit, cancel and unpublish (NFR-SEO-3).
 
 | File | Contents | lastmod |
@@ -24,7 +24,7 @@ Known limits:
   (SEC-12), so the event sitemaps cover about 4,500 events and `pages.xml` about 4,500 pages. The code logs
   `sitemap: stopped at ...` when it hits the cap. The fix is a database function that returns the list in one
   request (migration, RLS and pgTAP: needs the lead's sign-off).
-- A new approved page, or an admin saving landing intro copy, shows up within an hour (ISR), not within 60 s.
+- A new approved page, or an admin saving landing intro copy, shows up within a day (ISR), not within 60 s.
 - Image entries (FR-SEO-19, priority S) are not in the sitemaps yet.
 - Articles (T3) are not in the sitemaps yet.
 

@@ -14,8 +14,13 @@ import {
 import { listPageSitemapRows } from "@/modules/pages";
 
 // FR-SEO-5. Rendered on the first request, then cached; on-demand revalidation refreshes it when
-// events change. Keep >= 3600 (KV write budget, docs/decisions/0002).
-export const revalidate = 3600;
+// events change. Daily otherwise: about a dozen files share the 1,000 KV writes/day budget
+// (docs/decisions/0002). generateStaticParams makes the dynamic segment ISR; without it the route
+// stays dynamic and `revalidate` is ignored.
+export const revalidate = 86400;
+export function generateStaticParams() {
+  return [];
+}
 
 const XML = { "Content-Type": "application/xml; charset=utf-8" };
 const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*\.xml$/;
