@@ -1,4 +1,4 @@
-import { formatSltDateKey, formatSltTime } from "@/lib/format-slt";
+import { formatSltDateKey, formatSltDayHeading, formatSltTime } from "@/lib/format-slt";
 import { messages } from "@/lib/messages/en";
 import { isSafeHttpsUrl } from "@/lib/safe-url";
 import type { EventDetail, EventPerson, EventScheduleItem } from "./queries";
@@ -79,7 +79,7 @@ export function SectionRender({ event }: { event: EventDetail }) {
           </h2>
           {scheduleByDay.map((day) => (
             <div key={day.date} className="flex flex-col gap-2">
-              <h3 className="text-sm font-semibold text-fg">{day.date}</h3>
+              <h3 className="text-sm font-semibold text-fg">{formatSltDayHeading(day.date)}</h3>
               {day.tracks.map((track) => (
                 <div key={track.name} className="flex flex-col gap-1.5">
                   {track.name && (

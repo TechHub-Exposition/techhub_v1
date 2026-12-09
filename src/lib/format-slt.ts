@@ -14,6 +14,19 @@ export function formatSltDateKey(iso: string): string {
   }).format(date);
 }
 
+/** C-4: Turn a "YYYY-MM-DD" SLT day key (from formatSltDateKey) into a heading like "Sun, 20 Dec 2026". */
+export function formatSltDayHeading(dateKey: string): string {
+  const date = new Date(`${dateKey}T12:00:00+05:30`);
+  if (Number.isNaN(date.getTime())) return dateKey;
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: SLT_TIME_ZONE,
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+}
+
 /** C-4: Format an ISO timestamp as "HH:mm" (24-hour) in Sri Lanka time (Asia/Colombo). */
 export function formatSltTime(iso: string): string {
   const date = new Date(iso);
