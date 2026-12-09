@@ -1,4 +1,6 @@
 # SEC-13 / threat model 2.7. Also turn on "Dependabot security updates" in repo settings.
+# Grouping keeps the number of open PRs low: Dependabot rebases every open PR (and CI re-runs)
+# each time one of them merges, which burns Actions minutes.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -6,10 +8,19 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # Types must match the Node runtime in .nvmrc (22). Bump the major with .nvmrc by hand.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       # Next.js, React and OpenNext must move together (OI-10: pin to an OpenNext-supported Next).
+      # Listed first: a dependency goes to the first group it matches.
       next-opennext:
         patterns: ["next", "react", "react-dom", "eslint-config-next", "@opennextjs/*", "wrangler"]
+      # Everything else that is a minor or patch update lands in one PR. Majors stay separate.
+      npm-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
