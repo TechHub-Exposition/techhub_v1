@@ -30,7 +30,7 @@ function buildCsp(scriptSrc: string): string {
 }
 
 export function buildStaticCsp(): string {
-  return buildCsp("script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com");
+  return buildCsp("script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://challenges.cloudflare.com");
 }
 
 /**
@@ -41,7 +41,7 @@ export function buildStaticCsp(): string {
  * CSP is enforced at T1.5.
  */
 export function buildDynamicCsp(nonce: string): string {
-  return buildCsp(`script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com`);
+  return buildCsp(`script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval' https://challenges.cloudflare.com`);
 }
 
 export function baseSecurityHeaders(): { key: string; value: string }[] {
