@@ -6,7 +6,7 @@ export { EventDetailView } from "./event-detail-view";
 export { EventEditForm } from "./event-edit-form";
 export { UpcomingFeed } from "./upcoming-feed";
 export { feedHref, parseFeedParams } from "./feed-params";
-export { createEventCalendar } from "./calendar";
+export { createEventCalendar, formatCalendarLocation } from "./calendar";
 export {
   getEventRouteStatus,
   getPublicCalendarEvent,
@@ -58,7 +58,7 @@ export {
 } from "./seed-import";
 export { listHostedEvents, listPageHostedEvents, listMySubmissions, type HostedEvents, type Submission } from "./profile-queries";
 export { type HostedEvent, type SubmissionStatus } from "./lists";
-export { eventPath, eventPreviewPath, eventEditPath } from "./paths";
+export { eventPath, eventIcsPath, eventPreviewPath, eventEditPath } from "./paths";
 export { formatEventDate } from "./format";
 export {
   BrowseLinks,

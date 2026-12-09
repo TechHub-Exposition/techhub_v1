@@ -1,0 +1,43 @@
+import { messages } from "@/lib/messages/en";
+
+export function EventCalendarMenu({
+  title,
+  icsPath,
+  googleUrl,
+  variant = "card",
+}: {
+  title: string;
+  icsPath: string;
+  googleUrl: string;
+  variant?: "card" | "detail";
+}) {
+  const labels = messages.eventCard;
+
+  const summaryClass =
+    variant === "detail"
+      ? "inline-flex min-h-11 cursor-pointer list-none items-center rounded-full border border-line-strong px-4 py-2 text-sm font-medium text-fg-soft transition hover:border-line-gold hover:text-gold-200"
+      : "flex min-h-11 cursor-pointer list-none items-center rounded-md px-3 text-sm text-gold-200 hover:bg-gold-400/10";
+
+  const menuClass =
+    variant === "detail"
+      ? "mt-2 flex flex-wrap gap-2 rounded-xl border border-line bg-surface-2 p-2"
+      : "flex flex-wrap gap-1 px-1 pb-1";
+
+  const linkClass = "inline-flex min-h-11 items-center rounded px-2 text-sm text-fg-soft hover:underline";
+
+  return (
+    <details className="relative z-10">
+      <summary aria-label={labels.calendarLabel(title)} className={summaryClass}>
+        {labels.calendar}
+      </summary>
+      <div className={menuClass}>
+        <a href={icsPath} className={linkClass}>
+          {labels.downloadCalendar}
+        </a>
+        <a href={googleUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          {labels.googleCalendar}
+        </a>
+      </div>
+    </details>
+  );
+}

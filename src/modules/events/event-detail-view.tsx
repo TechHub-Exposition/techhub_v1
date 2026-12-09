@@ -13,9 +13,14 @@ import { messages } from "@/lib/messages/en";
 import { SafeMarkdown } from "@/lib/safe-markdown";
 import { buildMapUrl, getHostname, isSafeHttpsUrl } from "@/lib/safe-url";
 import { VerifiedBadge } from "@/lib/verified-badge";
+import { formatCalendarLocation, googleCalendarUrl } from "./calendar";
+import { EventCalendarMenu } from "./event-calendar-menu";
+import { EventShareMenu } from "./event-card-share";
 import { eventFacetLinks } from "./landing";
+import { eventIcsPath } from "./paths";
 import type { EventDetail } from "./queries";
 import { SectionRender } from "./section-render";
+import { eventCanonicalUrl } from "./share";
 
 function RegistrationButton({
   registrationMode,
@@ -108,6 +113,19 @@ export function EventDetailView({ event, ended = false }: { event: EventDetail; 
       ? `/p/${event.hostHandle}`
       : `/u/${event.hostHandle}`
     : null;
+  const canonicalEventUrl = eventCanonicalUrl(event.slug);
+  const calendarUrl = googleCalendarUrl({
+    title: event.title,
+    startsAt: event.startsAt,
+    endsAt: event.endsAt,
+    location: formatCalendarLocation({
+      mode: event.mode,
+      venueName: event.venueName,
+      address: event.address,
+      city: event.cityName ?? event.city,
+    }),
+    url: canonicalEventUrl,
+  });
 
   return (
     <article className="mx-auto flex max-w-3xl flex-col gap-6 pb-24 md:pb-8">
@@ -234,6 +252,21 @@ export function EventDetailView({ event, ended = false }: { event: EventDetail; 
               registrationMode={event.registrationMode}
               registrationUrl={event.registrationUrl}
             />
+          </div>
+        ) : null}
+
+        {/* FR-CAL-1, FR-SHARE-1, FR-SHARE-2: Share for approved events; Add to calendar only before it ends */}
+        {event.status === "approved" && !event.cancelledAt ? (
+          <div className="flex flex-wrap items-start gap-2 pt-1">
+            {!ended ? (
+              <EventCalendarMenu
+                title={event.title}
+                icsPath={eventIcsPath(event.slug)}
+                googleUrl={calendarUrl}
+                variant="detail"
+              />
+            ) : null}
+            <EventShareMenu title={event.title} url={canonicalEventUrl} variant="detail" />
           </div>
         ) : null}
       </header>
