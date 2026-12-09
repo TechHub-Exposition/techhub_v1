@@ -80,7 +80,7 @@ modules), no long work inside a request, keep public pages ISR-cacheable (`expor
 | | Dev | Prod |
 |---|---|---|
 | Supabase | `techhub-dev`, ref `iwyeyeupaaclvgndlhaw` (Mumbai, PG 17) | `techhub-prod` |
-| Worker | `techhub-dev` at `https://techhub-dev.techhub-exposition.workers.dev`, built from `main` | `techhub` at `techhub.exposition.lk` (DNS pending), `v*` tag only |
+| Worker | `techhub-dev` at `https://techhub-dev.techhub-exposition.workers.dev`, built from `main`, our Cloudflare account | `techhub` at `techhub.exposition.lk`, `v*` tag only, in the Cloudflare account that owns `exposition.lk` (Sasi's; setup-accounts §8) |
 | Secrets | `.env.local`, values from the lead in person (not Infisical) | Infisical `prod`: lead and Oshan only |
 
 - **Merging does not migrate dev** until the `dev` GitHub environment has `SUPABASE_DB_URL`. A

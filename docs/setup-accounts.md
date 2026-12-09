@@ -120,16 +120,17 @@ No payment card is needed. Everything below is on Workers Free: KV, D1 and SQLit
 Objects are included; R2 is **not used** because enabling it asks for a card
 (see `docs/decisions/0002-kv-incremental-cache.md`).
 
-Two Workers, both defined in `wrangler.jsonc`:
+Two Workers, both defined in `wrangler.jsonc`, in **two Cloudflare accounts**:
 
 | | Dev | Production |
 |---|---|---|
+| Cloudflare account | ours (`techhub-exposition`) | Sasi's, which owns the `exposition.lk` zone (§8) |
 | Worker name | `techhub-dev` (top level of `wrangler.jsonc`) | `techhub` (`env.prod`) |
 | Deployed by | Cloudflare Workers Build, every push to `main` | GitHub Actions `deploy.yml`, `v*` tag only |
 | URL | `https://techhub-dev.techhub-exposition.workers.dev` (public until Access is enabled, see §6) | `https://techhub.exposition.lk` |
 | Supabase | `techhub-dev` | `techhub-prod` |
-| KV (incremental cache) | `techhub-dev-opennext-cache` | `techhub-prod-opennext-cache` |
-| D1 (tag cache) | `techhub-dev-tag-cache` | `techhub-prod-tag-cache` |
+| KV (incremental cache) | `techhub-dev-opennext-cache` | `techhub-prod-opennext-cache` (in Sasi's account) |
+| D1 (tag cache) | `techhub-dev-tag-cache` | `techhub-prod-tag-cache` (in Sasi's account) |
 | Durable Object (revalidation queue) | created by the deploy | created by the deploy |
 
 PR Worker Previews are versions of `techhub-dev` and reuse the dev KV (under the `preview` key
@@ -141,7 +142,10 @@ Account subdomain `techhub-exposition` (so Workers are `<name>.techhub-expositio
 Workers Free plan, no payment card. If a card is ever needed (R2, Workers Paid), it should be an
 Exposition organization card on the owner account, not a personal one.
 
-DNS for `techhub.exposition.lk` is pending. Add the `exposition.lk` zone (DNSSEC on) when it lands.
+The `exposition.lk` zone is **not** in this account: it is in Sasi's. A Workers Custom Domain
+only works when the Worker and the zone are in the same account, and delegating just
+`techhub.exposition.lk` to our account as its own zone needs Enterprise. So production deploys into
+Sasi's account (§8). Dev and PR previews stay here.
 
 ### 2. Create the cache resources (once)
 
@@ -154,13 +158,16 @@ Or, logged in with `pnpm exec wrangler login`:
 
 ```sh
 pnpm exec wrangler kv namespace create techhub-dev-opennext-cache
-pnpm exec wrangler kv namespace create techhub-prod-opennext-cache
 pnpm exec wrangler d1 create techhub-dev-tag-cache
-pnpm exec wrangler d1 create techhub-prod-tag-cache
 ```
 
-These were created on 2026-12-02 and their ids are in `wrangler.jsonc` (dev ids twice: top level
-and `previews`; prod ids in `env.prod`). If you ever recreate one, update its id there.
+The dev ones were created on 2026-12-02 and their ids are in `wrangler.jsonc` (twice: top level and
+`previews`). If you ever recreate one, update its id there.
+
+The prod ones must live in Sasi's account, so they are created with `make cf-prod-resources` (§8)
+and `env.prod` holds `TODO_PROD_*` placeholders until then. `make prod-config-check` (run by the
+deploy before migrations) fails while a placeholder is left. The prod KV and D1 created in **our**
+account on 2026-12-02 were never used: delete them once §8 is done.
 
 The D1 `revalidations` table is created by the deploy itself.
 
@@ -204,14 +211,21 @@ dev (ENV-6), once Access is available (§6; deferred for now). Add the same URL 
 ### 4. Production Worker
 
 Never deployed from the dashboard or a laptop. The `v*` tag pipeline runs `make deploy-prod`
-(`opennextjs-cloudflare deploy --env prod`), which creates the `techhub` Worker on its first run
-and attaches `techhub.exposition.lk` as a custom domain.
+(`opennextjs-cloudflare deploy --env prod`) against the account in the `production` environment's
+`CLOUDFLARE_ACCOUNT_ID` (Sasi's). It creates the `techhub` Worker on its first run and attaches
+`techhub.exposition.lk` as a custom domain, which also creates the DNS record and certificate.
 
 ### 5. API token for CI
 
-"Edit Cloudflare Workers" template, scoped to this account only, plus **Workers KV Storage: Edit**
-and **D1: Edit** (the deploy writes the prebuilt pages to KV and creates the D1 table). Store it as
-`CLOUDFLARE_API_TOKEN` in the `production` and `preview` GitHub environments.
+Two tokens, one per account. Each: "Edit Cloudflare Workers" template, plus **Workers KV Storage:
+Edit** and **D1: Edit** (the deploy writes the prebuilt pages to KV and creates the D1 table).
+
+| Token | Account Resources | Zone Resources | GitHub environment |
+|---|---|---|---|
+| `techhub-preview-ci` | ours only | none needed | `preview` |
+| `techhub-prod-deploy` | Sasi's account only | `exposition.lk` only (Workers Routes: Edit, for the custom domain) | `production` |
+
+Never one token across both accounts: a leaked preview token must not reach production.
 
 ### 6. Access and alerts
 
@@ -228,8 +242,8 @@ and **D1: Edit** (the deploy writes the prebuilt pages to KV and creates the D1 
 2. Alerts: Cloudflare's Free notifications can't alert at 70% of daily requests or on CPU-limit
    errors, so `.github/workflows/usage-alert.yml` does (NFR-COST-4), plus an UptimeRobot check on
    `/` (NFR-REL-5). Setup: `docs/runbooks/monitoring.md`. Watch **KV writes**
-   in the account's Workers KV metrics: the Free limit is 1,000 writes/day across dev and prod
-   together. That is why `/` revalidates hourly (`revalidate = 3600`); don't shorten ISR timers.
+   in each account's Workers KV metrics: the Free limit is 1,000 writes/day **per account**. Dev and
+   previews share ours; prod shares Sasi's with whatever else he runs there. That is why `/` revalidates hourly (`revalidate = 3600`); don't shorten ISR timers.
 
 ### 7. Turnstile (FR-SUB-4)
 
@@ -244,9 +258,85 @@ submission is rejected (fails closed).
 | Dev (`techhub-dev`) | test key, in Workers Build variables (§3) | test secret, Worker **Settings > Variables and secrets** (type Secret) |
 | Prod (`techhub`) | real widget's site key, `production` GitHub environment var | real widget's secret: `pnpm exec wrangler secret put TURNSTILE_SECRET --env prod` (lead) |
 
-Create the real widget under **Turnstile > Add widget** (Managed mode, hostname
-`techhub.exposition.lk`) once the domain exists. Test keys on dev are deliberate: dev is not
+Create the real widget in **our** account under **Turnstile > Add widget** (Managed mode, hostname
+`techhub.exposition.lk`). Turnstile hostnames don't need the zone in the same account, so the
+widget stays with us; only `TURNSTILE_SECRET` goes onto the prod Worker in Sasi's account. Test keys on dev are deliberate: dev is not
 protected by Turnstile, the Postgres rate limits still apply.
+
+### 8. Production in the exposition.lk account
+
+#### What to ask Sasi (zone owner)
+
+1. Invite the lead's email as a member: **Manage Account > Members > Invite**, with these roles:
+
+   | Role | Scope | Why |
+   |---|---|---|
+   | **Workers Platform Admin** | the account | Create the `techhub` Worker, its KV namespace, D1 database and Durable Object |
+   | **Domain DNS** | `exposition.lk` only | TXT records for Google Search Console / OAuth verification. The custom-domain record itself is created by the deploy |
+   | **Analytics** | the account | Read-only; the quota alert (§6) reads the account's Workers requests |
+
+   If the first deploy fails attaching `techhub.exposition.lk` (permission error on the zone),
+   add **Domain Administrator** scoped to `exposition.lk` only.
+2. Send the **account ID** (Workers & Pages overview, right column). It is not a secret.
+3. Say which other Workers or Pages projects run in his account: Workers Free's 100,000
+   requests/day and 1,000 KV writes/day are per account, shared with Techhub.
+4. Say whether `exposition.lk` already receives email (existing MX records, e.g. Google Workspace).
+   This decides how `privacy@` is set up (step 7).
+5. Leave the zone's SSL/TLS mode as it is: a Workers Custom Domain gets its own certificate and
+   doesn't go through the origin setting.
+
+#### Once access is granted (lead)
+
+Turn on 2FA (security key or passkey) on your Cloudflare login first; you now hold prod.
+
+1. **Prod cache resources.** Locally:
+   ```sh
+   pnpm exec wrangler login                       # pick Sasi's account when asked
+   CLOUDFLARE_ACCOUNT_ID=<sasi-account-id> make cf-prod-resources
+   ```
+   Paste the printed KV `id` and D1 `database_id` over `TODO_PROD_KV_ID` / `TODO_PROD_D1_ID` in
+   `env.prod` of `wrangler.jsonc` and merge that as a PR. Ids are not secrets. Then delete the
+   unused prod KV/D1 in our account (§2).
+2. **Prod deploy token.** My Profile > API Tokens > Create Token, as in §5 (`techhub-prod-deploy`:
+   Sasi's account, zone `exposition.lk`). A user token stops working if you are removed from his
+   account; if Sasi prefers a token the account owns, he creates it (Manage Account > API Tokens)
+   with the same permissions.
+3. **GitHub `production` environment** (Settings > Environments > production):
+   - Secret `CLOUDFLARE_ACCOUNT_ID` = Sasi's account id.
+   - Secret `CLOUDFLARE_API_TOKEN` = `techhub-prod-deploy`.
+   - Secret `SUPABASE_DB_URL` = prod (unchanged).
+   - Variables `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (prod),
+     `NEXT_PUBLIC_SITE_URL` = `https://techhub.exposition.lk`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (real
+     widget, §7).
+   - `preview` keeps our account id and token. Never copy one environment's values into the other.
+4. **Supabase `techhub-prod`** > Auth > URL Configuration: Site URL `https://techhub.exposition.lk`,
+   Redirect URLs exactly `https://techhub.exposition.lk/auth/callback`. No wildcards.
+5. **Google Search Console** (`docs/runbooks/search-console.md`): add a **Domain** property
+   `exposition.lk`, and put the TXT record it gives on the zone's apex (`@`) in Sasi's dashboard
+   (Domain DNS role). Add Tharindu as a user (#100). Verifying the whole domain, not only the
+   subdomain, is what Google's OAuth brand verification checks.
+6. **Google Auth Platform** > Branding: `exposition.lk` is already an authorized domain; once
+   Search Console shows it verified (same Google account as the Cloud project owner), set the
+   home page `https://techhub.exposition.lk`, the privacy policy link
+   `https://techhub.exposition.lk/privacy` and terms `https://techhub.exposition.lk/terms`, then
+   submit for brand verification (free).
+7. **`privacy@exposition.lk`** (FR-LEGAL-2):
+   - If the domain **already has MX records**: do **not** enable Cloudflare Email Routing; it
+     replaces the MX records and would break Exposition's existing mail. Ask whoever runs that
+     mailbox provider to add `privacy@` as an alias or group forwarding to the team inbox.
+   - If it has **no MX records**: Sasi (or you, with Domain Administrator) enables **Email > Email
+     Routing** on `exposition.lk`, adds the team inbox as a destination (verify it by email) and a
+     custom address `privacy@` forwarding to it. Free.
+8. **Turnstile secret** on the prod Worker, after its first deploy:
+   `pnpm exec wrangler secret put TURNSTILE_SECRET --env prod` with `CLOUDFLARE_ACCOUNT_ID` set to
+   Sasi's account. Until then prod submissions fail closed.
+9. **Quota alert**: in the `monitoring` environment set `CLOUDFLARE_ACCOUNT_ID` to Sasi's account
+   and `CF_ANALYTICS_TOKEN` to a token with Account Analytics: Read on his account
+   (`docs/runbooks/monitoring.md`). The alert then watches prod's quota, shared with his other
+   Workers. Dev's quota (our account) is no longer watched; dev outages don't page anyone.
+10. **Cut the first `v*` tag.** The deploy checks the config before migrating
+    (`make prod-config-check`), migrates prod, deploys, and attaches the custom domain. Check
+    `https://techhub.exposition.lk/` loads and Google sign-in returns to it.
 
 ### Backups (NFR-REL-1)
 
@@ -263,8 +353,8 @@ Environments (Settings > Environments):
 | `preview` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (optional; only once Access is enabled, §6) | dev `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` is hardcoded in `preview.yml` to Cloudflare's published always-passes test key, not a secret) |
 | `dev` | `SUPABASE_DB_URL` (dev), for migrations on `main`. **Not set yet**, so migrations are manual (see above). The dev Worker itself is deployed by Workers Build. | none |
 | `backup` | `SUPABASE_DB_URL` (prod, Session pooler) | `BACKUP_AGE_RECIPIENT` (age public key); no required reviewer; `main` only |
-| `monitoring` | `CF_ANALYTICS_TOKEN` (Account Analytics: Read only), `CLOUDFLARE_ACCOUNT_ID` | `ALERT_ASSIGNEES` (GitHub logins); no required reviewer; `main` only. See `docs/runbooks/monitoring.md` |
-| `production` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `SUPABASE_DB_URL` (prod) | prod values; **required reviewer: the lead**; deployment tags `v*` only |
+| `monitoring` | `CF_ANALYTICS_TOKEN` (Account Analytics: Read only), `CLOUDFLARE_ACCOUNT_ID` (Sasi's once prod is live there, §8) | `ALERT_ASSIGNEES` (GitHub logins); no required reviewer; `main` only. See `docs/runbooks/monitoring.md` |
+| `production` | `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` of **Sasi's** account (§8), `SUPABASE_DB_URL` (prod) | prod values; **required reviewer: the lead**; deployment tags `v*` only |
 | `storage-cleanup` | `SUPABASE_DB_URL` (prod, `storage_cleanup` role, not the migration owner), `SUPABASE_SERVICE_ROLE_KEY` (prod) | `NEXT_PUBLIC_SUPABASE_URL` (prod); no required reviewer (unattended weekly schedule); deployment branches restricted to `main` only — set under Settings > Environments > storage-cleanup > Deployment branches and tags (or via the REST API: `PUT repos/{owner}/{repo}/environments/storage-cleanup` with `deployment_branch_policy`) |
 
 Security: Dependabot alerts and security updates on; secret scanning and push protection on.
@@ -277,6 +367,7 @@ Security: Dependabot alerts and security updates on; secret scanning and push pr
 | Oshan | yes | yes | dev and prod | no |
 | Other developers | from the lead, in person | no | dev only | no |
 | Roshini, Kavinda (OC admins) | no | no | no | yes |
+| Sasi | no | no | owns the Cloudflare account that hosts prod and `exposition.lk` | no |
 
 Infisical holds **production** values only. Developers get no Infisical account.
 
@@ -303,15 +394,13 @@ environment setup" PDF the lead hands out. Summary:
 
 ## Pending
 
-- DNS for `techhub.exposition.lk`, then the prod Site URL/redirects, Cloudflare custom domain and
-  zone settings above.
+- Membership in Sasi's Cloudflare account, then §8 (prod KV/D1, token, custom domain, Supabase
+  redirects, Search Console, `privacy@`).
 - LinkedIn login (needs the Exposition company page).
 - Google Search Console and Google brand verification, after the domain, `/privacy` and `/terms`
   are live. Once verification runs, also paste the `/privacy` URL into Google Auth Platform >
   Branding > "Privacy policy link" (FR-LEGAL-1's acceptance: the consent screen shows it).
-- Cloudflare Email Routing for `privacy@exposition.lk` (FR-LEGAL-2: takedown requests and page
-  claims), once the `exposition.lk` zone is on Cloudflare: Email > Email Routing > add the
-  destination address and a catch-all or per-address rule forwarding to a team inbox.
+- `privacy@exposition.lk` (FR-LEGAL-2: takedown requests and page claims): §8 step 7.
 - The lead to review `/privacy`, `/terms` and `/guidelines`' actual text before launch
   (NFR-PRIV-4's acceptance): this PR drafts them against the SRS and Sri Lanka PDPA No. 9 of
   2022, but legal copy is reviewed by a human, not self-certified by the agent that wrote it.

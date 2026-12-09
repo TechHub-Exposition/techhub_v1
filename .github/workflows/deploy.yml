@@ -3,7 +3,8 @@
 # v*.*.* tag -> production: migrations to techhub-prod, then `make deploy-prod`, which deploys
 #          wrangler.jsonc `env.prod` (Worker `techhub`) (SEC-6, NFR-MNT-1, ENV-6).
 # Prod runs in the "production" GitHub environment; give it required reviewers so a tag alone
-# can't ship. Each job skips cleanly until its environment's secrets exist.
+# can't ship. Its CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN belong to the account that owns the
+# exposition.lk zone, not ours (docs/setup-accounts.md, "Production in the exposition.lk account"). Each job skips cleanly until its environment's secrets exist.
 name: Deploy
 
 on:
@@ -54,6 +55,11 @@ jobs:
           cache: pnpm
       - if: steps.gate.outputs.enabled == 'true'
         run: make install
+      # Before migrations, so a prod config gap (exposition.lk account id, KV/D1 ids) can't leave
+      # prod migrated but not deployed.
+      - name: Check prod Cloudflare config
+        if: steps.gate.outputs.enabled == 'true' && env.IS_PROD == 'true'
+        run: make prod-config-check
       - name: Apply migrations
         if: steps.gate.outputs.enabled == 'true'
         run: pnpm exec supabase db push --db-url "$SUPABASE_DB_URL" --yes
