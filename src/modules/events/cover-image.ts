@@ -5,6 +5,8 @@
 
 export const COVER_MAX_WIDTH = 1280;
 export const COVER_ASPECT_RATIO = 16 / 9;
+export const SQUARE_IMAGE_MAX_WIDTH = 512;
+export const SQUARE_ASPECT_RATIO = 1;
 export const COVER_MAX_BYTES = 2 * 1024 * 1024;
 export const COVER_MAX_INPUT_BYTES = 20 * 1024 * 1024;
 
@@ -37,30 +39,43 @@ export interface CoverOutputSize {
   height: number;
 }
 
-export function coverCropRect(width: number, height: number): CoverCropRect {
+export function cropRectForAspect(width: number, height: number, aspectRatio: number): CoverCropRect {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
     throw new CoverImageError("decode_failed");
   }
   const sourceAspect = width / height;
   let sw: number;
   let sh: number;
-  if (sourceAspect > COVER_ASPECT_RATIO) {
+  if (sourceAspect > aspectRatio) {
     sh = height;
-    sw = height * COVER_ASPECT_RATIO;
+    sw = height * aspectRatio;
   } else {
     sw = width;
-    sh = width / COVER_ASPECT_RATIO;
+    sh = width / aspectRatio;
   }
   const sx = (width - sw) / 2;
   const sy = (height - sh) / 2;
   return { sx, sy, sw, sh };
 }
 
-export function coverOutputSize(width: number, height: number): CoverOutputSize {
-  const crop = coverCropRect(width, height);
-  const targetWidth = Math.min(COVER_MAX_WIDTH, Math.round(crop.sw));
-  const targetHeight = Math.round(targetWidth * 9 / 16);
+export function outputSizeForAspect(
+  width: number,
+  height: number,
+  aspectRatio: number,
+  maxWidth: number,
+): CoverOutputSize {
+  const crop = cropRectForAspect(width, height, aspectRatio);
+  const targetWidth = Math.min(maxWidth, Math.round(crop.sw));
+  const targetHeight = Math.round(targetWidth / aspectRatio);
   return { width: targetWidth, height: targetHeight };
+}
+
+export function coverCropRect(width: number, height: number): CoverCropRect {
+  return cropRectForAspect(width, height, COVER_ASPECT_RATIO);
+}
+
+export function coverOutputSize(width: number, height: number): CoverOutputSize {
+  return outputSizeForAspect(width, height, COVER_ASPECT_RATIO, COVER_MAX_WIDTH);
 }
 
 async function decodeCover(file: File): Promise<{
@@ -159,7 +174,10 @@ async function canvasToWebp(
   return wasmCanvasToWebp(ctx, canvas.width, canvas.height, quality);
 }
 
-export async function processCoverImage(file: File): Promise<Blob> {
+async function processImage(
+  file: File,
+  { aspectRatio, maxWidth }: { aspectRatio: number; maxWidth: number },
+): Promise<Blob> {
   if (!ALLOWED_COVER_TYPES.has(file.type)) {
     throw new CoverImageError("wrong_type");
   }
@@ -175,8 +193,8 @@ export async function processCoverImage(file: File): Promise<Blob> {
     if (!decoded.width || !decoded.height) {
       throw new CoverImageError("decode_failed");
     }
-    const crop = coverCropRect(decoded.width, decoded.height);
-    const size = coverOutputSize(decoded.width, decoded.height);
+    const crop = cropRectForAspect(decoded.width, decoded.height, aspectRatio);
+    const size = outputSizeForAspect(decoded.width, decoded.height, aspectRatio, maxWidth);
 
     const canvas = document.createElement("canvas");
     canvas.width = size.width;
@@ -210,4 +228,13 @@ export async function processCoverImage(file: File): Promise<Blob> {
   } finally {
     decoded.close();
   }
+}
+
+export async function processCoverImage(file: File): Promise<Blob> {
+  return processImage(file, { aspectRatio: COVER_ASPECT_RATIO, maxWidth: COVER_MAX_WIDTH });
+}
+
+/** FR-TYPE-2 / FR-TYPE-4: 1:1 WebP (max 512px) for People photos and Organisation logos. */
+export async function processSquareImage(file: File): Promise<Blob> {
+  return processImage(file, { aspectRatio: SQUARE_ASPECT_RATIO, maxWidth: SQUARE_IMAGE_MAX_WIDTH });
 }

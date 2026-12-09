@@ -1,11 +1,18 @@
 import { z } from "zod";
+import { validateEventDetails } from "./details-schema";
 import { crossFieldIssues, eventFields, httpsUrl, isoDateTime } from "./field-rules";
 
 const uuidOrNull = z.uuid().nullable().optional();
+const storagePath = z
+  .string()
+  .trim()
+  .regex(/^event-covers\/[0-9a-f-]+\/[0-9a-f-]+\.webp$/i, "invalid image path")
+  .optional()
+  .or(z.literal(""));
 
 /* ------------------------------------------------------------------ */
-/*  Section schemas (FR-TYPE-9, #26): People and Schedule only in T1 - */
-/*  Organisations, Prizes and FAQ/rules are T1.5.                      */
+/*  Section schemas (FR-TYPE-2..6, FR-TYPE-9): People, Schedule,      */
+/*  Organisations, Prizes, FAQ/rules.                                 */
 /* ------------------------------------------------------------------ */
 
 const clientKey = z.string().min(1).max(64).optional();
@@ -15,6 +22,7 @@ const personSchema = z.object({
   name: z.string().trim().min(1, "required").max(80, "must be 80 characters or fewer"),
   role: z.enum(["speaker", "instructor", "judge", "mentor", "panelist", "host"]),
   title: z.string().trim().max(80, "must be 80 characters or fewer").optional().or(z.literal("")),
+  photo_path: storagePath,
   link_url: httpsUrl().optional().or(z.literal("")),
   consent: z.boolean(),
 });
@@ -29,8 +37,36 @@ const scheduleItemSchema = z.object({
   person_ids: z.array(z.string().min(1).max(64)).max(20).optional(),
 });
 
+const orgSchema = z.object({
+  id: clientKey,
+  name: z.string().trim().min(1, "required").max(80, "must be 80 characters or fewer"),
+  kind: z.enum(["sponsor", "partner", "exhibitor"]),
+  tier_label: z.string().trim().max(24, "must be 24 characters or fewer").optional().or(z.literal("")),
+  logo_path: storagePath,
+  link_url: httpsUrl().optional().or(z.literal("")),
+  booth: z.string().trim().max(40, "must be 40 characters or fewer").optional().or(z.literal("")),
+  slot_starts_at: isoDateTime().optional().or(z.literal("")),
+});
+
+const prizeSchema = z.object({
+  id: clientKey,
+  place_label: z.string().trim().min(1, "required").max(40, "must be 40 characters or fewer"),
+  amount_lkr: z.number().int().min(0, "must be 0 or greater").nullable().optional(),
+  description: z.string().trim().max(300, "must be 300 characters or fewer").optional().or(z.literal("")),
+});
+
+const faqSchema = z.object({
+  id: clientKey,
+  kind: z.enum(["faq", "rule"]),
+  question: z.string().trim().min(1, "required").max(200, "must be 200 characters or fewer"),
+  answer: z.string().trim().max(1000, "must be 1000 characters or fewer").optional().or(z.literal("")),
+});
+
 export type PersonInput = z.infer<typeof personSchema>;
 export type ScheduleItemInput = z.infer<typeof scheduleItemSchema>;
+export type OrgInput = z.infer<typeof orgSchema>;
+export type PrizeInput = z.infer<typeof prizeSchema>;
+export type FaqInput = z.infer<typeof faqSchema>;
 
 /** Fields a submitter may set. Never `status`, `submitted_by`, `auto_approved` (P0 rule 6). */
 const eventInputShape = {
@@ -63,6 +99,9 @@ export const submitEventSchema = z
     submitter_note: z.string().trim().max(1000).optional().or(z.literal("")),
     people: z.array(personSchema).max(50).optional(),
     schedule: z.array(scheduleItemSchema).max(100).optional(),
+    orgs: z.array(orgSchema).max(100).optional(),
+    prizes: z.array(prizeSchema).max(20).optional(),
+    faqs: z.array(faqSchema).max(30).optional(),
   })
   .superRefine((d, ctx) => {
     // On a new event an omitted field is empty, so every cross-field rule applies.
@@ -75,6 +114,12 @@ export const submitEventSchema = z
       },
       ctx,
     );
+    if (d.details !== undefined) {
+      const check = validateEventDetails(d.type, d.subtype, d.details);
+      if (!check.ok) {
+        ctx.addIssue({ code: "custom", path: ["details"], message: check.message });
+      }
+    }
     // FR-TYPE-13: consent required for each person
     if (d.people) {
       d.people.forEach((p, i) => {
@@ -105,6 +150,9 @@ export const editEventSchema = z
     ...z.object(eventInputShape).partial().shape,
     people: z.array(personSchema).max(50).optional(),
     schedule: z.array(scheduleItemSchema).max(100).optional(),
+    orgs: z.array(orgSchema).max(100).optional(),
+    prizes: z.array(prizeSchema).max(20).optional(),
+    faqs: z.array(faqSchema).max(30).optional(),
   })
   .superRefine((d, ctx) => {
     addCrossFieldIssues(d, ctx);

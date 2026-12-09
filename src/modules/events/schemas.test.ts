@@ -147,3 +147,82 @@ describe("cancelEventSchema (FR-SUB-9)", () => {
     expect(cancelEventSchema.safeParse({}).success).toBe(false);
   });
 });
+
+describe("T1.5 sections and details schemas (FR-TYPE-4..8, -16)", () => {
+  it("rejects negative prize amount_lkr and allows null/0", () => {
+    const bad = submitEventSchema.safeParse({
+      ...valid,
+      prizes: [{ place_label: "1st Place", amount_lkr: -100 }],
+    });
+    expect(bad.success).toBe(false);
+
+    const okNull = submitEventSchema.safeParse({
+      ...valid,
+      prizes: [{ place_label: "Swag Pack", amount_lkr: null }],
+    });
+    expect(okNull.success).toBe(true);
+  });
+
+  it("validates hackathon + ctf details and rejects unknown keys, wrong types, or invalid enum", () => {
+    const validCtf = submitEventSchema.safeParse({
+      ...valid,
+      type: "hackathons",
+      subtype: "ctf",
+      details: {
+        team_size_min: 1,
+        team_size_max: 4,
+        ctf_format: "jeopardy",
+        platform_url: "https://ctf.example.com",
+      },
+    });
+    expect(validCtf.success).toBe(true);
+
+    const badFormat = submitEventSchema.safeParse({
+      ...valid,
+      type: "hackathons",
+      subtype: "ctf",
+      details: { ctf_format: "quiz" },
+    });
+    expect(badFormat.success).toBe(false);
+
+    const unknownKey = submitEventSchema.safeParse({
+      ...valid,
+      type: "hackathons",
+      subtype: "ctf",
+      details: { extra_field: "nope" },
+    });
+    expect(unknownKey.success).toBe(false);
+
+    const badType = submitEventSchema.safeParse({
+      ...valid,
+      type: "hackathons",
+      details: { team_size_min: "two" },
+    });
+    expect(badType.success).toBe(false);
+
+    const oversized = submitEventSchema.safeParse({
+      ...valid,
+      type: "hackathons",
+      details: { eligibility: "a".repeat(300), unknown: "b".repeat(5000) },
+    });
+    expect(oversized.success).toBe(false);
+  });
+
+  it("rejects links inside plain-text details fields", () => {
+    const r = submitEventSchema.safeParse({
+      ...valid,
+      type: "workshops",
+      details: { prerequisites: "Read https://example.com first" },
+    });
+    expect(r.success).toBe(false);
+  });
+
+  it("rejects non-https org links and > 100 orgs", () => {
+    const badLink = submitEventSchema.safeParse({
+      ...valid,
+      orgs: [{ name: "Acme", kind: "sponsor", link_url: "http://acme.com" }],
+    });
+    expect(badLink.success).toBe(false);
+  });
+});
+

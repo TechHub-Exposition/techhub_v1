@@ -12,11 +12,15 @@ import {
   type CoverImageErrorReason,
 } from "./cover-image";
 import { eventPath, eventPreviewPath } from "./paths";
-import type { PersonInput, ScheduleItemInput } from "./schemas";
+import type { FaqInput, OrgInput, PersonInput, PrizeInput, ScheduleItemInput } from "./schemas";
 import { fromSltInputValue } from "./slt-datetime";
 import type { SubmitFormLookups } from "./submit-queries";
 import { PeopleEditor } from "./people-editor";
 import { ScheduleEditor } from "./schedule-editor";
+import { OrgsEditor } from "./orgs-editor";
+import { PrizesEditor } from "./prizes-editor";
+import { FaqsEditor } from "./faqs-editor";
+import { DetailsEditor } from "./details-editor";
 
 const f = messages.submit;
 
@@ -68,6 +72,10 @@ type FormState = {
   submitter_note: string;
   people: PersonInput[];
   schedule: ScheduleItemInput[];
+  orgs: OrgInput[];
+  prizes: PrizeInput[];
+  faqs: FaqInput[];
+  details: Record<string, unknown>;
 };
 
 const initialState: FormState = {
@@ -96,6 +104,10 @@ const initialState: FormState = {
   submitter_note: "",
   people: [],
   schedule: [],
+  orgs: [],
+  prizes: [],
+  faqs: [],
+  details: {},
 };
 
 /**
@@ -128,6 +140,9 @@ export function EventSubmitForm({
   const sections = selectedType?.sections ?? [];
   const showPeople = sections.includes("people");
   const showSchedule = sections.includes("schedule");
+  const showOrgs = sections.includes("orgs");
+  const showPrizes = sections.includes("prizes");
+  const showFaqs = sections.includes("faq");
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -138,15 +153,25 @@ export function EventSubmitForm({
     const nextSections = next?.sections ?? [];
     const willDropPeople = form.people.length > 0 && !nextSections.includes("people");
     const willDropSchedule = form.schedule.length > 0 && !nextSections.includes("schedule");
-    if ((willDropPeople || willDropSchedule) && !window.confirm(f.typeSwitchWarning)) {
+    const willDropOrgs = form.orgs.length > 0 && !nextSections.includes("orgs");
+    const willDropPrizes = form.prizes.length > 0 && !nextSections.includes("prizes");
+    const willDropFaqs = form.faqs.length > 0 && !nextSections.includes("faq");
+    if (
+      (willDropPeople || willDropSchedule || willDropOrgs || willDropPrizes || willDropFaqs) &&
+      !window.confirm(f.typeSwitchWarning)
+    ) {
       return;
     }
     setForm((prev) => ({
       ...prev,
       type: slug,
       subtype: "",
+      details: {},
       people: willDropPeople ? [] : prev.people,
       schedule: willDropSchedule ? [] : prev.schedule,
+      orgs: willDropOrgs ? [] : prev.orgs,
+      prizes: willDropPrizes ? [] : prev.prizes,
+      faqs: willDropFaqs ? [] : prev.faqs,
     }));
   }
 
@@ -242,6 +267,7 @@ export function EventSubmitForm({
               name: p.name,
               role: p.role,
               title: p.title,
+              photo_path: p.photo_path,
               link_url: p.link_url,
               consent: p.consent,
             }))
@@ -258,6 +284,20 @@ export function EventSubmitForm({
               person_ids: s.person_ids,
             }))
         : [];
+      const orgs: OrgInput[] = showOrgs
+        ? form.orgs
+            .filter((o) => o.name.trim())
+            .map((o) => ({
+              ...o,
+              slot_starts_at: fromSltInputValue(o.slot_starts_at ?? ""),
+            }))
+        : [];
+      const prizes: PrizeInput[] = showPrizes ? form.prizes.filter((p) => p.place_label.trim()) : [];
+      const faqs: FaqInput[] = showFaqs ? form.faqs.filter((q) => q.question.trim()) : [];
+      const details = { ...form.details };
+      if (typeof details.submission_deadline === "string" && details.submission_deadline) {
+        details.submission_deadline = fromSltInputValue(details.submission_deadline);
+      }
 
       const r = await submitEventAction({
         type: form.type,
@@ -285,9 +325,13 @@ export function EventSubmitForm({
           .split(",")
           .map((t) => t.trim())
           .filter(Boolean),
+        details,
         submitter_note: form.submitter_note,
         people,
         schedule,
+        orgs,
+        prizes,
+        faqs,
         turnstileToken,
       });
       setPending(false);
@@ -570,12 +614,22 @@ export function EventSubmitForm({
         <textarea id="submitter_note" className="input min-h-16" maxLength={1000} value={form.submitter_note} onChange={(e) => set("submitter_note", e.target.value)} />
       </Field>
 
+      <DetailsEditor
+        type={form.type}
+        subtype={form.subtype}
+        details={form.details}
+        onChange={(d) => set("details", d)}
+        sectionLabel={f.detailsSectionTitle}
+        sectionHelp={f.detailsSectionHelp}
+      />
+
       {showPeople && (
         <PeopleEditor
           people={form.people}
           onChange={(p) => set("people", p)}
           sectionLabel={selectedType?.sectionLabels.people ?? f.peopleSectionTitle}
           sectionHelp={f.peopleHelp}
+          userId={userId}
         />
       )}
 
@@ -586,6 +640,34 @@ export function EventSubmitForm({
           sectionLabel={selectedType?.sectionLabels.schedule ?? f.scheduleSectionTitle}
           sectionHelp={f.scheduleHelp}
           peopleOptions={form.people.map((p, i) => ({ id: p.id ?? String(i), name: p.name }))}
+        />
+      )}
+
+      {showOrgs && (
+        <OrgsEditor
+          orgs={form.orgs}
+          onChange={(o) => set("orgs", o)}
+          sectionLabel={selectedType?.sectionLabels.orgs ?? f.orgsSectionTitle}
+          sectionHelp={f.orgsHelp}
+          userId={userId}
+        />
+      )}
+
+      {showPrizes && (
+        <PrizesEditor
+          prizes={form.prizes}
+          onChange={(p) => set("prizes", p)}
+          sectionLabel={selectedType?.sectionLabels.prizes ?? f.prizesSectionTitle}
+          sectionHelp={f.prizesHelp}
+        />
+      )}
+
+      {showFaqs && (
+        <FaqsEditor
+          faqs={form.faqs}
+          onChange={(q) => set("faqs", q)}
+          sectionLabel={selectedType?.sectionLabels.faq ?? f.faqsSectionTitle}
+          sectionHelp={f.faqsHelp}
         />
       )}
 

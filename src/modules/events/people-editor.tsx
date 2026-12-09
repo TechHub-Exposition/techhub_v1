@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { messages } from "@/lib/messages/en";
 import type { PersonInput } from "./schemas";
+import { SquareImageField } from "./square-image-field";
 
 const f = messages.submit;
 
@@ -31,10 +32,18 @@ type PeopleEditorProps = {
   onChange: (people: PersonInput[]) => void;
   sectionLabel: string;
   sectionHelp: string;
+  userId?: string;
   maxItems?: number;
 };
 
-export function PeopleEditor({ people, onChange, sectionLabel, sectionHelp, maxItems = 50 }: PeopleEditorProps) {
+export function PeopleEditor({
+  people,
+  onChange,
+  sectionLabel,
+  sectionHelp,
+  userId,
+  maxItems = 50,
+}: PeopleEditorProps) {
   function updatePerson(i: number, patch: Partial<PersonInput>) {
     onChange(people.map((p, idx) => (idx === i ? { ...p, ...patch } : p)));
   }
@@ -47,7 +56,7 @@ export function PeopleEditor({ people, onChange, sectionLabel, sectionHelp, maxI
     if (people.length >= maxItems) return;
     onChange([
       ...people,
-      { id: crypto.randomUUID(), name: "", role: "speaker", title: "", link_url: "", consent: false },
+      { id: crypto.randomUUID(), name: "", role: "speaker", title: "", photo_path: "", link_url: "", consent: false },
     ]);
   }
 
@@ -98,6 +107,15 @@ export function PeopleEditor({ people, onChange, sectionLabel, sectionHelp, maxI
             </Field>
           </div>
           <div className="flex flex-col gap-3">
+            <SquareImageField
+              id={`person-photo-${i}`}
+              label={f.personPhoto}
+              uploadLabel={f.personPhotoUpload}
+              removeLabel={f.personPhotoRemove}
+              userId={userId}
+              value={p.photo_path ?? ""}
+              onChange={(photo_path) => updatePerson(i, { photo_path })}
+            />
             <Field id={`person-link-${i}`} label={f.personLink} help={f.personLinkHelp}>
               <input
                 id={`person-link-${i}`}
