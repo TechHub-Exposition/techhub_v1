@@ -77,3 +77,6 @@ export { getHubLinks, getLandingPage, type LandingPageData } from "./landing-que
 export { EventSearchForm } from "./event-search-form";
 export { eventSearchHref, parseEventSearch, recoverSearchFields } from "./search-params";
 export { loadEventSearchOptions, searchPublicEvents } from "./search-queries";
+
+export { buildSitemapIndex, buildUrlset, eventSitemapFiles, sitemapIndexEntries } from "./sitemap";
+export { listEventSitemapRows } from "./sitemap-queries";
