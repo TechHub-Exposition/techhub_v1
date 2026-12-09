@@ -7,10 +7,11 @@ import {
   landingKind,
   landingPath,
   monthOf,
+  wordCount,
   type LandingFilter,
   type ListCounts,
 } from "./landing";
-import { chunkEntries, type SitemapEntry, type SitemapFile } from "./sitemap";
+import { chunkEntries, type EventSitemapRow, type SitemapEntry, type SitemapFile } from "./sitemap";
 
 const DAY_MS = 86_400_000;
 
@@ -112,4 +113,40 @@ export function landingSitemapFiles(entries: SitemapEntry[]): SitemapFile[] {
     name: i === 0 ? "landing.xml" : `landing-${i + 1}.xml`,
     entries: chunk,
   }));
+}
+
+/** What the one paged events query returns: enough for the event sitemaps and the landing pages. */
+export type SitemapEventRecord = EventSitemapRow & {
+  subtype: string | null;
+  city: string | null;
+  topics: string[];
+  mode: "in_person" | "online" | "hybrid";
+  institutionSlug: string | null;
+  startsAt: string;
+  endsAt: string;
+  cancelled: boolean;
+};
+
+/** Landing page lists exclude cancelled events; event sitemaps keep them (their URLs stay live). */
+export function landingEventsOf(records: SitemapEventRecord[]): LandingSitemapEvent[] {
+  return records
+    .filter((r) => !r.cancelled)
+    .map((r) => ({
+      type: r.type,
+      subtype: r.subtype,
+      city: r.city,
+      topics: r.topics,
+      mode: r.mode,
+      institutionSlug: r.institutionSlug,
+      startsAt: r.startsAt,
+      endsAt: r.endsAt,
+      updatedAt: r.updatedAt,
+    }));
+}
+
+export type LandingCopyRow = { facet: string; key: string; intro_md: string | null };
+
+/** `${facet}:${key}` to the word count of the admin intro; a missing intro counts as 0 words. */
+export function introWordMap(rows: LandingCopyRow[]): Map<string, number> {
+  return new Map(rows.map((r) => [`${r.facet}:${r.key}`, wordCount(r.intro_md?.trim())]));
 }

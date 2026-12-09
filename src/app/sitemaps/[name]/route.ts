@@ -2,7 +2,11 @@ import {
   buildSitemapIndex,
   buildUrlset,
   eventSitemapFiles,
-  listEventSitemapRows,
+  landingEventsOf,
+  landingSitemapEntries,
+  landingSitemapFiles,
+  listLandingIntroWords,
+  listSitemapEvents,
   sitemapIndexEntries,
 } from "@/modules/events";
 
@@ -18,7 +22,13 @@ export async function GET(_request: Request, { params }: RouteContext<"/sitemaps
   const { name } = await params;
   if (name.length > 80 || !NAME_RE.test(name)) return new Response(null, { status: 404 });
 
-  const files = eventSitemapFiles(await listEventSitemapRows());
+  const records = await listSitemapEvents();
+  const files = eventSitemapFiles(records);
+  // Landing pages cost one more query, so only the index (it lists every file) and landing*.xml pay.
+  if (name === "index.xml" || name.startsWith("landing")) {
+    const entries = landingSitemapEntries(landingEventsOf(records), await listLandingIntroWords());
+    files.push(...landingSitemapFiles(entries));
+  }
 
   if (name === "index.xml") {
     return new Response(buildSitemapIndex(sitemapIndexEntries(files)), { headers: XML });

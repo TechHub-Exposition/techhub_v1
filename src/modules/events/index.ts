@@ -79,4 +79,5 @@ export { eventSearchHref, parseEventSearch, recoverSearchFields } from "./search
 export { loadEventSearchOptions, searchPublicEvents } from "./search-queries";
 
 export { buildSitemapIndex, buildUrlset, eventSitemapFiles, sitemapIndexEntries } from "./sitemap";
-export { listEventSitemapRows } from "./sitemap-queries";
+export { landingEventsOf, landingSitemapEntries, landingSitemapFiles } from "./sitemap-landing";
+export { listLandingIntroWords, listSitemapEvents } from "./sitemap-queries";

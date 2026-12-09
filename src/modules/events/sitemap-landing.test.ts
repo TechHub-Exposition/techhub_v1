@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import { landingPath, landingPathsForEvent } from "./landing";
 import {
   filtersForEvent,
+  introWordMap,
+  landingEventsOf,
   landingSitemapEntries,
   landingSitemapFiles,
   type LandingSitemapEvent,
+  type SitemapEventRecord,
 } from "./sitemap-landing";
 
 const NOW = new Date("2026-12-09T00:00:00Z");
@@ -91,5 +94,36 @@ describe("landingSitemapFiles", () => {
     expect(landingSitemapFiles([])).toEqual([]);
     const files = landingSitemapFiles([{ path: "/events/meetups" }]);
     expect(files.map((f) => f.name)).toEqual(["landing.xml"]);
+  });
+});
+
+describe("landingEventsOf", () => {
+  it("drops cancelled events and keeps only the landing fields", () => {
+    const record: SitemapEventRecord = {
+      slug: "a",
+      type: "meetups",
+      subtype: null,
+      city: "colombo",
+      topics: ["ai"],
+      mode: "in_person",
+      institutionSlug: null,
+      startsAt: "2026-12-20T10:00:00+05:30",
+      endsAt: "2026-12-20T13:00:00+05:30",
+      updatedAt: "2026-12-01T00:00:00Z",
+      cancelled: false,
+    };
+    const out = landingEventsOf([record, { ...record, slug: "b", cancelled: true }]);
+    expect(out).toEqual([ev()]);
+  });
+});
+
+describe("introWordMap", () => {
+  it("maps facet:key to the intro's word count and treats a missing intro as 0", () => {
+    const map = introWordMap([
+      { facet: "type", key: "meetups", intro_md: "one two three" },
+      { facet: "city", key: "kandy", intro_md: null },
+    ]);
+    expect(map.get("type:meetups")).toBe(3);
+    expect(map.get("city:kandy")).toBe(0);
   });
 });
