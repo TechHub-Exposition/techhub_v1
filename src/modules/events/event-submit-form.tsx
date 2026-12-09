@@ -171,19 +171,6 @@ export function EventSubmitForm({
     }
   }
 
-  function coverErrorMessage(reason: CoverImageErrorReason): string {
-    switch (reason) {
-      case "wrong_type":
-        return f.coverWrongType;
-      case "too_large_input":
-        return f.coverTooLarge;
-      // too_large_output (still > 2 MiB at q=0.65) falls through to coverProcessFailed
-      // because coverTooLarge refers to the 20 MB input limit.
-      default:
-        return f.coverProcessFailed;
-    }
-  }
-
   async function handleCoverChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
