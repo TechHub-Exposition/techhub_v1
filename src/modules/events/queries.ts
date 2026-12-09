@@ -469,7 +469,7 @@ export const getPublicEventBySlug = cache(async (slug: string): Promise<EventDet
 export async function getPublicCalendarEvent(slug: string) {
   const { data, error } = await createPublicClient()
     .from("events")
-    .select("slug, title, starts_at, ends_at, mode, venue_name, city")
+    .select("slug, title, starts_at, ends_at, mode, venue_name, address, city, city_row:cities(name)")
     .eq("slug", slug)
     .eq("status", "approved")
     .is("removed_at", null)
@@ -477,14 +477,26 @@ export async function getPublicCalendarEvent(slug: string) {
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) return null;
+  const row = data as unknown as {
+    slug: string;
+    title: string;
+    starts_at: string;
+    ends_at: string;
+    mode: EventDetail["mode"];
+    venue_name: string | null;
+    address: string | null;
+    city: string | null;
+    city_row: { name: string } | null;
+  };
   return {
-    slug: data.slug as string,
-    title: data.title as string,
-    startsAt: data.starts_at as string,
-    endsAt: data.ends_at as string,
-    mode: data.mode as EventDetail["mode"],
-    venueName: data.venue_name as string | null,
-    city: data.city as string | null,
+    slug: row.slug,
+    title: row.title,
+    startsAt: row.starts_at,
+    endsAt: row.ends_at,
+    mode: row.mode,
+    venueName: row.venue_name,
+    address: row.address,
+    city: row.city_row?.name ?? row.city,
   };
 }
 

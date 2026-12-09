@@ -1,5 +1,22 @@
+import { messages } from "@/lib/messages/en";
+
 function timestamp(iso: string) {
   return new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+}
+
+type CalendarLocationInput = {
+  mode: "in_person" | "online" | "hybrid";
+  venueName?: string | null;
+  address?: string | null;
+  city?: string | null;
+};
+
+/** Formats event location consistently for Google Calendar and .ics exports (FR-CAL-1). */
+export function formatCalendarLocation({ mode, venueName, address, city }: CalendarLocationInput): string {
+  if (mode === "online") {
+    return messages.home.online;
+  }
+  return [venueName, address, city].filter(Boolean).join(", ");
 }
 
 type CalendarEvent = {
@@ -54,6 +71,7 @@ export function createEventCalendar(event: CalendarEvent, now = new Date()): str
     `DTEND:${timestamp(event.endsAt)}`,
     `SUMMARY:${calendarText(event.title)}`,
     `LOCATION:${calendarText(event.location)}`,
+    `DESCRIPTION:${calendarText(event.url)}`,
     `URL:${event.url}`,
     "END:VEVENT",
     "END:VCALENDAR",

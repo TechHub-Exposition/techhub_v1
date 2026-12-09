@@ -37,7 +37,7 @@ export async function UpcomingFeed({
   ]);
   const currentHref = feedHref(filters);
   const env = publicEnv();
-  const urls = { siteUrl: env.NEXT_PUBLIC_SITE_URL, storageUrl: env.NEXT_PUBLIC_SUPABASE_URL };
+  const urls = { storageUrl: env.NEXT_PUBLIC_SUPABASE_URL };
   const visibleChips = type && subtypes.length > 0
     ? [
         { label: labels.allFilters, filters: {} },
