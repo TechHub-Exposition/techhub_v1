@@ -21,6 +21,15 @@ describe("Public feed parameters", () => {
   ])("rejects invalid or repeated feed input (%s)", (query) => {
     expect(parseFeedParams(new URLSearchParams(query))).toBeNull();
   });
+
+  it("parses following=1 and builds /feed?following=1", () => {
+    const href = feedHref({ following: "1" });
+    expect(href).toBe("/feed?following=1");
+    expect(parseFeedParams(new URLSearchParams("following=1"))).toEqual({
+      filters: { following: "1" },
+    });
+    expect(parseFeedParams(new URLSearchParams("following=2"))).toBeNull();
+  });
 });
 
 describe("Sri Lanka weekend filtering", () => {

@@ -374,6 +374,27 @@ export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCu
     const now = new Date();
     const nowIso = now.toISOString();
     const weekend = filters.date === "this-weekend" ? sriLankaWeekend(now) : null;
+    let followedIds: string[] | null = null;
+    if (filters.following === "1") {
+      const userClient = await createUserClient();
+      const { data: claims, error: authError } = await userClient.auth.getClaims();
+      const userId = claims?.claims?.sub;
+      if (authError || !userId) {
+        return { events: [], nextCursor: undefined, followingState: "signed_out" as const };
+      }
+      const { data: follows, error: followsErr } = await userClient
+        .from("page_follows")
+        .select("page_id")
+        .eq("user_id", userId);
+      if (followsErr) {
+        throw new Error(followsErr.message);
+      }
+      followedIds = (follows ?? []).map((r: { page_id: string }) => r.page_id);
+      if (followedIds.length === 0) {
+        return { events: [], nextCursor: undefined, followingState: "empty" as const };
+      }
+    }
+
     let query = createPublicClient()
       .from("events")
       .select(FEED_CARD_SELECT)
@@ -381,6 +402,8 @@ export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCu
       .is("cancelled_at", null)
       .is("removed_at", null)
       .gt("ends_at", weekend && weekend.start > nowIso ? weekend.start : nowIso);
+
+    if (followedIds) query = query.in("host_page_id", followedIds);
 
     if (filters.date === "this-week") query = query.lt("starts_at", sriLankaWeekEnd(now));
     if (weekend) query = query.lt("starts_at", weekend.end);
@@ -424,11 +447,12 @@ export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCu
       nextCursor: rows.length > FEED_PAGE_SIZE && last
         ? { startsAt: last.startsAt, slug: last.slug }
         : undefined,
+      followingState: undefined,
     };
   } catch (err) {
     console.error("listUpcomingEvents failed:", err);
     if (process.env.NEXT_PHASE === "phase-production-build") {
-      return { events: [], nextCursor: undefined };
+      return { events: [], nextCursor: undefined, followingState: undefined };
     }
     throw err;
   }
