@@ -29,16 +29,16 @@ jobs:
     timeout-minutes: 10
     environment: storage-cleanup
     env:
-      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
     steps:
-      # SUPABASE_SERVICE_ROLE_KEY is deliberately not a job-level env var: `make install` runs
-      # every dependency's install scripts, and a job-level secret is in their environment too.
-      # It's set only on the one step that needs it, below.
+      # SUPABASE_SERVICE_ROLE_KEY and SUPABASE_DB_URL are deliberately not job-level env vars:
+      # `make install` runs every dependency's install scripts, and a job-level secret is in their
+      # environment too. They're set only on the steps that need them.
       - id: gate
         env:
           # Only checks that the key is set; read via env, not interpolated into the script text.
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           if [ -z "$SUPABASE_DB_URL" ] || [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
             echo "::notice::Cleanup skipped: the storage-cleanup environment is not configured yet."
@@ -61,4 +61,5 @@ jobs:
         if: steps.gate.outputs.enabled == 'true'
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: make cleanup-covers
