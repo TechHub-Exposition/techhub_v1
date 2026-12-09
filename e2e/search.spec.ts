@@ -25,8 +25,13 @@ test("users can combine filters, revisit a copied URL, and reset their search", 
   await page.getByRole("searchbox", { name: "Search events" }).fill("");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/\/search\?q=$/, { timeout: 20_000 });
+  await page.waitForLoadState("load");
   await expect(page.getByLabel("Subtype")).toBeHidden();
-  await page.getByLabel("Event type").selectOption("hackathons");
+  // Retry until EventSearchForm is hydrated and its onChange reveals Subtype.
+  await expect(async () => {
+    await page.getByLabel("Event type").selectOption("hackathons");
+    await expect(page.getByLabel("Subtype")).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
   await page.getByLabel("Subtype").selectOption("ctf");
   await page.getByLabel("Event type").selectOption("workshops");
   await expect(page.getByLabel("Subtype")).toHaveValue("");

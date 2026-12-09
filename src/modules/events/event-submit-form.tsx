@@ -6,6 +6,11 @@ import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { submitEventAction } from "./actions";
+import {
+  processCoverImage,
+  CoverImageError,
+  type CoverImageErrorReason,
+} from "./cover-image";
 import { eventPath, eventPreviewPath } from "./paths";
 import type { PersonInput, ScheduleItemInput } from "./schemas";
 import { fromSltInputValue } from "./slt-datetime";
@@ -153,28 +158,45 @@ export function EventSubmitForm({
     });
   }
 
+  function coverErrorMessage(reason: CoverImageErrorReason): string {
+    switch (reason) {
+      case "wrong_type":
+        return f.coverWrongType;
+      case "too_large_input":
+        return f.coverTooLarge;
+      // too_large_output (still > 2 MiB at q=0.65) falls through to coverProcessFailed
+      // because coverTooLarge refers to the 20 MB input limit.
+      default:
+        return f.coverProcessFailed;
+    }
+  }
+
   async function handleCoverChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
     setCoverError(null);
-    if (file.type !== "image/webp") {
-      setCoverError(f.coverWrongType);
-      return;
-    }
-    if (file.size > 2 * 1024 * 1024) {
-      setCoverError(f.coverTooLarge);
-      return;
-    }
     setCoverUploading(true);
-    const path = `${userId}/${crypto.randomUUID()}.webp`;
-    const { error: uploadError } = await createBrowserSupabase().storage.from("event-covers").upload(path, file);
-    setCoverUploading(false);
-    if (uploadError) {
-      setCoverError(f.coverUploadFailed);
-      return;
+    try {
+      const processed = await processCoverImage(file);
+      const path = `${userId}/${crypto.randomUUID()}.webp`;
+      const { error: uploadError } = await createBrowserSupabase()
+        .storage.from("event-covers")
+        .upload(path, processed, { contentType: "image/webp" });
+      if (uploadError) {
+        setCoverError(f.coverUploadFailed);
+        return;
+      }
+      set("cover_path", `event-covers/${path}`);
+    } catch (err) {
+      if (err instanceof CoverImageError) {
+        setCoverError(coverErrorMessage(err.reason));
+      } else {
+        setCoverError(f.coverUploadFailed);
+      }
+    } finally {
+      setCoverUploading(false);
     }
-    set("cover_path", `event-covers/${path}`);
   }
 
   function removeCover() {
@@ -512,7 +534,14 @@ export function EventSubmitForm({
             </button>
           </div>
         ) : (
-          <input id="cover" type="file" accept="image/webp" className="input" onChange={handleCoverChange} disabled={coverUploading} />
+          <input
+            id="cover"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="input"
+            onChange={handleCoverChange}
+            disabled={coverUploading}
+          />
         )}
         {coverUploading && <p className="text-xs text-fg-muted">{f.coverUploading}</p>}
         {coverError && (
