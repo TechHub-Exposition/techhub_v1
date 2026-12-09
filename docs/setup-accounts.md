@@ -265,78 +265,98 @@ protected by Turnstile, the Postgres rate limits still apply.
 
 ### 8. Production in the exposition.lk account
 
-#### What to ask Sasi (zone owner)
+The lead has **Administrator** on Sasi's account (2026-12-09). That covers Workers, KV, D1, DNS and
+Email Routing on `exposition.lk`, so nothing more is needed from him except the answers in step 0.
+Administrator can't create tokens owned by the account (that needs Super Administrator), so the
+deploy uses a user token of the lead's: if the lead is ever removed from his account, prod deploys
+stop until a new token is set.
 
-1. Invite the lead's email as a member: **Manage Account > Members > Invite**, with these roles:
+Do the steps in order. Every value goes straight into a dashboard or GitHub settings, never into
+chat or a coding agent.
 
-   | Role | Scope | Why |
-   |---|---|---|
-   | **Workers Platform Admin** | the account | Create the `techhub` Worker, its KV namespace, D1 database and Durable Object |
-   | **Domain DNS** | `exposition.lk` only | TXT records for Google Search Console / OAuth verification. The custom-domain record itself is created by the deploy |
-   | **Analytics** | the account | Read-only; the quota alert (§6) reads the account's Workers requests |
+#### Before the first release
 
-   If the first deploy fails attaching `techhub.exposition.lk` (permission error on the zone),
-   add **Domain Administrator** scoped to `exposition.lk` only.
-2. Send the **account ID** (Workers & Pages overview, right column). It is not a secret.
-3. Say which other Workers or Pages projects run in his account: Workers Free's 100,000
-   requests/day and 1,000 KV writes/day are per account, shared with Techhub.
-4. Say whether `exposition.lk` already receives email (existing MX records, e.g. Google Workspace).
-   This decides how `privacy@` is set up (step 7).
-5. Leave the zone's SSL/TLS mode as it is: a Workers Custom Domain gets its own certificate and
-   doesn't go through the origin setting.
-
-#### Once access is granted (lead)
-
-Turn on 2FA (security key or passkey) on your Cloudflare login first; you now hold prod.
-
-1. **Prod cache resources.** Locally:
+0. **Ask Sasi** (or check in his dashboard):
+   - Which other Workers or Pages run in his account: Workers Free's 100,000 requests/day and
+     1,000 KV writes/day are per account, shared with Techhub.
+   - Whether `exposition.lk` already receives email (DNS > Records, any `MX`). This decides step 8.
+   - DNS > Records: there must be **no** existing `techhub` record, or the custom domain can't
+     attach. Don't change the zone's SSL/TLS mode: a Workers Custom Domain gets its own certificate.
+1. **2FA.** Turn on a security key or passkey on your Cloudflare login: you now hold prod.
+2. **Prod cache resources.** Locally, from a clean checkout of `main`:
    ```sh
-   pnpm exec wrangler login                       # pick Sasi's account when asked
+   pnpm exec wrangler login                       # pick Sasi's account if asked
+   pnpm exec wrangler whoami                      # shows both accounts and their ids
    CLOUDFLARE_ACCOUNT_ID=<sasi-account-id> make cf-prod-resources
    ```
    Paste the printed KV `id` and D1 `database_id` over `TODO_PROD_KV_ID` / `TODO_PROD_D1_ID` in
-   `env.prod` of `wrangler.jsonc` and merge that as a PR. Ids are not secrets. Then delete the
-   unused prod KV/D1 in our account (§2).
-2. **Prod deploy token.** My Profile > API Tokens > Create Token, as in §5 (`techhub-prod-deploy`:
-   Sasi's account, zone `exposition.lk`). A user token stops working if you are removed from his
-   account; if Sasi prefers a token the account owns, he creates it (Manage Account > API Tokens)
-   with the same permissions.
-3. **GitHub `production` environment** (Settings > Environments > production):
-   - Secret `CLOUDFLARE_ACCOUNT_ID` = Sasi's account id.
-   - Secret `CLOUDFLARE_API_TOKEN` = `techhub-prod-deploy`.
-   - Secret `SUPABASE_DB_URL` = prod (unchanged).
-   - Variables `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (prod),
-     `NEXT_PUBLIC_SITE_URL` = `https://techhub.exposition.lk`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (real
-     widget, §7).
-   - `preview` keeps our account id and token. Never copy one environment's values into the other.
-4. **Supabase `techhub-prod`** > Auth > URL Configuration: Site URL `https://techhub.exposition.lk`,
-   Redirect URLs exactly `https://techhub.exposition.lk/auth/callback`. No wildcards.
-5. **Google Search Console** (`docs/runbooks/search-console.md`): add a **Domain** property
-   `exposition.lk`, and put the TXT record it gives on the zone's apex (`@`) in Sasi's dashboard
-   (Domain DNS role). Add Tharindu as a user (#100). Verifying the whole domain, not only the
-   subdomain, is what Google's OAuth brand verification checks.
-6. **Google Auth Platform** > Branding: `exposition.lk` is already an authorized domain; once
-   Search Console shows it verified (same Google account as the Cloud project owner), set the
-   home page `https://techhub.exposition.lk`, the privacy policy link
-   `https://techhub.exposition.lk/privacy` and terms `https://techhub.exposition.lk/terms`, then
-   submit for brand verification (free).
-7. **`privacy@exposition.lk`** (FR-LEGAL-2):
-   - If the domain **already has MX records**: do **not** enable Cloudflare Email Routing; it
-     replaces the MX records and would break Exposition's existing mail. Ask whoever runs that
-     mailbox provider to add `privacy@` as an alias or group forwarding to the team inbox.
-   - If it has **no MX records**: Sasi (or you, with Domain Administrator) enables **Email > Email
-     Routing** on `exposition.lk`, adds the team inbox as a destination (verify it by email) and a
-     custom address `privacy@` forwarding to it. Free.
-8. **Turnstile secret** on the prod Worker, after its first deploy:
-   `pnpm exec wrangler secret put TURNSTILE_SECRET --env prod` with `CLOUDFLARE_ACCOUNT_ID` set to
-   Sasi's account. Until then prod submissions fail closed.
-9. **Quota alert**: in the `monitoring` environment set `CLOUDFLARE_ACCOUNT_ID` to Sasi's account
-   and `CF_ANALYTICS_TOKEN` to a token with Account Analytics: Read on his account
-   (`docs/runbooks/monitoring.md`). The alert then watches prod's quota, shared with his other
-   Workers. Dev's quota (our account) is no longer watched; dev outages don't page anyone.
-10. **Cut the first `v*` tag.** The deploy checks the config before migrating
-    (`make prod-config-check`), migrates prod, deploys, and attaches the custom domain. Check
-    `https://techhub.exposition.lk/` loads and Google sign-in returns to it.
+   `env.prod` of `wrangler.jsonc`, open a PR (`chore: prod cache ids`) and merge it. Ids are not
+   secrets. Then delete the never-used prod KV and D1 in **our** account (§2).
+3. **Prod deploy token.** My Profile > API Tokens > Create Token > "Edit Cloudflare Workers"
+   template. Name `techhub-prod-deploy`. Add **Account > Workers KV Storage > Edit** and **Account >
+   D1 > Edit**. Account Resources: **Sasi's account only**. Zone Resources: **`exposition.lk` only**.
+   Copy it once.
+4. **GitHub `production` environment** (Settings > Environments > `production`; create it if
+   missing):
+   - Required reviewers: the lead. Deployment branches and tags: **Selected**, tag pattern `v*`.
+   - Secrets: `CLOUDFLARE_ACCOUNT_ID` = Sasi's account id; `CLOUDFLARE_API_TOKEN` =
+     `techhub-prod-deploy`; `SUPABASE_DB_URL` = `techhub-prod` Session pooler URL (from Infisical).
+   - Variables: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (prod),
+     `NEXT_PUBLIC_SITE_URL` = `https://techhub.exposition.lk`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
+     (step 5).
+   - `preview` keeps our account id and token. Never copy values between the two.
+5. **Turnstile widget** in **our** account: Turnstile > Add widget, Managed, hostname
+   `techhub.exposition.lk`. Site key into `production` (step 4); keep the secret for step 11.
+6. **Supabase `techhub-prod`:**
+   - Auth > URL Configuration: Site URL `https://techhub.exposition.lk`, Redirect URLs exactly
+     `https://techhub.exposition.lk/auth/callback`.
+   - Auth > Providers > Google: the `techhub-prod` client id and secret (Google OAuth section).
+     Email provider off, "Allow new users to sign up" on. Settings > API: Max rows 100.
+7. **Google Search Console:** add a **Domain** property `exposition.lk` with the Google account
+   that owns the Google Cloud project. Add its TXT record in Sasi's DNS (name `@`, the
+   `google-site-verification=...` value) and click Verify. Verifying the whole domain is what Google
+   OAuth brand verification checks, and it covers `techhub.` too.
+8. **`privacy@exposition.lk`** (FR-LEGAL-2):
+   - Domain **already has MX records**: do **not** enable Email Routing; it replaces the MX records
+     and breaks Exposition's existing mail. Ask whoever runs that mail to add `privacy@` as an alias
+     or group forwarding to the team inbox.
+   - **No MX records**: Email > Email Routing on `exposition.lk` > Enable (it adds its MX and SPF
+     records) > Destination addresses: the team inbox (confirm the email it sends) > Routing rules:
+     custom address `privacy` > Send to that inbox. Send a test mail.
+9. **Quota alert** (`docs/runbooks/monitoring.md`): a token with **Account Analytics: Read** on
+   Sasi's account only; in the `monitoring` environment set `CF_ANALYTICS_TOKEN` to it and
+   `CLOUDFLARE_ACCOUNT_ID` to Sasi's id. Run the workflow once with `alert_pct` = `0` to test. Dev's
+   quota (our account) is no longer watched.
+
+#### First release
+
+10. **Cut `v0.1.0`:** `make release VERSION=0.1.0`, then approve the `production` deployment
+    (`docs/runbooks/release.md`). It checks the config, migrates `techhub-prod`, deploys `techhub`,
+    attaches `techhub.exposition.lk` (DNS record and certificate, a few minutes) and creates the
+    GitHub Release.
+11. **Turnstile secret** on the new Worker:
+    `CLOUDFLARE_ACCOUNT_ID=<sasi-account-id> pnpm exec wrangler secret put TURNSTILE_SECRET --env prod`.
+    Until then prod submissions fail closed.
+12. **Smoke test:** `https://techhub.exposition.lk/` loads; Google sign-in returns to it; `/privacy`,
+    `/terms`, `/sitemap.xml` load; an event submission passes Turnstile.
+
+#### After the first release
+
+13. **Admins** (FR-ADM-9): Roshini and Kavinda sign in on prod once; grant them in the prod SQL
+    Editor (Admins section). They copy Tharindu's landing intros (#99) from dev.
+14. **Google Auth Platform > Branding:** home page `https://techhub.exposition.lk`, privacy policy
+    `/privacy`, terms `/terms`; `exposition.lk` is already an authorized domain. Submit for brand
+    verification (free).
+15. **Search Console:** submit `https://techhub.exposition.lk/sitemap.xml`; add Tharindu as a user
+    (#100). Bing: import from Search Console (`docs/runbooks/search-console.md`).
+16. **UptimeRobot** on `https://techhub.exposition.lk/` (`docs/runbooks/monitoring.md`).
+17. **`storage-cleanup` environment:** in the prod SQL Editor
+    `alter role storage_cleanup with password '<long random>';`, then create the environment (`main`
+    only, no reviewer) with `SUPABASE_DB_URL` = Session pooler URL with user
+    `storage_cleanup.<prod-ref>` and that password, `SUPABASE_SERVICE_ROLE_KEY` (prod), and the
+    variable `NEXT_PUBLIC_SUPABASE_URL` (prod). Run "Cleanup orphaned covers" once by hand.
+18. **Restore drill** once: `make db-restore-test` (`docs/runbooks/backup-restore.md`), and log it.
+19. **Tag ruleset** for `v*` (`docs/runbooks/release.md`), once the repo is public.
 
 ### Backups (NFR-REL-1)
 
@@ -367,7 +387,7 @@ Security: Dependabot alerts and security updates on; secret scanning and push pr
 | Oshan | yes | yes | dev and prod | no |
 | Other developers | from the lead, in person | no | dev only | no |
 | Roshini, Kavinda (OC admins) | no | no | no | yes |
-| Sasi | no | no | owns the Cloudflare account that hosts prod and `exposition.lk` | no |
+| Sasi | no | no | owns the Cloudflare account that hosts prod and `exposition.lk`; the lead is Administrator there | no |
 
 Infisical holds **production** values only. Developers get no Infisical account.
 
@@ -394,8 +414,7 @@ environment setup" PDF the lead hands out. Summary:
 
 ## Pending
 
-- Membership in Sasi's Cloudflare account, then §8 (prod KV/D1, token, custom domain, Supabase
-  redirects, Search Console, `privacy@`).
+- Prod in Sasi's Cloudflare account: §8, steps 0 to 19.
 - LinkedIn login (needs the Exposition company page).
 - Google Search Console and Google brand verification, after the domain, `/privacy` and `/terms`
   are live. Once verification runs, also paste the `/privacy` URL into Google Auth Platform >

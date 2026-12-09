@@ -23,6 +23,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      deployed: ${{ steps.prod.outcome == 'success' }}
     environment: ${{ startsWith(github.ref, 'refs/tags/') && 'production' || 'dev' }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -66,5 +68,27 @@ jobs:
       - if: steps.gate.outputs.enabled == 'true' && env.IS_PROD == 'true'
         run: make build-worker && make bundle-scan && make worker-size
       - name: Deploy production
+        id: prod
         if: steps.gate.outputs.enabled == 'true' && env.IS_PROD == 'true'
         run: CI=true make deploy-prod
+
+  # A GitHub Release per production deploy, notes generated from the squash-merged PR titles since
+  # the previous tag (docs/runbooks/release.md). Only after prod actually deployed; a separate job
+  # so only this one holds `contents: write`.
+  release:
+    needs: deploy
+    if: startsWith(github.ref, 'refs/tags/') && needs.deploy.outputs.deployed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists."
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "$TAG"
+          fi

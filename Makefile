@@ -9,7 +9,7 @@ SUPABASE := $(NPX) supabase
 
 .PHONY: help install hooks dev lint typecheck test test-e2e e2e-install check \
         db-start db-stop db-reset db-test db-lint db-diff db-types db-restore-test seed-import db-seed-dev cleanup-covers \
-        build build-worker preview deploy-dev deploy-prod prod-config-check cf-prod-resources worker-size bundle-scan cf-usage secret-scan cf-typegen clean
+        build build-worker preview deploy-dev deploy-prod prod-config-check cf-prod-resources release worker-size bundle-scan cf-usage secret-scan cf-typegen clean
 
 help: ## List targets
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -67,6 +67,11 @@ prod-config-check: ## Fail if prod can't deploy: no CLOUDFLARE_ACCOUNT_ID, or en
 
 worker-size: ## Fail if the Worker bundle nears the Workers Free 3 MiB gzip limit
 	@./scripts/worker-size-check.sh
+
+# Production release (docs/runbooks/release.md). Lead only. Tags the tip of main and pushes the tag;
+# deploy.yml then waits for the `production` environment approval, migrates prod and deploys.
+release: ## Tag main as vVERSION and push it (prod deploy): make release VERSION=0.1.0. Lead only
+	@./scripts/release.sh "$(VERSION)"
 
 # One-time: create the prod KV namespace and D1 database in the account that owns exposition.lk.
 # Run locally after `pnpm exec wrangler login` as a member of that account. Prints the ids to paste
