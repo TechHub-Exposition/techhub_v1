@@ -119,6 +119,8 @@ select is((select rejection_reason from public.page_review r join public.pages p
            where p.handle = 'alice_two'), 'Duplicate of alice_hub', 'the owner reads the rejection reason');
 select is((select count(*) from public.page_review where page_id = '20000000-0000-4000-8000-000000000001')::int, 0,
   'another user cannot read page_review');
+select is((select count(*) from public.page_members where page_id = '20000000-0000-4000-8000-000000000001')::int, 0,
+  'page_members is not readable by non-members');
 -- follows (T2)
 select lives_ok($$ insert into public.page_follows (page_id) values ('20000000-0000-4000-8000-000000000001') $$,
   'user follows an approved page');
@@ -130,7 +132,6 @@ reset role;
 select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
 set local role authenticated;
 select is((select count(*) from public.page_follows)::int, 0, 'follow lists are private (FR-PAGE-9)');
-select is((select count(*) from public.page_members)::int, 0, 'page_members is not readable by non-members');
 select throws_ok($$ insert into public.page_members (page_id, user_id, role)
                     values ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000003', 'owner') $$,
   '42501', null, 'page_members has no direct writes (FR-PAGE-7)');

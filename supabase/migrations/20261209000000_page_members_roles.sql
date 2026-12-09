@@ -96,7 +96,10 @@ declare
 begin
   new.id := old.id;
   new.created_at := old.created_at;
-  new.created_by := old.created_by;
+  if new.created_by is not null
+     or exists (select 1 from public.profiles where id = old.created_by) then
+    new.created_by := old.created_by;
+  end if;
   if v_uid is not null and not private.is_admin() then
     if new.handle is distinct from old.handle and private.is_reserved_handle(new.handle) then
       raise exception 'reserved_handle' using errcode = '22023';
@@ -202,10 +205,6 @@ begin
   new.id := coalesce(new.id, gen_random_uuid());
   new.created_at := now();
   new.updated_at := now();
-  new.cancelled_at := null;
-  new.removed_at := null;
-  new.previous_starts_at := null;
-  new.previous_mode := null;
 
   if v_uid is null then
     new.slug := coalesce(new.slug, private.event_slug(new.title, new.starts_at, new.id));
@@ -214,6 +213,11 @@ begin
     end if;
     return new;
   end if;
+
+  new.cancelled_at := null;
+  new.removed_at := null;
+  new.previous_starts_at := null;
+  new.previous_mode := null;
 
   new.created_by := v_uid;
   new.submitted_by := coalesce(case when v_admin then new.submitted_by end, v_uid);
@@ -264,6 +268,8 @@ as $$
 declare
   v_uid uuid := auth.uid();
   v_admin boolean := private.is_admin();
+  v_link_change boolean;
+  v_sensitive boolean;
   v_content_change boolean;
 begin
   new.id := old.id;
@@ -301,39 +307,47 @@ begin
     end if;
   end if;
 
-  if v_uid is not null and not v_admin then
-    new.submitted_by := old.submitted_by;
-    new.auto_approved := old.auto_approved;
-    new.approved_by := old.approved_by;
-    new.approved_at := old.approved_at;
-    new.host_institution_id := old.host_institution_id;
+  v_link_change :=
+       new.registration_url is distinct from old.registration_url
+    or new.registration_mode is distinct from old.registration_mode
+    or new.online_url is distinct from old.online_url
+    or new.photo_album_url is distinct from old.photo_album_url
+    or new.host_page_id is distinct from old.host_page_id
+    or private.url_set(new.description_md) is distinct from private.url_set(old.description_md)
+    or private.url_set(new.details::text) is distinct from private.url_set(old.details::text);
+  v_sensitive := v_link_change
+    or new.title is distinct from old.title
+    or new.type is distinct from old.type
+    or new.subtype is distinct from old.subtype
+    or new.starts_at is distinct from old.starts_at
+    or new.ends_at is distinct from old.ends_at
+    or new.mode is distinct from old.mode
+    or new.venue_name is distinct from old.venue_name
+    or new.address is distinct from old.address
+    or new.city is distinct from old.city
+    or new.host_institution_id is distinct from old.host_institution_id
+    or new.cover_path is distinct from old.cover_path
+    or new.price_lkr is distinct from old.price_lkr;
+  v_content_change := v_sensitive
+    or new.summary is distinct from old.summary
+    or new.description_md is distinct from old.description_md
+    or new.tags is distinct from old.tags
+    or new.topics is distinct from old.topics
+    or new.capacity is distinct from old.capacity
+    or new.details is distinct from old.details
+    or new.host_page_suggestion is distinct from old.host_page_suggestion;
 
-    v_content_change := new.title is distinct from old.title
-      or new.summary is distinct from old.summary
-      or new.description_md is distinct from old.description_md
-      or new.cover_path is distinct from old.cover_path
-      or new.type is distinct from old.type
-      or new.subtype is distinct from old.subtype
-      or new.topics is distinct from old.topics
-      or new.mode is distinct from old.mode
-      or new.venue_name is distinct from old.venue_name
-      or new.address is distinct from old.address
-      or new.city is distinct from old.city
-      or new.online_url is distinct from old.online_url
-      or new.registration_mode is distinct from old.registration_mode
-      or new.registration_url is distinct from old.registration_url
-      or new.photo_album_url is distinct from old.photo_album_url
-      or new.details is distinct from old.details
-      or new.host_page_id is distinct from old.host_page_id;
-
-    if old.status = 'approved' and new.status = 'approved' then
-      if private.event_edit_requires_review(old, new) then
-        new.status := 'pending';
-        insert into public.event_review (event_id, previous_snapshot) values (old.id, to_jsonb(old))
-        on conflict (event_id) do update set previous_snapshot = excluded.previous_snapshot, updated_at = now();
-      end if;
-    elsif old.status = 'rejected' and new.status = 'rejected' and v_content_change then
+  if v_uid is not null and not v_admin and v_content_change then
+    if old.status = 'rejected' and new.status = 'rejected' then
       new.status := 'pending';
+    elsif old.status = 'approved' and new.status = 'approved'
+      and ((private.event_is_trusted(old.submitted_by, old.host_page_id) and v_link_change)
+           or (not private.event_is_trusted(old.submitted_by, old.host_page_id) and v_sensitive)) then
+      new.status := 'pending';
+      new.auto_approved := false;
+      insert into public.event_review (event_id, previous_snapshot)
+      values (old.id, to_jsonb(old) - 'search')
+      on conflict (event_id) do update set previous_snapshot = excluded.previous_snapshot, updated_at = now();
     end if;
   end if;
 
@@ -442,17 +456,15 @@ begin
 
   if exists (select 1 from public.ownership_transfers
              where target_type = p_target_type and target_id = p_target_id and status = 'open') then
-    raise exception 'transfer_open' using errcode = 'P0001';
+    raise exception 'transfer_already_open' using errcode = '23505';
   end if;
 
-  insert into public.ownership_transfers
-    (target_type, target_id, target_label, from_user, to_user, started_by, assisted, reason)
-  values
-    (p_target_type, p_target_id, v_label, v_from, v_to, v_uid, false, null)
+  insert into public.ownership_transfers (target_type, target_id, target_label, from_user, to_user, started_by)
+  values (p_target_type, p_target_id, left(v_label, 200), v_from, v_to, v_uid)
   returning id into v_id;
 
   perform private.audit('transfer.started', 'ownership_transfers', v_id::text, null,
-    jsonb_build_object('target_type', p_target_type, 'target_id', p_target_id, 'to_user', v_to));
+    jsonb_build_object('target_type', p_target_type, 'target_id', p_target_id, 'from', v_from, 'to', v_to));
   return v_id;
 end;
 $$;
@@ -713,14 +725,9 @@ begin
 end;
 $$;
 
+grant execute on function public.list_comments(uuid) to anon, authenticated;
 grant execute on function
   public.list_page_members(uuid),
   public.add_page_member(uuid, text, text),
-  public.remove_page_member(uuid, uuid),
-  public.list_comments(uuid)
-  to anon, authenticated;
-revoke execute on function
-  public.list_page_members(uuid),
-  public.add_page_member(uuid, text, text),
   public.remove_page_member(uuid, uuid)
-  from anon;
+  to authenticated;
