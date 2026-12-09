@@ -81,6 +81,22 @@ export const messages = {
       removed: "Removed",
     },
   },
+  // FR-SUB-11, FR-SUB-12, FR-PAGE-4 (#32): ownership transfer, self-service side.
+  transfers: {
+    inboxHeading: "Transfers waiting for you",
+    inboxEmpty: "Nothing to accept right now.",
+    offeredBy: "Offered by",
+    accept: "Accept",
+    decline: "Decline",
+    transferAction: "Transfer",
+    transferHeading: "Transfer ownership",
+    toHandleLabel: "New owner's handle",
+    toHandlePlaceholder: "e.g. alice",
+    transferSubmit: "Send transfer",
+    transferCancel: "Cancel",
+    pendingTransfer: (handle: string) => `Transfer to @${handle} pending acceptance.`,
+    cancelPending: "Cancel transfer",
+  },
   // FR-SUB-1..3, -7, FR-TYPE-1, -9 (#26): the submission form. Organisations, Prizes and FAQ/rules
   // sections, and per-type "details" fields (e.g. team size), are T1.5 - not rendered here yet.
   submit: {
@@ -513,6 +529,13 @@ export const messages = {
     generic: "Something went wrong. Please try again.",
     turnstileFailed: "We couldn't verify you're not a robot. Please try again.",
     notCancellable: "This event can no longer be cancelled.",
+    // FR-SUB-11, FR-SUB-12 (#32): ownership transfer.
+    handleNotFound: "No user with that handle was found.",
+    transferAlreadyOpen: "A transfer is already open for this item.",
+    transferExpired: "This transfer has expired.",
+    transferNotOpen: "This transfer is no longer open.",
+    invalidRecipient: "You can't transfer an item to its current owner or to yourself.",
+    reasonRequired: "A reason of at least 3 characters is required.",
   },
   // FR-CMT-1..11: comments and the comment-report/hide/moderation flows.
   // FR-CMT-3: relative comment times (absolute SLT time on hover).
@@ -617,6 +640,17 @@ export const messages = {
     editBySlugHelp: "Paste the event's slug, from its page URL (techhub.exposition.lk/e/<slug>).",
     editBySlugButton: "Edit",
     editBySlugPlaceholder: "e.g. ai-meetup-2026-12-20",
+    // FR-SUB-12 (#32): assisted transfer when the owner is unreachable.
+    assistedTransferHeading: "Assisted transfer",
+    assistedTransferHelp:
+      "For when the owner is unreachable (graduated, left the club, lost the account). Requires a reason noted from evidence (e.g. a request from the club's official email or social account, or the institution).",
+    transferTargetTypeLabel: "Type",
+    transferTargetEventLabel: "Event slug",
+    transferTargetPageLabel: "Page handle",
+    transferToHandleLabel: "New owner's handle",
+    transferReasonLabel: "Reason (evidence)",
+    assistedTransferSubmit: "Transfer",
+    assistedTransferDone: "Transferred.",
     institutionRequestsHeading: "Institution requests",
     institutionsHeading: "Institutions",
     emptyInstitutionRequests: "No open institution requests.",

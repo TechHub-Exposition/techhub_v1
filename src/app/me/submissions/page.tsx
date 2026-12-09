@@ -11,6 +11,7 @@ import {
   type SubmissionStatus,
 } from "@/modules/events";
 import { getCurrentUser } from "@/modules/identity";
+import { listIncomingTransfers, listOutgoingTransfers, TransferControl, TransferInbox } from "@/modules/pages";
 
 export const metadata: Metadata = { title: messages.submissions.title, robots: { index: false } };
 
@@ -28,12 +29,17 @@ const statusClass: Record<SubmissionStatus, string> = {
 export default async function MySubmissionsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/me/submissions");
-  const submissions = await listMySubmissions(user.id);
+  const [submissions, incomingTransfers, outgoingTransfers] = await Promise.all([
+    listMySubmissions(user.id),
+    listIncomingTransfers(user.id),
+    listOutgoingTransfers(user.id),
+  ]);
+  const outgoingByEventId = new Map(outgoingTransfers.filter((t) => t.targetType === "event").map((t) => [t.targetId, t]));
 
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-3xl font-bold text-fg">{messages.submissions.title}</h1>
-      {/* FR-SUB-11/12 (#32) adds "Transfers waiting for you" above this list. */}
+      <TransferInbox transfers={incomingTransfers} />
       {submissions.length === 0 ? (
         <div className="card flex flex-col items-start gap-4">
           <p className="text-fg-muted">{messages.submissions.empty}</p>
@@ -63,11 +69,21 @@ export default async function MySubmissionsPage() {
                     <span className="font-semibold text-fg">{messages.submissions.reason}:</span> {s.reason}
                   </p>
                 )}
-                {(s.status === "pending" || s.status === "approved" || s.status === "rejected") && (
-                  <Link href={eventEditPath(s.slug)} prefetch={false} className="nav-link self-start !px-0">
-                    {messages.submissions.edit}
-                  </Link>
-                )}
+                <div className="flex flex-wrap items-center gap-4">
+                  {(s.status === "pending" || s.status === "approved" || s.status === "rejected") && (
+                    <Link href={eventEditPath(s.slug)} prefetch={false} className="nav-link self-start !px-0">
+                      {messages.submissions.edit}
+                    </Link>
+                  )}
+                  {s.status !== "removed" && (
+                    <TransferControl
+                      targetType="event"
+                      targetId={s.id}
+                      pendingTo={outgoingByEventId.get(s.id)?.toHandle ?? null}
+                      pendingTransferId={outgoingByEventId.get(s.id)?.id ?? null}
+                    />
+                  )}
+                </div>
               </li>
             );
           })}
