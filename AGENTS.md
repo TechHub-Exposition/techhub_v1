@@ -88,8 +88,8 @@ modules), no long work inside a request, keep public pages ISR-cacheable (`expor
   coding agents never do (rule 10).
 - Auth: Google only for now (LinkedIn pending). Email provider off; "Allow new users to sign up"
   stays **on** or Google sign-ups break.
-- Cloudflare holds only public `NEXT_PUBLIC_*` build vars. KV cache allows 1,000 writes/day for
-  dev and prod together: keep ISR `revalidate` at 3600 or more.
+- Cloudflare holds only public `NEXT_PUBLIC_*` build vars. KV cache allows 1,000 writes/day per
+  account (dev shares ours, prod shares Sasi's): keep ISR `revalidate` at 3600 or more.
 - Admins are granted by SQL into `public.user_roles` (FR-ADM-9), never through the app.
 
 ## Conventions
