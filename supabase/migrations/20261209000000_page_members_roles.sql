@@ -457,6 +457,53 @@ begin
 end;
 $$;
 
+create or replace function public.admin_transfer(p_target_type text, p_target_id uuid, p_to_user uuid, p_reason text)
+returns uuid
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  v_admin uuid := private.require_admin();
+  v_reason text := private.require_reason(p_reason);
+  v_from uuid;
+  v_label text;
+  v_id uuid;
+begin
+  if p_target_type = 'event' then
+    select submitted_by, title into v_from, v_label from public.events where id = p_target_id for update;
+    if not found then
+      raise exception 'not_found' using errcode = 'P0002';
+    end if;
+  elsif p_target_type = 'page' then
+    select name into v_label from public.pages where id = p_target_id for update;
+    if not found then
+      raise exception 'not_found' using errcode = 'P0002';
+    end if;
+    select user_id into v_from from public.page_members
+    where page_id = p_target_id and role = 'owner'
+    order by created_at asc
+    limit 1;
+  else
+    raise exception 'invalid_target_type' using errcode = '22023';
+  end if;
+  if not exists (select 1 from public.profiles where id = p_to_user and deleted_at is null) then
+    raise exception 'not_found' using errcode = 'P0002', detail = 'recipient';
+  end if;
+  update public.ownership_transfers set status = 'cancelled', resolved_at = now()
+  where target_type = p_target_type and target_id = p_target_id and status = 'open';
+  insert into public.ownership_transfers (target_type, target_id, target_label, from_user, to_user,
+    started_by, status, assisted, reason, resolved_at)
+  values (p_target_type, p_target_id, left(v_label, 200), v_from, p_to_user, v_admin, 'accepted', true,
+    v_reason, now())
+  returning id into v_id;
+  perform private.set_audit_reason(v_reason);
+  perform private.apply_transfer(p_target_type, p_target_id, v_from, p_to_user);
+  perform private.audit('transfer.assisted', 'ownership_transfers', v_id::text, null,
+    jsonb_build_object('target_type', p_target_type, 'target_id', p_target_id, 'from', v_from, 'to', p_to_user));
+  perform private.set_audit_reason(null);
+  return v_id;
+end;
+$$;
+
 -- 7. Update my_pages, admin_list_pages, delete_my_account, list_comments, and drop pages.owner_id.
 create or replace function public.my_pages()
 returns setof public.pages
