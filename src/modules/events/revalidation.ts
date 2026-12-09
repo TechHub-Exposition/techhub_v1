@@ -12,6 +12,9 @@ const LANDING_ROUTE_PATTERNS = [
   "/i/[slug]",
 ];
 
+/** FR-SEO-5: one route handler serves the sitemap index and every per-type event sitemap. */
+const SITEMAP_ROUTE_PATTERN = "/sitemaps/[name]";
+
 export type RevalidatePublishedEventParams = {
   slug?: string;
   slugs?: string[];
@@ -41,6 +44,9 @@ export function revalidatePublishedEvent(params: RevalidatePublishedEventParams 
   // Landing pages list events by facet, so any publish, edit, cancel or unpublish can change them
   // (NFR-SEO-3). Patterns refresh lazily: nothing is rewritten until a page is next requested.
   for (const pattern of LANDING_ROUTE_PATTERNS) revalidatePath(pattern, "page");
+  // Sitemaps list every approved event with its lastmod, so any publish, edit, cancel or unpublish
+  // can change them (FR-SEO-5, NFR-SEO-3). Lazy like the landing patterns.
+  revalidatePath(SITEMAP_ROUTE_PATTERN, "page");
   for (const slug of slugs) {
     if (!slug) continue;
     revalidatePath(`/e/${slug}`);

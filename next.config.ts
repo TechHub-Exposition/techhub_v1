@@ -36,7 +36,11 @@ const nextConfig: NextConfig = {
   // FR-SEO-14: the IndexNow ownership file lives at /{key}.txt; the route only answers for the
   // configured INDEXNOW_KEY. Keys are 8-128 chars, so robots.txt and the sitemaps never match.
   async rewrites() {
-    return [{ source: "/:key([A-Za-z0-9-]{8,128}).txt", destination: "/indexnow/:key" }];
+    return [
+      { source: "/:key([A-Za-z0-9-]{8,128}).txt", destination: "/indexnow/:key" },
+      // FR-SEO-5: the sitemap index is served by the same route as the child sitemaps.
+      { source: "/sitemap.xml", destination: "/sitemaps/index.xml" },
+    ];
   },
 
   async headers() {
