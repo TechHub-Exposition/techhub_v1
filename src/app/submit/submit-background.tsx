@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import AcidSquares from "./acid-squares";
+import "./animated-background.css";
 
 const subscribe = () => () => {};
 

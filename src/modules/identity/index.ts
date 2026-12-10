@@ -6,6 +6,7 @@ export { signInWithProvider, signOut } from "./actions";
 export { getCurrentUser, getMyHandle, isCurrentUserAdmin, type CurrentUser } from "./session";
 export { LoginForm } from "./login-form";
 export { AuthStatus } from "./auth-status";
+export { ProfileOwnerActions } from "./profile-owner-actions";
 export { AuthProvider, useAuth, LoginRequiredLink, type ClientUser, type LoginSheetRequest } from "./login-sheet";
 export { Avatar } from "./avatar";
 export { getPublicProfile, type PublicProfile } from "./profile";
