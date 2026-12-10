@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import { messages } from "../src/lib/messages/en";
 
 test("public search renders a shareable filter and links to the institution page", async ({ request }) => {
   test.setTimeout(90_000);
@@ -20,40 +21,43 @@ test("public search renders a shareable filter and links to the institution page
 
 test("users can combine filters, revisit a copied URL, and reset their search", async ({ page, request }) => {
   test.setTimeout(90_000);
-  // The home feed's keyword box submits to /search, where the full filter form lives.
+  // The redesigned feed shows a filter sidebar on the desktop viewport.
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.getByRole("searchbox", { name: "Search events" }).fill("");
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(page).toHaveURL(/\/search\?q=$/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/search\?q=#upcoming$/, { timeout: 20_000 });
   await page.waitForLoadState("load");
-  await expect(page.getByLabel("Subtype")).toBeHidden();
+  await page.getByRole("searchbox", { name: "Search events" }).fill("LLM");
+  const filters = page.getByRole("complementary", { name: messages.home.allFiltersTitle });
+  await filters.locator("summary").click();
+  await expect(filters.getByLabel("Subtype")).toBeHidden();
   // Retry until EventSearchForm is hydrated and its onChange reveals Subtype.
   await expect(async () => {
-    await page.getByLabel("Event type").selectOption("hackathons");
-    await expect(page.getByLabel("Subtype")).toBeVisible({ timeout: 1_000 });
+    await filters.getByLabel("Event type").selectOption("hackathons");
+    await expect(filters.getByLabel("Subtype")).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 20_000 });
-  await page.getByLabel("Subtype").selectOption("ctf");
-  await page.getByLabel("Event type").selectOption("workshops");
-  await expect(page.getByLabel("Subtype")).toHaveValue("");
-  await page.getByLabel("Subtype").selectOption("hands-on");
-  await page.getByLabel("Host institution").selectOption("sliit");
-  await page.getByLabel("Keywords").fill("LLM");
-  await page.getByLabel("Event date (Sri Lanka time)").selectOption("custom");
-  await page.getByLabel("From date").fill("2026-01-01");
-  await page.getByLabel("Through date").fill("2027-12-31");
-  await page.getByRole("button", { name: "Search events" }).click();
+  await filters.getByLabel("Subtype").selectOption("ctf");
+  await filters.getByLabel("Event type").selectOption("workshops");
+  await expect(filters.getByLabel("Subtype")).toHaveValue("");
+  await filters.getByLabel("Subtype").selectOption("hands-on");
+  await filters.getByLabel("Host institution").selectOption("sliit");
+  await filters.getByLabel("Custom range").check();
+  await filters.getByLabel("From date").fill("2026-01-01");
+  await filters.getByLabel("Through date").fill("2027-12-31");
+  await filters.getByRole("button", { name: messages.home.applyFilters }).click();
   await expect(page).toHaveURL(/subtype=hands-on/, { timeout: 20_000 });
-  await expect(page.getByLabel("From date")).toHaveValue("2026-01-01");
+  await expect(page).toHaveURL(/q=LLM/);
   const firstResult = page.getByRole("region", { name: "Results" }).getByRole("link").first();
-  const empty = page.getByText("No events match.", { exact: false });
+  const empty = page.getByText(messages.eventEmpty.noResults, { exact: true });
   await expect(firstResult.or(empty)).toBeVisible();
   const fresh = await request.get(page.url());
   expect(fresh.ok()).toBe(true);
   expect(await fresh.text()).toContain((await firstResult.count()) > 0
     ? `href="${await firstResult.getAttribute("href")}"`
-    : "No events match");
+    : messages.eventEmpty.noResults);
 
-  await page.getByRole("link", { name: "Clear filters" }).click();
-  await expect(page).toHaveURL(/\/search$/, { timeout: 20_000 });
-  await expect(page.getByLabel("Keywords")).toHaveValue("");
+  await expect(filters.getByLabel("From date")).toHaveValue("2026-01-01");
+  await filters.getByRole("link", { name: "Clear filters" }).click();
+  await expect(page).toHaveURL(/\/search#upcoming$/, { timeout: 20_000 });
+  await expect(page.getByRole("searchbox", { name: "Search events" })).toHaveValue("");
 });

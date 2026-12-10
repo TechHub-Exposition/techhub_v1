@@ -92,7 +92,8 @@ export async function UpcomingFeed({
           })}
         </nav>
       )}
-      <div className={showWeekend ? "feed-layout feed-layout-with-rail" : "feed-layout"}>
+      {searchResult?.landing && <Link href={searchResult.landing} prefetch={false} className="font-medium text-gold-200 underline">{messages.search.landing}</Link>}
+      <div className={showWeekend ? "feed-layout feed-layout-with-rail" : "feed-layout"} role="region" aria-label={messages.search.results}>
         {events.length ? (
           <div className="feed-entries">
             <FeedCards events={events} urls={urls} grouped={false} />

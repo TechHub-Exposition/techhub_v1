@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { messages } from "@/lib/messages/en";
 import { searchDates, searchModes, type EventSearch } from "./search-params";
 import type { EventSearchOptions } from "./search-queries";
@@ -15,7 +16,7 @@ export function FeedDisplay({ children, options, search }: { children: ReactNode
   const renderFilterForm = (sidebar: boolean) => {
     const FilterContainer = sidebar ? "details" : "div";
     return (
-    <form action="/search#upcoming" method="get" className="feed-filter-form" onReset={() => { setType(""); setDate(""); }}>
+    <form action="/search#upcoming" method="get" className="feed-filter-form">
           <header><div><h2 id={sidebar ? "filter-sidebar-title" : "filter-dialog-title"}>{labels.allFiltersTitle}</h2><p>{labels.filterIntro}</p></div>{!sidebar && <button type="button" className="feed-filter-close" aria-label={labels.closeFilters} onClick={() => dialog.current?.close()}>×</button>}</header>
           <div className="feed-filter-body">
             <input type="hidden" name="q" value={query} />
@@ -35,7 +36,7 @@ export function FeedDisplay({ children, options, search }: { children: ReactNode
             </section>
             </FilterContainer>
           </div>
-          <footer><button type="reset">{messages.search.clear}</button><button type="submit">{labels.applyFilters}</button></footer>
+          <footer><Link href="/search#upcoming">{messages.search.clear}</Link><button type="submit">{labels.applyFilters}</button></footer>
         </form>
     );
   };

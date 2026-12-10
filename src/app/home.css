@@ -335,7 +335,7 @@
 .feed-filter-form footer { display: flex; flex: none; align-items: center; gap: .75rem; padding: 1rem 1.25rem max(1rem, env(safe-area-inset-bottom)); border-top: 1px solid #e9e5df; background: #fff; }
 .feed-filter-form footer button { min-height: 48px; font-size: .85rem; font-weight: 700; transition: background-color 160ms, transform 160ms; }
 .feed-filter-form footer button:active { transform: translateY(1px); }
-.feed-filter-form footer button[type="reset"] { padding: 0 .5rem; color: #67594a; }
+.feed-filter-form footer a { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 .5rem; color: #67594a; font-size: .85rem; font-weight: 700; }
 .feed-filter-form footer button[type="submit"] { flex: 1; padding: 0 1rem; border-radius: 999px; background: #d9b77f; color: #241b10; }
 .feed-filter-form footer button[type="submit"]:hover { background: #cda568; }
 .feed-view-switch { display: flex; flex: none; overflow: hidden; border: 1px solid #dededb; border-radius: .75rem; }
