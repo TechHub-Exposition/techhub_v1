@@ -15,6 +15,7 @@ export type EventSummary = {
 };
 
 export type EventCard = EventSummary & {
+  summary?: string;
   endsAt: string;
   type: string;
   typeName: string;
@@ -122,6 +123,7 @@ export type RawCardRow = {
 };
 
 type RawFeedCardRow = RawCardRow & {
+  summary: string;
   host_page: (NonNullable<RawCardRow["host_page"]> & { handle: string }) | null;
   submitter: (NonNullable<RawCardRow["submitter"]> & { handle: string | null }) | null;
   ends_at: string;
@@ -345,7 +347,23 @@ function mapDetailRow(
 export const EVENT_CARD_SELECT =
   "slug, title, starts_at, auto_approved, host_page:pages(name, verified), submitter:profiles!events_submitted_by_fkey(display_name, verified)";
 
-const FEED_CARD_SELECT = "slug, title, starts_at, auto_approved, host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), ends_at, type, subtype, city, mode, price_lkr, cover_path, event_type:event_types(name), event_subtype:event_subtypes!events_subtype_fk(name), event_city:cities(name)";
+const FEED_CARD_SELECT = "slug, title, summary, starts_at, auto_approved, host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), ends_at, type, subtype, city, mode, price_lkr, cover_path, event_type:event_types(name), event_subtype:event_subtypes!events_subtype_fk(name), event_city:cities(name)";
+
+export async function getSearchFeedCards(slugs: string[]): Promise<EventCard[]> {
+  if (!slugs.length) return [];
+  const { data, error } = await createPublicClient().from("events").select(FEED_CARD_SELECT).in("slug", slugs).eq("status", "approved").is("removed_at", null);
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as unknown as RawFeedCardRow[];
+  const bySlug = new Map(rows.map((row) => [row.slug, row]));
+  return slugs.flatMap((slug) => {
+    const row = bySlug.get(slug);
+    if (!row) return [];
+    return [{ ...mapCardRow(row), summary: row.summary, endsAt: row.ends_at, type: row.type,
+      typeName: row.event_type?.name ?? row.type, subtype: row.subtype, subtypeName: row.event_subtype?.name ?? row.subtype,
+      city: row.event_city?.name ?? row.city, mode: row.mode, priceLkr: row.price_lkr, coverPath: row.cover_path,
+      hostHref: row.host_page?.handle ? `/p/${row.host_page.handle}` : row.submitter?.handle ? `/u/${row.submitter.handle}` : null }];
+  });
+}
 
 export function mapCardRow(row: RawCardRow): EventSummary {
   const hostName = row.host_page?.name ?? row.submitter?.display_name ?? null;
@@ -406,6 +424,7 @@ export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCu
     const rows = (data ?? []) as unknown as RawFeedCardRow[];
     const events: EventCard[] = rows.slice(0, FEED_PAGE_SIZE).map((row) => ({
       ...mapCardRow(row),
+      summary: row.summary,
       endsAt: row.ends_at,
       type: row.type,
       typeName: row.event_type?.name ?? row.type,

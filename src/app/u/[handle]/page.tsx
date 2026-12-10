@@ -5,6 +5,8 @@ import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
 import { eventPath, formatEventDate, listHostedEvents, type HostedEvent } from "@/modules/events";
 import { Avatar, formatJoinedMonth, getPublicProfile, normalizeHandle } from "@/modules/identity";
+import { SubmitBackground } from "../../submit/submit-background";
+import "../../submit/submit-background.css";
 
 // FR-PRO-1: public, server-rendered, ISR-cached. Never reads cookies or the session (SEC-14); the
 // header's logged-in state hydrates on the client. Approvals reach the page within the hour
@@ -38,7 +40,9 @@ export default async function ProfilePage({ params }: PageProps<"/u/[handle]">) 
   const events = await listHostedEvents(profile.id);
 
   return (
-    <div className="flex flex-col gap-8">
+    <>
+    <SubmitBackground />
+    <div className="submit-page submit-content flex flex-col gap-8">
       <section className="card flex flex-col items-start gap-5 sm:flex-row sm:items-center">
         <Avatar src={profile.avatarUrl} name={profile.displayName} size={96} />
         <div className="flex min-w-0 flex-col gap-2">
@@ -133,6 +137,7 @@ export default async function ProfilePage({ params }: PageProps<"/u/[handle]">) 
         </section>
       )}
     </div>
+    </>
   );
 }
 

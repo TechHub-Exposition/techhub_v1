@@ -7,6 +7,7 @@ import {
   EventDetailView,
   getEventRouteStatus,
   getPublicEventBySlug,
+  getUpcomingFeed,
 } from "@/modules/events";
 
 // ISR (P0 rule 7): strictly cookie-less so Cloudflare KV caches this route for 1 hour.
@@ -59,9 +60,12 @@ export default async function EventDetailPage({ params }: PageProps) {
   }
 
   const ended = !event.cancelledAt && Date.parse(event.endsAt) <= new Date().getTime();
+  const related = (await getUpcomingFeed({ type: event.type })).events
+    .filter((item) => item.slug !== event.slug)
+    .slice(0, 5);
   return (
     <>
-      <EventDetailView event={event} ended={ended} />
+      <EventDetailView event={event} ended={ended} related={related} />
       {/* FR-SEO-13: footer links to every indexable hub, so any event is two clicks from them. */}
       <div className="mx-auto mt-8 max-w-3xl">
         <BrowseLinks />
