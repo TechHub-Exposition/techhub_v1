@@ -216,7 +216,7 @@
 .site-footer-inner a:is(:hover, :focus-visible) { color: var(--color-gold-200); }
 
 /* The event and submission flows use a light variation of the Exposition palette. */
-body:has(.event-detail, .submit-page) {
+body:has(.event-detail) {
   color-scheme: light;
   --color-bg: #fcfaf6;
   --color-band: #f6f0e5;
@@ -242,31 +242,31 @@ body:has(.event-detail, .submit-page) {
   --shadow-btn: 0 8px 22px rgb(87 63 31 / .09);
   background: var(--color-bg);
 }
-body:has(.event-detail, .submit-page) .site-header-inner { box-shadow: 0 12px 30px rgb(87 63 31 / .07); }
-body:has(.event-detail, .submit-page) .nav-link:hover { background: #f4ead9; color: #26221c; }
-body:has(.event-detail, .submit-page) .card {
+body:has(.event-detail) .site-header-inner { box-shadow: 0 12px 30px rgb(87 63 31 / .07); }
+body:has(.event-detail) .nav-link:hover { background: #f4ead9; color: #26221c; }
+body:has(.event-detail) .card {
   border-color: var(--color-line);
   box-shadow: 0 12px 35px rgb(87 63 31 / .045);
 }
-body:has(.event-detail, .submit-page) .btn-secondary {
+body:has(.event-detail) .btn-secondary {
   background: #fff;
   color: var(--color-fg);
 }
-body:has(.event-detail, .submit-page) .btn-secondary:hover { background: #f6efe4; }
-body:has(.event-detail, .submit-page) .btn-solid {
+body:has(.event-detail) .btn-secondary:hover { background: #f6efe4; }
+body:has(.event-detail) .btn-solid {
   background: linear-gradient(135deg, #f6e5c3, #dbb779);
   color: #302316;
 }
-body:has(.event-detail, .submit-page) .site-brand-name strong,
-body:has(.event-detail, .submit-page) .site-footer-wordmark strong {
+body:has(.event-detail) .site-brand-name strong,
+body:has(.event-detail) .site-footer-wordmark strong {
   background: linear-gradient(115deg, #9b7139, #c3995b, #80602f);
   background-clip: text;
 }
-body:has(.event-detail, .submit-page) .site-footer::before {
+body:has(.event-detail) .site-footer::before {
   background: linear-gradient(to bottom, transparent, var(--color-footer) 70%);
 }
 .submit-type-grid .submit-type-option { transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease; }
-.submit-type-grid .submit-type-option:hover { border-color: var(--color-gold-400); background: #fffaf1; transform: translateY(-2px); }
+.submit-type-grid .submit-type-option:hover { border-color: var(--color-gold-400); background: var(--color-surface-2); transform: translateY(-2px); }
 .site-main > .event-detail-layout { max-width: 80rem; }
 .event-detail-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem); gap: clamp(1.5rem, 3vw, 3rem); align-items: start; }
 .event-detail { overflow: hidden; border-top: 3px solid var(--color-gold-400); border-radius: 1.25rem; background: var(--color-surface); }

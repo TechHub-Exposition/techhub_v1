@@ -12,15 +12,15 @@ export function SubmitBackground() {
   return createPortal(
     <div className="submit-background" aria-hidden="true">
       <AcidSquares
-        color="#f8f4ec"
-        accentColor="#dfc18c"
-        secondaryColor="#c49a5a"
+        color="#171717"
+        accentColor="#c9a25f"
+        secondaryColor="#7a5a32"
         lighting="backlit"
         detail="low"
         dpr={1}
         speed={0.28}
         pulseSpeed={0.3}
-        brightness={1.5}
+        brightness={1}
         intro={false}
         grain={0}
         fade={0}
