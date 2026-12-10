@@ -1,0 +1,89 @@
+# NFR-REL-3: weekly encrypted backup of the PRODUCTION `event-covers` storage bucket.
+#
+# Storage is a GitHub Actions artifact kept for 35 days, not R2: R2 needs a payment card on the
+# Cloudflare account (docs/decisions/0002-kv-incremental-cache.md). The archive is encrypted with
+# `age` to a public key before upload; the private key never enters GitHub.
+#
+# Runs in the `backup` environment, which has no required reviewer, so the weekly schedule is not
+# blocked waiting for an approval. Setup and restore: docs/runbooks/backup-restore.md.
+name: Backup Storage
+
+on:
+  schedule:
+    - cron: "0 3 * * 0" # Weekly on Sunday at 03:00 UTC (08:30 Asia/Colombo)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-storage
+  cancel-in-progress: false
+
+jobs:
+  storage:
+    name: Download, encrypt, upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: backup
+    env:
+      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+    steps:
+      # SUPABASE_URL and SUPABASE_SECRET_KEY (prod) are scoped to the steps that need them, not
+      # job-level, so `make install` never sees them.
+      - name: Check configuration
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SECRET_KEY" ] || [ -z "$BACKUP_AGE_RECIPIENT" ]; then
+            echo "::error::Set secrets SUPABASE_URL, SUPABASE_SECRET_KEY and variable BACKUP_AGE_RECIPIENT in the backup environment."
+            exit 1
+          fi
+          case "$BACKUP_AGE_RECIPIENT" in
+            age1*) ;;
+            *) echo "::error::BACKUP_AGE_RECIPIENT must be an age public key (age1...)."; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: make install
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+
+      - name: Download event-covers
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          umask 077
+          dir="$RUNNER_TEMP/event-covers"
+          mkdir -p "$dir"
+          pnpm exec tsx scripts/backup-storage.ts "$dir"
+
+      - name: Encrypt
+        id: encrypt
+        run: |
+          umask 077
+          name="techhub-prod-covers-$(date -u +%Y%m%dT%H%MZ)"
+          mkdir -p "$RUNNER_TEMP/out"
+          tar -C "$RUNNER_TEMP/event-covers" -czf - . \
+            | age -r "$BACKUP_AGE_RECIPIENT" -o "$RUNNER_TEMP/out/$name.tar.gz.age"
+          rm -rf "$RUNNER_TEMP/event-covers"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          ls -l "$RUNNER_TEMP/out"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.encrypt.outputs.name }}
+          path: ${{ runner.temp }}/out/*.tar.gz.age
+          if-no-files-found: error
+          retention-days: 35
+          compression-level: 0
+
+      - name: Remove plaintext
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/event-covers"
