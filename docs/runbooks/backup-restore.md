@@ -22,10 +22,12 @@ needs the same update as the cache change.
 2. **GitHub environment `backup`** (Settings > Environments > New environment):
    - Secret `SUPABASE_DB_URL`: the prod **Session pooler** connection string (Supabase > Connect).
      Not the direct `db.<ref>.supabase.co` host: it is IPv6-only and GitHub runners have no IPv6.
+   - Secret `SUPABASE_URL`: the prod Supabase project URL (`https://<ref>.supabase.co`), used by `backup-storage.yml`.
+   - Secret `SUPABASE_SECRET_KEY`: the prod Supabase secret / `service_role` key, used by `backup-storage.yml` to list and download `event-covers`.
    - Variable `BACKUP_AGE_RECIPIENT`: the `age1...` public key.
    - Deployment branches: `main` only. No required reviewer, or the nightly run waits for an
      approval that nobody gives.
-3. Run the workflow once from the Actions tab and check the artifact appears.
+3. Run both `Backup` and `Backup Storage` once from the Actions tab (`workflow_dispatch`) and check the artifacts appear.
 
 ## Watching it
 
@@ -79,9 +81,23 @@ the load fails on a column mismatch: restore a backup taken after the last migra
 
 ## Covers (NFR-REL-3)
 
-Not built yet: the `event-covers` bucket doesn't exist. Add a weekly copy of it to this workflow in
-the PR that adds cover uploads. Covers can outgrow the 500 MB artifact allowance, so that PR also
-has to pick storage for them.
+Weekly on Sunday at `03:00 UTC` (`.github/workflows/backup-storage.yml`), `scripts/backup-storage.ts`
+recursively lists and downloads all objects from the production `event-covers` bucket into a
+temporary directory preserving `<uid>/<uuid>.webp` paths, writes `manifest.json` with the object
+count and byte totals, archives the directory with `tar`, encrypts it with `age` to
+`BACKUP_AGE_RECIPIENT`, and uploads `techhub-prod-covers-<UTC time>.tar.gz.age` as a GitHub Actions
+artifact kept for 35 days (R2 is skipped to avoid adding a payment card).
+
+- **Manual trigger:** Actions > **Backup Storage** > **Run workflow** (`workflow_dispatch`).
+- **Decrypt and inspect:**
+  ```sh
+  mkdir -p covers-restore
+  age -d -i techhub-backup.key techhub-prod-covers-....tar.gz.age | tar -xz -C covers-restore
+  cat covers-restore/manifest.json
+  ```
+- **Restore:** Re-upload the `<uid>/<uuid>.webp` files from `covers-restore/` into the target
+  project's `event-covers` bucket using the Supabase Storage API or dashboard, preserving the
+  `<uid>/<uuid>.webp` object keys referenced by `public.events.cover_path`.
 
 ## Restore log
 
