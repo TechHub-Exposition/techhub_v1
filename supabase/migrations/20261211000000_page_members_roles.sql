@@ -770,10 +770,11 @@ create trigger page_members_after_owner_change
   for each row execute function private.page_members_after_owner_change();
 
 revoke execute on function
+  private.page_members_after_owner_change(),
   public.list_page_members(uuid),
   public.add_page_member(uuid, text, text),
   public.remove_page_member(uuid, uuid)
-  from public, anon;
+  from public, anon, authenticated;
 grant execute on function public.list_comments(uuid) to anon, authenticated;
 grant execute on function
   public.list_page_members(uuid),
