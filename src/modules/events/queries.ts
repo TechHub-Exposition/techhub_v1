@@ -376,6 +376,8 @@ export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCu
     const weekend = filters.date === "this-weekend" ? sriLankaWeekend(now) : null;
     let followedIds: string[] | null = null;
     if (filters.following === "1") {
+      // AGENTS.md rule 7: createUserClient() reads cookies, so filters.following === "1" must ONLY
+      // be passed from dynamic routes (/feed, /api/feed) and never from the ISR home page (/).
       const userClient = await createUserClient();
       const { data: claims, error: authError } = await userClient.auth.getClaims();
       const userId = claims?.claims?.sub;

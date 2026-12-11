@@ -110,12 +110,15 @@ export async function getPageFollowerCount(pageId: string): Promise<number> {
   return Number((data[0] as { followers: number }).followers ?? 0);
 }
 
-/** Page IDs the signed-in user follows (FR-PAGE-9, FR-PAGE-11). Private to caller; dynamic only. */
-export async function listFollowedPageIds(): Promise<string[]> {
+/**
+ * Page IDs the signed-in user follows (FR-PAGE-9, FR-PAGE-11). Private to caller; dynamic only.
+ * Returns null when signed out so dynamic pages can distinguish signed-out from empty follows.
+ */
+export async function listFollowedPageIds(): Promise<string[] | null> {
   const supabase = await createUserClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
-  if (authError || !userId) return [];
+  if (authError || !userId) return null;
 
   const { data, error } = await supabase
     .from("page_follows")

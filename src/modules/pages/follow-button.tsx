@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { startTransition, useEffect, useState } from "react";
 import { messages } from "@/lib/messages/en";
 import { safeNextPath } from "@/lib/safe-next";
@@ -12,16 +13,24 @@ const p = messages.pages;
 export function FollowButton({
   pageId,
   initialCount,
+  initialLoggedIn,
+  initialFollowing = false,
 }: {
   pageId: string;
   initialCount: number;
+  initialLoggedIn?: boolean;
+  initialFollowing?: boolean;
 }) {
-  const [loggedIn, setLoggedIn] = useState<boolean | undefined>(undefined);
-  const [following, setFollowing] = useState(false);
+  const pathname = usePathname();
+  const [loggedIn, setLoggedIn] = useState<boolean | undefined>(initialLoggedIn);
+  const [following, setFollowing] = useState(initialFollowing);
   const [count, setCount] = useState(initialCount);
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
+    // Dynamic routes (/pages) pass initialLoggedIn/initialFollowing from a single server query
+    // to avoid N+1 Server Action calls on mount; ISR routes (/p/[handle]) fetch per-user state here.
+    if (initialLoggedIn !== undefined) return;
     let cancelled = false;
     createBrowserSupabase()
       .auth.getClaims()
@@ -38,7 +47,7 @@ export function FollowButton({
     return () => {
       cancelled = true;
     };
-  }, [pageId]);
+  }, [pageId, initialLoggedIn]);
 
   function toggle() {
     setPending(true);
@@ -61,7 +70,7 @@ export function FollowButton({
       <span className="text-sm text-fg-muted">{p.followers(count)}</span>
       {loggedIn === false && (
         <Link
-          href={`/login?next=${encodeURIComponent(safeNextPath(window.location.pathname + window.location.search))}`}
+          href={`/login?next=${encodeURIComponent(safeNextPath(pathname || "/pages"))}`}
           className="btn-secondary"
         >
           {p.follow}

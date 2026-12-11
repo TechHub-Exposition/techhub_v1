@@ -3,26 +3,42 @@ import Link from "next/link";
 import { canonicalUrl } from "@/lib/canonical";
 import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
-import { FollowButton, listApprovedPages, PAGE_TYPES } from "@/modules/pages";
+import { FollowButton, listApprovedPages, listFollowedPageIds, PAGE_TYPES } from "@/modules/pages";
 
 const p = messages.pages;
 
-export const metadata: Metadata = {
-  title: p.directoryHeading,
-  description: p.directoryIntro,
-  alternates: { canonical: canonicalUrl("/pages") },
-};
+type PagesSearchParams = Promise<{ type?: string; city?: string }>;
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: PagesSearchParams;
+}): Promise<Metadata> {
+  const { type = "", city = "" } = await searchParams;
+  const hasFilters = Boolean(type || city);
+  return {
+    title: p.directoryHeading,
+    description: p.directoryIntro,
+    ...(hasFilters
+      ? { robots: { index: false, follow: true } }
+      : { alternates: { canonical: canonicalUrl("/pages") } }),
+  };
+}
 
 export default async function PagesDirectoryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ type?: string; city?: string }>;
+  searchParams: PagesSearchParams;
 }) {
   const { type = "", city = "" } = await searchParams;
-  const { pages, cities } = await listApprovedPages({
-    type: type || undefined,
-    city: city || undefined,
-  });
+  const [{ pages, cities }, followedIds] = await Promise.all([
+    listApprovedPages({
+      type: type || undefined,
+      city: city || undefined,
+    }),
+    listFollowedPageIds(),
+  ]);
+  const followedSet = followedIds ? new Set(followedIds) : null;
 
   return (
     <div className="wrap flex flex-col gap-6 py-8">
@@ -89,7 +105,12 @@ export default async function PagesDirectoryPage({
                 </div>
                 <p className="text-sm text-fg-muted">{page.description}</p>
               </div>
-              <FollowButton pageId={page.id} initialCount={page.followers} />
+              <FollowButton
+                pageId={page.id}
+                initialCount={page.followers}
+                initialLoggedIn={followedSet !== null}
+                initialFollowing={followedSet?.has(page.id) ?? false}
+              />
             </article>
           ))}
         </div>
