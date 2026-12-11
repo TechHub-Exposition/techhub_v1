@@ -124,7 +124,7 @@ select is((select i.name from public.profile_private pp join public.institutions
 -- merge_institution (FR-ADM-10): every path column that can point at an institution moves to the
 -- target, same single-column UPDATE for each (pages.institution_id and events.host_institution_id
 -- follow the identical pattern, not both re-tested here).
-insert into public.pages (handle, name, type, description, status, owner_id, approved_at, institution_id) values
+insert into public.pages (handle, name, type, description, status, created_by, approved_at, institution_id) values
   ('inst_merge_page', 'Institution Merge Page', 'community', 'Fixture for merge_institution.', 'approved',
    '10000000-0000-4000-8000-000000000003', now(), (select id from public.institutions where slug = 'cinec'));
 update public.profile_private set institution_id = (select id from public.institutions where slug = 'cinec')

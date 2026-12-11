@@ -13,7 +13,7 @@ update public.profiles set handle = 'alice_t' where id = '10000000-0000-4000-800
 update public.profiles set handle = 'bob_t' where id = '10000000-0000-4000-8000-000000000003';
 update public.profiles set handle = 'carol_t' where id = '10000000-0000-4000-8000-000000000004';
 
-insert into public.pages (id, handle, name, type, description, status, owner_id, verified, approved_at) values
+insert into public.pages (id, handle, name, type, description, status, created_by, verified, approved_at) values
   ('20000000-0000-4000-8000-000000000001', 'club_t', 'Club', 'university_club', 'Verified club page.',
    'approved', '10000000-0000-4000-8000-000000000002', true, now());
 insert into public.events (id, type, topics, title, summary, starts_at, ends_at, mode, registration_mode, status,
@@ -147,7 +147,7 @@ select lives_ok($$ select public.admin_transfer('page', '20000000-0000-4000-8000
                      '10000000-0000-4000-8000-000000000002', 'Request from the club''s official email') $$,
   'admin transfers with a reason');
 reset role;
-select is((select owner_id from public.pages where id = '20000000-0000-4000-8000-000000000001'),
+select is((select user_id from public.page_members where page_id = '20000000-0000-4000-8000-000000000001' and role = 'owner'),
   '10000000-0000-4000-8000-000000000002'::uuid, 'the assisted transfer applied');
 select is((select reason from public.audit_log where action = 'transfer.assisted'),
   'Request from the club''s official email', 'the assisted transfer is audited with its reason');

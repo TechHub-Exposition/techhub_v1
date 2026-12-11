@@ -13,7 +13,7 @@ insert into auth.users (id, email, raw_user_meta_data) values
 insert into public.user_roles (user_id, role) values ('10000000-0000-4000-8000-000000000001', 'admin');
 update public.profiles set handle = 'bob_hosts' where id = '10000000-0000-4000-8000-000000000003';
 
-insert into public.pages (id, handle, name, type, description, status, owner_id, approved_at) values
+insert into public.pages (id, handle, name, type, description, status, created_by, approved_at) values
   ('20000000-0000-4000-8000-000000000001', 'alice_page', 'Alice Page', 'community', 'Alice owns this page.',
    'approved', '10000000-0000-4000-8000-000000000002', now());
 
