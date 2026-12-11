@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { messages } from "@/lib/messages/en";
 import { BrowseLinks, getUpcomingFeed, UpcomingFeed } from "@/modules/events";
 import { LoginRequiredLink } from "@/modules/identity";
@@ -16,7 +17,7 @@ export async function HomeContent({ feed }: { feed?: Parameters<typeof UpcomingF
       <HomeShowcase>
         <div className="home-intro">
           <h1 id="home-title">
-            <span className="home-wordmark"><span>{messages.home.wordmarkTech}</span><span>{messages.home.wordmarkHub}</span></span>{" "}
+            <span className="home-wordmark"><Image src="/images/techhub-wordmark.png" alt={`${messages.home.wordmarkTech}${messages.home.wordmarkHub}`} width={2000} height={2000} preload /></span>{" "}
             <span>{messages.home.titlePlace}</span>
           </h1>
           <p>{messages.home.introduction}</p>

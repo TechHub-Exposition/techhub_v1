@@ -129,7 +129,7 @@ function AboutTechhub() {
   const entranceOpacity = useTransform(entrance, [0, 1], [0, 1]);
   const words = messages.home.aboutDescription.split(" ");
   return (
-    <section ref={section} className="home-about" aria-labelledby="home-about-title">
+    <section id="about" ref={section} className="home-about" aria-labelledby="home-about-title">
       <m.div className="home-about-inner" style={reduce ? undefined : { y: entranceY, opacity: entranceOpacity }}>
         <h2 id="home-about-title">{messages.home.aboutHeading}</h2>
         <p ref={paragraph} className="home-about-text" aria-label={messages.home.aboutDescription}>

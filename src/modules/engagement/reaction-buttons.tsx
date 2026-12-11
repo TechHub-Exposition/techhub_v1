@@ -9,6 +9,10 @@ import { REACTION_KINDS, type ReactionKind } from "./reactions";
 
 const m = messages.reactions;
 
+function ReactionIcon({ kind }: { kind: ReactionKind }) {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{kind === "interested" ? <path d="M20.8 4.9a5.5 5.5 0 0 0-7.8 0L12 6l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.3a5.5 5.5 0 0 0 0-7.8Z" /> : <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18m-11 6 2 2 4-4" /></>}</svg>;
+}
+
 /**
  * FR-RX-1, FR-RX-2: set/switch/clear the caller's Interested or Going reaction, and show public
  * counts (via props, from event_reaction_counts - never the reactions table itself, FR-RX-3).
@@ -22,10 +26,12 @@ export function ReactionButtons({
   eventId,
   interestedCount,
   goingCount,
+  variant = "default",
 }: {
   eventId: string;
   interestedCount: number;
   goingCount: number;
+  variant?: "default" | "icons";
 }) {
   const [loggedIn, setLoggedIn] = useState<boolean | undefined>(undefined);
   const [mine, setMine] = useState<ReactionKind | null>(null);
@@ -61,8 +67,8 @@ export function ReactionButtons({
           // TODO(FR-AUTH-4): once the identity-barrel split lets a client component outside
           // identity use its pending-action replay, send a logged-out click through the shared
           // login sheet (with the reaction replayed after sign-in) instead of this redirect.
-          <Link key={kind} href={`/login?next=${encodeURIComponent(target)}`} className="nav-link underline">
-            {m[kind]} ({counts[kind]})
+          <Link key={kind} href={`/login?next=${encodeURIComponent(target)}`} className={variant === "icons" ? "event-reaction-icon" : "nav-link underline"} aria-label={`${m[kind]} (${counts[kind]})`} title={m[kind]}>
+            {variant === "icons" ? <><ReactionIcon kind={kind} /><span>{counts[kind]}</span></> : <>{m[kind]} ({counts[kind]})</>}
           </Link>
         ))}
       </div>
@@ -96,9 +102,11 @@ export function ReactionButtons({
           onClick={() => toggle(kind)}
           disabled={pending}
           aria-pressed={mine === kind}
-          className={mine === kind ? "btn-solid text-sm" : "btn-secondary text-sm"}
+          aria-label={`${m[kind]} (${counts[kind]})`}
+          title={m[kind]}
+          className={variant === "icons" ? "event-reaction-icon" : mine === kind ? "btn-solid text-sm" : "btn-secondary text-sm"}
         >
-          {m[kind]} ({counts[kind]})
+          {variant === "icons" ? <><ReactionIcon kind={kind} /><span>{counts[kind]}</span></> : <>{m[kind]} ({counts[kind]})</>}
         </button>
       ))}
     </div>
