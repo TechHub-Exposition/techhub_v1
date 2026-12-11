@@ -62,7 +62,9 @@ export function PageDetailView({
           <h1 className="flex flex-wrap items-center gap-2 text-3xl font-bold text-fg">
             {page.name} <VerifiedBadge verified={page.verified} />
           </h1>
-          <p className="text-sm text-fg-muted">{TYPE_LABEL[page.type]}</p>
+          <p className="text-sm text-fg-muted">
+            @{page.handle} · {TYPE_LABEL[page.type]}
+          </p>
         </div>
       </div>
 

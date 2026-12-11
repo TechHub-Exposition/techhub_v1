@@ -273,5 +273,32 @@ select is(
   'admin delete removed user B object'
 );
 
+-- list_orphaned_covers (NFR-COST-3): page-logos is now in the allowlist too ---------------------
+select set_config('request.jwt.claims', '', true);  -- auth.uid() null: pages_before_insert leaves owner_id as given
+
+insert into public.pages (handle, name, type, description, owner_id, logo_path) values
+  ('alices_page', 'Alice''s Page', 'community', 'A page owned by Alice, with a current logo.',
+   '10000000-0000-4000-8000-000000000002',
+   'page-logos/aaaaaaaa-0000-4000-8000-000000000013/bbbbbbbb-0000-4000-8000-000000000013.webp');
+
+insert into storage.objects (bucket_id, name, created_at) values
+  ('page-logos', 'aaaaaaaa-0000-4000-8000-000000000011/bbbbbbbb-0000-4000-8000-000000000011.webp',
+   now() - interval '3 days'),   -- orphaned and old enough: should be listed
+  ('page-logos', 'aaaaaaaa-0000-4000-8000-000000000012/bbbbbbbb-0000-4000-8000-000000000012.webp',
+   now() - interval '1 hour'),   -- orphaned but too recent: not listed
+  ('page-logos', 'aaaaaaaa-0000-4000-8000-000000000013/bbbbbbbb-0000-4000-8000-000000000013.webp',
+   now() - interval '3 days');   -- old, but it's a page's current logo: not listed
+
+select is(
+  (select count(*) from private.list_orphaned_covers() where bucket_id = 'page-logos')::int,
+  1,
+  'exactly one orphaned, stale page-logos object is listed'
+);
+select is(
+  (select name from private.list_orphaned_covers() where bucket_id = 'page-logos'),
+  'aaaaaaaa-0000-4000-8000-000000000011/bbbbbbbb-0000-4000-8000-000000000011.webp',
+  'the listed page-logos object is the one that is actually orphaned and old enough'
+);
+
 select * from finish();
 rollback;

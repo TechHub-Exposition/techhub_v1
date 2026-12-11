@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { publicEnv } from "@/lib/env";
 import { listPageHostedEvents } from "@/modules/events";
 import { getRestrictedPage, PageDetailView } from "@/modules/pages";
+
+export const metadata: Metadata = { robots: { index: false } };
 
 type PageProps = {
   params: Promise<{ handle: string }>;

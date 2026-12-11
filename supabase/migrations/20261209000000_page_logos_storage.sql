@@ -131,6 +131,45 @@ create trigger page_logos_b_before_insert
   execute function private.page_logos_before_insert();
 
 -- ------------------------------------------------------------------------------------------------
+-- NFR-COST-3: list_orphaned_covers (20261205130000_account_deletion_and_cover_cleanup.sql) only
+-- scanned event-covers; add page-logos so an abandoned/replaced logo also gets cleaned up. The
+-- pages.logo_path and page_review.previous_snapshot checks already exist in that function.
+-- ------------------------------------------------------------------------------------------------
+create or replace function private.list_orphaned_covers(p_max_age interval default '48 hours')
+returns table (bucket_id text, name text, bucket_total bigint)
+language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  v_allowed_buckets text[] := array['event-covers', 'page-logos'];
+begin
+  return query
+  select o.bucket_id, o.name,
+         -- For the script's safety cap: storage_cleanup has no grant on storage.objects, so it
+         -- can't count a bucket itself.
+         (select count(*) from storage.objects t where t.bucket_id = o.bucket_id)
+  from storage.objects o
+  where o.bucket_id = any(v_allowed_buckets)
+    and o.created_at < now() - p_max_age
+    and not exists (select 1 from public.events e
+                    where e.cover_path = o.bucket_id || '/' || o.name)
+    and not exists (select 1 from public.articles a
+                    where a.cover_path = o.bucket_id || '/' || o.name)
+    and not exists (select 1 from public.pages pg
+                    where pg.logo_path = o.bucket_id || '/' || o.name
+                       or pg.banner_path = o.bucket_id || '/' || o.name)
+    and not exists (select 1 from public.event_orgs eo
+                    where eo.logo_path = o.bucket_id || '/' || o.name)
+    and not exists (select 1 from public.event_people ep
+                    where ep.photo_path = o.bucket_id || '/' || o.name)
+    and not exists (select 1 from public.event_review er
+                    where er.previous_snapshot ->> 'cover_path' = o.bucket_id || '/' || o.name)
+    and not exists (select 1 from public.page_review pr
+                    where pr.previous_snapshot ->> 'logo_path' = o.bucket_id || '/' || o.name
+                       or pr.previous_snapshot ->> 'banner_path' = o.bucket_id || '/' || o.name);
+end;
+$$;
+
+-- ------------------------------------------------------------------------------------------------
 -- Privileges
 -- ------------------------------------------------------------------------------------------------
 revoke execute on all functions in schema private, public from public;

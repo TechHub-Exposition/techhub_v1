@@ -60,7 +60,8 @@ export async function getPublicPage(handle: string): Promise<PageDetail | null> 
     .eq("handle", handle.toLowerCase())
     .eq("status", "approved")
     .maybeSingle();
-  if (error || !data) return null;
+  if (error) throw error;
+  if (!data) return null;
   return data as unknown as PageDetail;
 }
 
@@ -76,7 +77,8 @@ export async function getRestrictedPage(handle: string): Promise<PageDetail | nu
     .select(PAGE_DETAIL_SELECT)
     .eq("handle", handle.toLowerCase())
     .maybeSingle();
-  if (error || !data) return null;
+  if (error) throw error;
+  if (!data) return null;
   return data as unknown as PageDetail;
 }
 
