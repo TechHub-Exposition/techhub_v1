@@ -93,6 +93,8 @@ export type EventDetail = {
   status: "pending" | "approved" | "rejected";
   cancelledAt: string | null;
   approvedAt: string | null;
+  /** Last change, used to version the Open Graph image URL (FR-SEO-3). */
+  updatedAt: string;
   /** Speakers, instructors and panelists, for `performer` JSON-LD (FR-SEO-4). */
   performers: EventParty[];
   /** Sponsor organisations, for `sponsor` JSON-LD (FR-SEO-4). */
@@ -167,6 +169,7 @@ type RawDetailRow = {
   status: "pending" | "approved" | "rejected";
   cancelled_at: string | null;
   approved_at: string | null;
+  updated_at: string;
   event_type: { name: string; schema_org_type: string } | null;
   host_page: { handle: string; name: string; verified: boolean } | null;
   submitter: { handle: string | null; display_name: string | null; verified: boolean } | null;
@@ -175,7 +178,7 @@ type RawDetailRow = {
 };
 
 const DETAIL_SELECT =
-  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, previous_starts_at, previous_mode, mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, approved_at, event_type:event_types(name, schema_org_type), host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), institution:institutions(name, slug), city_row:cities(name)";
+  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, previous_starts_at, previous_mode, mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, approved_at, updated_at, event_type:event_types(name, schema_org_type), host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), institution:institutions(name, slug), city_row:cities(name)";
 
 async function resolveLookupLabels(
   supabase: ReturnType<typeof createPublicClient>,
@@ -328,6 +331,7 @@ function mapDetailRow(
     status: row.status,
     cancelledAt: row.cancelled_at,
     approvedAt: row.approved_at,
+    updatedAt: row.updated_at,
     performers: sections.performers,
     sponsors: sections.sponsors,
     hostName,

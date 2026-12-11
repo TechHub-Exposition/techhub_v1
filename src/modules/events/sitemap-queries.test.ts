@@ -25,6 +25,7 @@ const row = (n: number) => ({
   ends_at: "2026-12-20T13:00:00+05:30",
   updated_at: "2026-12-01T00:00:00Z",
   cancelled_at: null,
+  cover_path: null as string | null,
   institution: null,
 });
 const rows = (count: number, start = 0) => Array.from({ length: count }, (_, i) => row(start + i));
@@ -35,8 +36,9 @@ beforeEach(() => {
 
 describe("listSitemapEvents (FR-SEO-5)", () => {
   it("maps database columns to records", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://db.example.co");
     const range = vi.fn().mockResolvedValue({
-      data: [{ ...row(1), institution: { slug: "uom" }, cancelled_at: "2026-12-02T00:00:00Z", topics: null }],
+      data: [{ ...row(1), institution: { slug: "uom" }, cancelled_at: "2026-12-02T00:00:00Z", topics: null, cover_path: "event-covers/e-1.webp" }],
       error: null,
     });
     useFakeDb(range);
@@ -53,8 +55,10 @@ describe("listSitemapEvents (FR-SEO-5)", () => {
         endsAt: "2026-12-20T13:00:00+05:30",
         updatedAt: "2026-12-01T00:00:00Z",
         cancelled: true,
+        imageUrl: "https://db.example.co/storage/v1/object/public/event-covers/e-1.webp",
       },
     ]);
+    vi.unstubAllEnvs();
   });
 
   it("reads pages of 100 until a short page", async () => {

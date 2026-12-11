@@ -18,7 +18,7 @@ import { EventCalendarMenu } from "./event-calendar-menu";
 import { EventShareMenu } from "./event-card-share";
 import { eventCardImage } from "./format";
 import { eventFacetLinks } from "./landing";
-import { eventIcsPath } from "./paths";
+import { eventIcsPath, eventOgImagePath } from "./paths";
 import type { EventCard, EventDetail } from "./queries";
 import { SectionRender } from "./section-render";
 import { eventCanonicalUrl } from "./share";
@@ -100,7 +100,7 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
     onlineUrl: event.onlineUrl,
     capacity: event.capacity,
     approvedAt: event.approvedAt,
-    imageUrl: coverUrl,
+    imageUrl: coverUrl ?? `${siteUrl}${eventOgImagePath(event.slug, event.updatedAt)}`,
     hostName: event.hostName,
     hostPageUrl: event.hostIsPage && event.hostHandle ? `${siteUrl}/p/${event.hostHandle}` : null,
     performers: event.performers,
@@ -235,7 +235,7 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
           </div>
         ) : null}
         </div>
-        <div className="event-detail-poster"><Image src={coverUrl ?? eventCardImage(event.slug)} alt={coverUrl ? event.title : ""} width={600} height={600} unoptimized /></div>
+        <div className="event-detail-poster"><Image src={coverUrl ?? eventCardImage(event.slug)} alt={coverUrl ? `${event.title} · ${event.typeName}` : ""} width={600} height={600} unoptimized /></div>
       </header>
 
       {/* Core metadata grid (FR-EVT-1) */}

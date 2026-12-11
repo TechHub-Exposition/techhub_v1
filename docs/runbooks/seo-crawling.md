@@ -53,3 +53,19 @@ When an approved page's handle changes (or two pages merge), the database writes
 `/p/<old> -> /p/<new>` into `public.slug_redirects`. `src/middleware.ts` looks the old path up
 (`src/lib/slug-redirect.ts`, cached 5 minutes at the edge) and answers **301**. The target is
 re-validated as a same-site path, and a failed lookup never blocks the page.
+
+## Titles, Open Graph images and image sitemaps (FR-SEO-2, -3, -19)
+
+- **Titles** (`src/lib/seo-meta.ts`): events use `{Title} · {Sat 6 Dec 2026} · {City or Online} | Techhub`;
+  landing pages use `{Subject} in {City} · {Month Year} | Techhub`. Descriptions are cut at a word
+  boundary to 155 characters (the admin intro for landing pages, the summary for events).
+- **OG images**: `/e/<slug>/opengraph-image` (approved events only; 404 before rendering for anything
+  else) and `/og/landing?type=&subtype=` (names come from the admin lists, never from the query
+  string). The page's `og:image` URL carries `?v=<updated_at>`, and versioned responses are
+  `immutable`, so an edit gets a new URL.
+- **Edge cache (action for whoever has the Cloudflare dashboard):** Cloudflare does not cache paths
+  without a file extension by default. Add a Cache Rule for `/e/*/opengraph-image*` and `/og/*`
+  with "Eligible for cache" and "Use cache-control header from origin". Then a second request
+  should show `cf-cache-status: HIT` (the #21 acceptance check).
+- **Image sitemap**: event sitemaps list each cover as `<image:image>`.
+- **Check on the PR preview:** Facebook Sharing Debugger and LinkedIn Post Inspector for one event URL.
