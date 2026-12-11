@@ -3,6 +3,8 @@ import { revalidatePath } from "next/cache";
 import { messages } from "@/lib/messages/en";
 import { createUserClient } from "@/lib/supabase/server";
 import { revalidatePublishedEvent } from "@/modules/events";
+import { getPublicProfile } from "@/modules/identity";
+import { adminTransferSchema, type AdminTransferInput } from "./transfer";
 import {
   buildVerificationMessage,
   setVerifiedSchema,
@@ -623,4 +625,74 @@ export async function listAuditLog(limit = 100): Promise<ActionResult<{ items: A
     after: row.after,
   }));
   return { ok: true, items };
+}
+
+/* ------------------------------------------------------------------ */
+/*  Assisted transfer (FR-SUB-12, #32): owner unreachable, admin-moved */
+/* ------------------------------------------------------------------ */
+
+export async function adminTransferAction(input: AdminTransferInput): Promise<ActionResult> {
+  const parsed = adminTransferSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const key = parsed.data.targetKey.trim();
+  const recipient = await getPublicProfile(parsed.data.toHandle);
+  if (!recipient) return { ok: false, error: messages.errors.handleNotFound };
+
+  let targetId: string;
+  if (parsed.data.targetType === "event") {
+    const { data } = await supabase.from("events").select("id, slug, submitted_by").eq("slug", key).maybeSingle();
+    if (!data) return { ok: false, error: messages.errors.notFound };
+    targetId = data.id;
+    const previousOwnerHandle = await handleForProfile(supabase, data.submitted_by);
+
+    const { error } = await supabase.rpc("admin_transfer", {
+      p_target_type: "event",
+      p_target_id: targetId,
+      p_to_user: recipient.id,
+      p_reason: parsed.data.reason,
+    });
+    if (error) return { ok: false, error: mapModerationError(error.message) };
+
+    revalidatePublishedEvent({
+      slug: data.slug,
+      profileHandles: [recipient.handle, previousOwnerHandle].filter((h): h is string => h !== null),
+    });
+  } else {
+    const { data } = await supabase.from("pages").select("id, handle, owner_id").eq("handle", key.toLowerCase()).maybeSingle();
+    if (!data) return { ok: false, error: messages.errors.notFound };
+    targetId = data.id;
+    const previousOwnerHandle = await handleForProfile(supabase, data.owner_id);
+
+    const { error } = await supabase.rpc("admin_transfer", {
+      p_target_type: "page",
+      p_target_id: targetId,
+      p_to_user: recipient.id,
+      p_reason: parsed.data.reason,
+    });
+    if (error) return { ok: false, error: mapModerationError(error.message) };
+
+    revalidatePublishedEvent({
+      pageHandle: data.handle,
+      profileHandles: [recipient.handle, previousOwnerHandle].filter((h): h is string => h !== null),
+    });
+  }
+
+  return { ok: true };
+}
+
+/** The previous owner's handle, so their /u/<handle> is revalidated too (should-fix, #32 review). */
+async function handleForProfile(
+  supabase: Awaited<ReturnType<typeof createUserClient>>,
+  profileId: string | null,
+): Promise<string | null> {
+  if (!profileId) return null;
+  const { data } = await supabase.from("profiles").select("handle").eq("id", profileId).maybeSingle();
+  return (data as { handle: string } | null)?.handle ?? null;
 }

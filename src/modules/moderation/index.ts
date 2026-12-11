@@ -3,6 +3,7 @@
  * Public API of the module. Other modules and src/app import ONLY from "@/modules/moderation".
  */
 export {
+  adminTransferAction,
   approveEventAction,
   approvePageAction,
   getAdminNoteAction,
@@ -50,6 +51,8 @@ export {
 } from "./queue";
 export { EventQueue } from "./event-queue";
 export { EditEventBySlug } from "./edit-by-slug";
+export { adminTransferSchema, type AdminTransferInput } from "./transfer";
+export { AdminTransferForm } from "./admin-transfer-form";
 export { PageQueue } from "./page-queue";
 export { UnreviewedQueue } from "./unreviewed-queue";
 export { TaxonomyAdmin } from "./taxonomy-admin";
