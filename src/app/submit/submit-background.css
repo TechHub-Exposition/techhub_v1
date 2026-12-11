@@ -1,0 +1,21 @@
+.submit-page { position: relative; z-index: 1; width: 100%; margin-inline: auto; }
+.submit-content { position: relative; z-index: 1; }
+.submit-content .card { background-color: rgb(18 18 18 / .9); backdrop-filter: blur(8px); }
+.submit-content .input { color: var(--color-fg-body); }
+.submit-content .input::file-selector-button { color: inherit; }
+.submit-content .chip:has(input:checked) { border-color: var(--color-gold-400); }
+.submit-change-type { color: var(--color-fg-soft); font-size: .875rem; font-weight: 700; cursor: pointer; transition: color 150ms ease; }
+.submit-change-type:is(:hover, :focus-visible) { color: var(--color-gold-200); }
+.site-main:has(.submit-type-picker) { display: flex; align-items: center; padding-block: 1.5rem; }
+.submit-page:has(.submit-type-picker) { width: min(100%, 60rem); margin-inline: auto; gap: clamp(1.25rem, 3vh, 2rem); }
+.submit-page:has(.submit-type-picker) .submit-heading { text-align: center; }
+.submit-heading p { margin-top: .4rem; }
+.submit-type-picker { min-width: 0; border: 0; padding: 0; }
+.submit-type-legend { width: 100%; margin-bottom: .75rem; text-align: center; font-size: .875rem; font-weight: 600; }
+.submit-type-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem; }
+.submit-type-grid .submit-type-option { min-height: clamp(3.25rem, 9vh, 5.25rem); padding: .75rem 1rem; text-align: center; }
+@media (width < 40rem) {
+  .submit-page:has(.submit-type-picker) { padding-block: 1rem; }
+  .submit-type-grid .submit-type-option { padding-inline: .5rem; }
+  .profile-actions .btn-secondary { min-height: 44px; padding-inline: .75rem; font-size: .7rem; }
+}

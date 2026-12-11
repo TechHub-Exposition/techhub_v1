@@ -12,11 +12,13 @@ export function FeedContinuation({
   firstHref,
   previousStart,
   initialSlugs,
+  grouped = true,
   urls,
 }: {
   firstHref: string;
   previousStart: string;
   initialSlugs: string[];
+  grouped?: boolean;
   urls: EventCardUrls;
 }) {
   const [href, setHref] = useState<string | null>(firstHref);
@@ -64,7 +66,7 @@ export function FeedContinuation({
     <>
       {events.length ? (
         <Suspense fallback={<p className="text-sm text-fg-muted">{labels.loading}</p>}>
-          <FeedCards events={events} previousStart={previousStart} urls={urls} focusSlug={focusSlug} />
+          <FeedCards events={events} previousStart={previousStart} grouped={grouped} urls={urls} focusSlug={focusSlug} />
         </Suspense>
       ) : null}
       {href ? (

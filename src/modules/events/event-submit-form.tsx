@@ -32,12 +32,12 @@ function turnstileApi(): TurnstileApi | undefined {
 
 function Field({ id, label, help, children }: { id: string; label: string; help?: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-semibold text-fg">
         {label}
       </label>
       {children}
-      {help && <p className="text-xs text-fg-muted">{help}</p>}
+      {help && <p id={`${id}-help`} className="text-xs text-fg-subtle">{help}</p>}
     </div>
   );
 }
@@ -328,22 +328,21 @@ export function EventSubmitForm({
 
   if (!form.type) {
     return (
-      <div className="card flex flex-col gap-4">
-        <Field id="type-picker" label={f.typePickerLabel} help={f.typePickerHelp}>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <fieldset className="submit-type-picker">
+        <legend className="submit-type-legend">{f.typePickerLabel}</legend>
+          <div className="submit-type-grid">
             {lookups.eventTypes.map((t) => (
               <button
                 key={t.slug}
                 type="button"
-                className="card text-left hover:border-line-gold"
+                className="card submit-type-option hover:border-line-gold"
                 onClick={() => pickType(t.slug)}
               >
                 {t.name}
               </button>
             ))}
           </div>
-        </Field>
-      </div>
+      </fieldset>
     );
   }
 
@@ -356,8 +355,8 @@ export function EventSubmitForm({
       }}
     >
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-fg">{selectedType?.name}</p>
-        <button type="button" className="nav-link !px-0" onClick={() => pickType("")}>
+        <p className="text-lg font-semibold text-gold-200">{selectedType?.name}</p>
+        <button type="button" className="submit-change-type" onClick={() => pickType("")}>
           {f.changeType}
         </button>
       </div>
@@ -394,7 +393,7 @@ export function EventSubmitForm({
           required
           onChange={(e) => set("summary", e.target.value)}
         />
-        <p className="text-xs text-fg-muted">{f.originalContentWarning}</p>
+        <p className="text-xs text-fg-subtle">{f.originalContentWarning}</p>
       </Field>
       <Field id="description" label={f.description} help={f.descriptionHelp}>
         <textarea
@@ -414,24 +413,30 @@ export function EventSubmitForm({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field id="starts_at" label={f.starts}>
+          <div className="datetime-field">
           <input
             id="starts_at"
             type="datetime-local"
-            className="input"
+            className={`input datetime-input${form.starts_at ? "" : " datetime-empty"}`}
             value={form.starts_at}
             required
             onChange={(e) => set("starts_at", e.target.value)}
           />
+          {!form.starts_at && <span className="datetime-placeholder" aria-hidden="true">{f.dateTimePlaceholder}</span>}
+          </div>
         </Field>
         <Field id="ends_at" label={f.ends}>
+          <div className="datetime-field">
           <input
             id="ends_at"
             type="datetime-local"
-            className="input"
+            className={`input datetime-input${form.ends_at ? "" : " datetime-empty"}`}
             value={form.ends_at}
             required
             onChange={(e) => set("ends_at", e.target.value)}
           />
+          {!form.ends_at && <span className="datetime-placeholder" aria-hidden="true">{f.dateTimePlaceholder}</span>}
+          </div>
         </Field>
       </div>
 
@@ -457,9 +462,11 @@ export function EventSubmitForm({
               ))}
             </select>
           </Field>
-          <Field id="address" label={f.address}>
-            <input id="address" className="input" value={form.address} maxLength={300} onChange={(e) => set("address", e.target.value)} />
-          </Field>
+          <div className="min-w-0 sm:col-span-2">
+            <Field id="address" label={f.address}>
+              <input id="address" className="input" value={form.address} maxLength={300} onChange={(e) => set("address", e.target.value)} />
+            </Field>
+          </div>
         </div>
       )}
       {form.mode !== "in_person" && (
@@ -486,7 +493,7 @@ export function EventSubmitForm({
       )}
 
       <Field id="topics" label={f.topics} help={f.topicsHelp}>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap justify-center gap-2">
           {lookups.topics.map((t) => (
             <label key={t.slug} className="chip flex items-center gap-1.5">
               <input type="checkbox" checked={form.topics.includes(t.slug)} onChange={() => toggleTopic(t.slug)} />

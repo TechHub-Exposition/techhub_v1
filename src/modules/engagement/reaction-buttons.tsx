@@ -56,7 +56,7 @@ export function ReactionButtons({
   if (!loggedIn) {
     const target = safeNextPath(window.location.pathname + window.location.search);
     return (
-      <div className="flex gap-3 text-xs text-fg-muted">
+      <div className="flex flex-wrap gap-3 text-xs text-fg-muted">
         {REACTION_KINDS.map((kind) => (
           // TODO(FR-AUTH-4): once the identity-barrel split lets a client component outside
           // identity use its pending-action replay, send a logged-out click through the shared
@@ -88,7 +88,7 @@ export function ReactionButtons({
   }
 
   return (
-    <div className="flex gap-3">
+    <div className="flex flex-wrap gap-3">
       {REACTION_KINDS.map((kind) => (
         <button
           key={kind}

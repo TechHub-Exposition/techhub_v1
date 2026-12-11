@@ -77,7 +77,7 @@ function LinkList({ links }: { links: LandingLink[] }) {
 }
 
 /** FR-SEO-13: links to every indexable type hub and the busiest cities and topics. */
-export async function BrowseLinks() {
+export async function BrowseLinks({ home = false }: { home?: boolean } = {}) {
   const hubs = await getHubLinks();
   const L = messages.landing;
   const groups = [
@@ -87,7 +87,7 @@ export async function BrowseLinks() {
   ].filter((g) => g.links.length > 0);
   if (groups.length === 0) return null;
   return (
-    <nav aria-label={L.browseHeading} className="card flex flex-col gap-4">
+    <nav aria-label={L.browseHeading} className={home ? "home-browse" : "card flex flex-col gap-4"}>
       <h2 className="text-lg font-semibold text-fg">{L.browseHeading}</h2>
       {groups.map((g) => (
         <div key={g.heading}>

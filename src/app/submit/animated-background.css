@@ -1,0 +1,13 @@
+.submit-background {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  max-width: none;
+  opacity: .55;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, transparent 55%, black 72%);
+}

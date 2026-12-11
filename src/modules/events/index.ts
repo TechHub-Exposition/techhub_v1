@@ -3,6 +3,7 @@
  * landing pages, calendar export. Public API of the module.
  */
 export { EventDetailView } from "./event-detail-view";
+export { EmptyEvents } from "./empty-events";
 export { EventEditForm } from "./event-edit-form";
 export { UpcomingFeed } from "./upcoming-feed";
 export { feedHref, parseFeedParams } from "./feed-params";
@@ -59,7 +60,7 @@ export {
 export { listHostedEvents, listPageHostedEvents, listMySubmissions, type HostedEvents, type Submission } from "./profile-queries";
 export { type HostedEvent, type SubmissionStatus } from "./lists";
 export { eventPath, eventIcsPath, eventPreviewPath, eventEditPath } from "./paths";
-export { formatEventDate } from "./format";
+export { formatEventDate, formatEventDay } from "./format";
 export {
   BrowseLinks,
   LandingView,

@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { messages } from "@/lib/messages/en";
 import { EventSubmitForm, getSubmitFormLookups } from "@/modules/events";
 import { getCurrentUser } from "@/modules/identity";
+import { SubmitBackground } from "./submit-background";
+import "./submit-background.css";
 
 export const metadata: Metadata = { title: messages.submit.heading, robots: { index: false } };
 
@@ -14,12 +16,15 @@ export default async function SubmitPage() {
   const lookups = await getSubmitFormLookups();
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
+    <>
+    <SubmitBackground />
+    <div className="submit-page flex flex-col gap-6">
+      <div className="submit-content submit-heading">
         <h1 className="text-3xl font-bold text-fg">{messages.submit.heading}</h1>
         <p className="text-fg-muted">{messages.submit.intro}</p>
       </div>
-      <EventSubmitForm lookups={lookups} userId={user.id} />
+      <div className="submit-content"><EventSubmitForm lookups={lookups} userId={user.id} /></div>
     </div>
+    </>
   );
 }

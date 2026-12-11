@@ -20,7 +20,7 @@ import {
  *
  * `undefined` while loading, `null` when logged out.
  */
-export type ClientUser = { id: string; name: string | null } | null | undefined;
+export type ClientUser = { id: string; name: string | null; avatarUrl: string | null } | null | undefined;
 
 export type LoginSheetRequest = {
   /** Where to land after login. Defaults to the current page. Always passed through safeNextPath. */
@@ -61,7 +61,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!claims?.sub) return setUser(null);
         // Display only. user_metadata is user-writable: never use it for authorization (SEC-2).
         const meta = (claims.user_metadata ?? {}) as Record<string, unknown>;
-        setUser({ id: claims.sub, name: typeof meta.full_name === "string" ? meta.full_name : null });
+        const avatar = meta.avatar_url ?? meta.picture;
+        setUser({
+          id: claims.sub,
+          name: typeof meta.full_name === "string" ? meta.full_name : null,
+          avatarUrl: typeof avatar === "string" && avatar.startsWith("https://") ? avatar : null,
+        });
       });
     load();
     // INITIAL_SESSION duplicates the load() above; react only to real sign-in/out/refresh events.

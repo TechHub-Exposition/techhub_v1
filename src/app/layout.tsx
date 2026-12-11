@@ -1,10 +1,14 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import localFont from "next/font/local";
 import { messages } from "@/lib/messages/en";
 import { AuthProvider, AuthStatus, LoginRequiredLink } from "@/modules/identity";
 import { InstitutionBadge } from "@/modules/institutions";
+import { SafeMarkdown } from "@/lib/safe-markdown";
+import { LegalDialogLink } from "./legal-dialog-link";
+import { SiteNavigation } from "./site-navigation";
 import "./globals.css";
+import "./site-shell.css";
 import "./discovery.css";
 
 const satoshi = localFont({
@@ -26,49 +30,51 @@ export const metadata: Metadata = {
   description: messages.brand.tagline,
 };
 
+export const viewport: Viewport = { viewportFit: "cover" };
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${satoshi.variable} ${spaceMono.variable} h-full`}>
       <body className="flex min-h-full flex-col">
         <a className="site-skip-link" href="#main-content">{messages.accessibility.skipToContent}</a>
         <AuthProvider>
-          <header className="site-header nav">
-            <nav className="site-header-inner" aria-label={messages.nav.main}>
-              <Link href="/" className="site-brand">
-                <span className="site-brand-mark" aria-hidden="true"><i /><i /><i /></span>
-                <span>
-                  <span className="site-brand-name">{messages.brand.name}</span>
-                  <span className="site-brand-byline">{messages.brand.parent}</span>
-                </span>
+          <header className="site-header">
+            <SiteNavigation
+              brand={<>
+                <span className="site-brand-name"><span>{messages.brand.name.slice(0, 4)}</span><strong>{messages.brand.name.slice(4)}</strong></span>
                 <InstitutionBadge />
-              </Link>
-              <div className="site-header-actions">
-                {/* FR-AUTH-3: logged out, this opens the login sheet and lands on /submit afterwards. */}
+              </>}
+              submit={
                 <LoginRequiredLink href="/submit" className="nav-link">
                   {messages.nav.submit}
                 </LoginRequiredLink>
-                <AuthStatus />
-              </div>
-            </nav>
+              }
+              actions={<AuthStatus />}
+            />
           </header>
           <main id="main-content" className="site-main" tabIndex={-1}>{children}</main>
           {/* FR-LEGAL-1, FR-LEGAL-2 */}
-          <footer className="mx-auto w-full max-w-5xl px-4 py-8 text-sm text-fg-muted">
-            <nav aria-label="Legal" className="flex flex-wrap gap-x-4 gap-y-2">
-              <Link href="/privacy" className="hover:text-fg">
-                {messages.legal.footerPrivacy}
-              </Link>
-              <Link href="/terms" className="hover:text-fg">
-                {messages.legal.footerTerms}
-              </Link>
-              <Link href="/guidelines" className="hover:text-fg">
-                {messages.legal.footerGuidelines}
-              </Link>
-              <Link href="/contact" className="hover:text-fg">
-                {messages.legal.footerContact}
-              </Link>
-            </nav>
-            <p className="mt-3">{messages.legal.footerCopyright}</p>
+          <footer className="site-footer">
+            <div className="site-wrap site-footer-inner">
+              <div className="site-footer-intro">
+                <p className="site-footer-label">{messages.legal.footerCopyright}</p>
+                <p className="site-footer-tagline">{messages.brand.tagline}</p>
+              </div>
+              <nav aria-label={messages.nav.discover}>
+                <p className="site-footer-label">{messages.nav.discover}</p>
+                <Link href="/">{messages.notFound.home}</Link>
+                <Link href="/search">{messages.nav.search}</Link>
+                <LoginRequiredLink href="/submit">{messages.nav.submit}</LoginRequiredLink>
+              </nav>
+              <nav aria-label={messages.nav.legal}>
+                <p className="site-footer-label">{messages.nav.legal}</p>
+                <LegalDialogLink href="/privacy" title={messages.legal.footerPrivacy}><SafeMarkdown content={messages.legal.privacyMd} /></LegalDialogLink>
+                <LegalDialogLink href="/terms" title={messages.legal.footerTerms}><SafeMarkdown content={messages.legal.termsMd} /></LegalDialogLink>
+                <LegalDialogLink href="/guidelines" title={messages.legal.footerGuidelines}><SafeMarkdown content={messages.legal.guidelinesMd} /></LegalDialogLink>
+                <Link href="/contact">{messages.legal.footerContact}</Link>
+              </nav>
+            </div>
+            <div className="site-wrap site-footer-wordmark" aria-hidden="true"><span>{messages.brand.name.slice(0, 4)}</span><strong>{messages.brand.name.slice(4)}</strong></div>
           </footer>
         </AuthProvider>
       </body>
