@@ -243,7 +243,7 @@ body:has(.event-detail) {
   background: var(--color-bg);
 }
 body:has(.event-detail) .site-header-inner { box-shadow: 0 12px 30px rgb(87 63 31 / .07); }
-body:has(.event-detail) .nav-link:hover { background: #f4ead9; color: #26221c; }
+body:has(.event-detail) .site-main .nav-link:hover { background: #f4ead9; color: #26221c; }
 body:has(.event-detail) .card {
   border-color: var(--color-line);
   box-shadow: 0 12px 35px rgb(87 63 31 / .045);
@@ -379,7 +379,7 @@ details[open] .event-show-less { display: inline; }
 .event-sidebar-event:hover { transform: translateY(-2px); }
 @media (prefers-reduced-motion: reduce) { .event-sidebar-registration .btn-solid, .event-sidebar-event { transition: none; } .event-sidebar-registration .btn-solid:hover, .event-sidebar-event:hover { transform: none; } }
 @media (width < 64rem) { .event-detail-layout { grid-template-columns: minmax(0, 1fr); } .event-detail-sidebar { grid-row: auto; } .event-detail { padding-bottom: 0; } .event-detail-sidebar { padding-bottom: 6rem; } }
-@media (width < 40rem) { .event-detail-header { flex-direction: column; } .event-detail-media { flex: none; width: min(100%, 18rem); } }
+@media (width < 40rem) { .event-detail-header { flex-direction: column; } .event-detail-media { flex: none; width: 100%; } .event-detail-poster { width: min(100%, 18rem); margin-inline: auto; } }
 @media (width < 48rem) { .event-sidebar-registration { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .submit-type-grid .submit-type-option { transition: none; }
