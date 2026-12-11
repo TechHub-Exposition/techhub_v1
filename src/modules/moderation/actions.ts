@@ -647,9 +647,10 @@ export async function adminTransferAction(input: AdminTransferInput): Promise<Ac
 
   let targetId: string;
   if (parsed.data.targetType === "event") {
-    const { data } = await supabase.from("events").select("id, slug").eq("slug", key).maybeSingle();
+    const { data } = await supabase.from("events").select("id, slug, submitted_by").eq("slug", key).maybeSingle();
     if (!data) return { ok: false, error: messages.errors.notFound };
     targetId = data.id;
+    const previousOwnerHandle = await handleForProfile(supabase, data.submitted_by);
 
     const { error } = await supabase.rpc("admin_transfer", {
       p_target_type: "event",
@@ -659,11 +660,15 @@ export async function adminTransferAction(input: AdminTransferInput): Promise<Ac
     });
     if (error) return { ok: false, error: mapModerationError(error.message) };
 
-    revalidatePublishedEvent({ slug: data.slug, profileHandles: [recipient.handle] });
+    revalidatePublishedEvent({
+      slug: data.slug,
+      profileHandles: [recipient.handle, previousOwnerHandle].filter((h): h is string => h !== null),
+    });
   } else {
-    const { data } = await supabase.from("pages").select("id, handle").eq("handle", key.toLowerCase()).maybeSingle();
+    const { data } = await supabase.from("pages").select("id, handle, owner_id").eq("handle", key.toLowerCase()).maybeSingle();
     if (!data) return { ok: false, error: messages.errors.notFound };
     targetId = data.id;
+    const previousOwnerHandle = await handleForProfile(supabase, data.owner_id);
 
     const { error } = await supabase.rpc("admin_transfer", {
       p_target_type: "page",
@@ -673,8 +678,21 @@ export async function adminTransferAction(input: AdminTransferInput): Promise<Ac
     });
     if (error) return { ok: false, error: mapModerationError(error.message) };
 
-    revalidatePublishedEvent({ pageHandle: data.handle, profileHandles: [recipient.handle] });
+    revalidatePublishedEvent({
+      pageHandle: data.handle,
+      profileHandles: [recipient.handle, previousOwnerHandle].filter((h): h is string => h !== null),
+    });
   }
 
   return { ok: true };
+}
+
+/** The previous owner's handle, so their /u/<handle> is revalidated too (should-fix, #32 review). */
+async function handleForProfile(
+  supabase: Awaited<ReturnType<typeof createUserClient>>,
+  profileId: string | null,
+): Promise<string | null> {
+  if (!profileId) return null;
+  const { data } = await supabase.from("profiles").select("handle").eq("id", profileId).maybeSingle();
+  return (data as { handle: string } | null)?.handle ?? null;
 }

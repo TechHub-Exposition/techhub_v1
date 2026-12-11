@@ -23,7 +23,7 @@ function invalid(error: z.ZodError): { ok: false; error: string; field?: string 
   };
 }
 
-function mapTransferError(rawMessage: string | undefined): string {
+function mapTransferError(rawMessage: string | undefined, details?: string | null): string {
   const msg = rawMessage ?? "";
   if (msg) console.error("transfer action failed", msg);
   if (msg.includes("forbidden")) return messages.errors.forbidden;
@@ -33,7 +33,9 @@ function mapTransferError(rawMessage: string | undefined): string {
   if (msg.includes("transfer_not_open")) return messages.errors.transferNotOpen;
   if (msg.includes("invalid_recipient")) return messages.errors.invalidRecipient;
   if (msg.includes("owner_changed")) return messages.errors.notFound;
-  if (msg.includes("not_found")) return messages.errors.handleNotFound;
+  // start_transfer raises not_found for a missing target too, not just a missing recipient
+  // (detail = 'recipient' only on the recipient-lookup branch).
+  if (msg.includes("not_found")) return details === "recipient" ? messages.errors.handleNotFound : messages.errors.notFound;
   if (msg.includes("row-level security")) return messages.errors.forbidden;
   return messages.errors.generic;
 }
@@ -57,7 +59,7 @@ export async function startTransferAction(input: StartTransferInput): Promise<Ac
     p_target_id: parsed.data.targetId,
     p_to_handle: parsed.data.toHandle,
   });
-  if (error) return { ok: false, error: mapTransferError(error.message) };
+  if (error) return { ok: false, error: mapTransferError(error.message, error.details) };
 
   return { ok: true };
 }

@@ -27,8 +27,11 @@ export {
 export {
   listIncomingTransfers,
   listOutgoingTransfers,
+  listRecentAssistedTransfers,
+  type AssistedTransfer,
   type IncomingTransfer,
   type OutgoingTransfer,
 } from "./transfer-queries";
 export { TransferControl } from "./transfer-control";
 export { TransferInbox } from "./transfer-inbox";
+export { TransferMovedList } from "./transfer-moved-list";

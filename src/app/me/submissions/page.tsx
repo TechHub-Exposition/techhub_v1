@@ -11,7 +11,14 @@ import {
   type SubmissionStatus,
 } from "@/modules/events";
 import { getCurrentUser } from "@/modules/identity";
-import { listIncomingTransfers, listOutgoingTransfers, TransferControl, TransferInbox } from "@/modules/pages";
+import {
+  listIncomingTransfers,
+  listOutgoingTransfers,
+  listRecentAssistedTransfers,
+  TransferControl,
+  TransferInbox,
+  TransferMovedList,
+} from "@/modules/pages";
 
 export const metadata: Metadata = { title: messages.submissions.title, robots: { index: false } };
 
@@ -29,10 +36,11 @@ const statusClass: Record<SubmissionStatus, string> = {
 export default async function MySubmissionsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/me/submissions");
-  const [submissions, incomingTransfers, outgoingTransfers] = await Promise.all([
+  const [submissions, incomingTransfers, outgoingTransfers, movedTransfers] = await Promise.all([
     listMySubmissions(user.id),
     listIncomingTransfers(user.id),
     listOutgoingTransfers(user.id),
+    listRecentAssistedTransfers(user.id),
   ]);
   const outgoingByEventId = new Map(outgoingTransfers.filter((t) => t.targetType === "event").map((t) => [t.targetId, t]));
 
@@ -40,6 +48,7 @@ export default async function MySubmissionsPage() {
     <div className="flex flex-col gap-6">
       <h1 className="text-3xl font-bold text-fg">{messages.submissions.title}</h1>
       <TransferInbox transfers={incomingTransfers} />
+      <TransferMovedList transfers={movedTransfers} />
       {submissions.length === 0 ? (
         <div className="card flex flex-col items-start gap-4">
           <p className="text-fg-muted">{messages.submissions.empty}</p>

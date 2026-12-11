@@ -80,3 +80,48 @@ export async function listOutgoingTransfers(userId: string): Promise<OutgoingTra
     toHandle: r.to_user?.handle ?? null,
   }));
 }
+
+export type AssistedTransfer = {
+  id: string;
+  targetType: TransferTargetType;
+  targetLabel: string | null;
+  toHandle: string | null;
+  reason: string | null;
+  resolvedAt: string | null;
+};
+
+type AssistedRow = {
+  id: string;
+  target_type: string;
+  target_label: string | null;
+  reason: string | null;
+  resolved_at: string | null;
+  to_user: { handle: string | null } | null;
+};
+
+/**
+ * FR-SUB-12: items moved away from the caller by an admin (assisted transfers, already
+ * `accepted` the moment they're created) in the last 30 days, so the previous owner still sees
+ * the change and reason on /me/submissions even though it never showed up as "open". RLS
+ * (`ownership_transfers_read`) already lets `from_user` read these rows.
+ */
+export async function listRecentAssistedTransfers(userId: string): Promise<AssistedTransfer[]> {
+  const supabase = await createUserClient();
+  const { data, error } = await supabase
+    .from("ownership_transfers")
+    .select("id, target_type, target_label, reason, resolved_at, to_user:profiles!ownership_transfers_to_user_fkey(handle)")
+    .eq("from_user", userId)
+    .eq("assisted", true)
+    .gt("resolved_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString())
+    .order("resolved_at", { ascending: false });
+  if (error) throw new Error(`listRecentAssistedTransfers failed: ${error.code ?? error.message}`);
+
+  return ((data ?? []) as unknown as AssistedRow[]).map((r) => ({
+    id: r.id,
+    targetType: r.target_type as TransferTargetType,
+    targetLabel: r.target_label,
+    toHandle: r.to_user?.handle ?? null,
+    reason: r.reason,
+    resolvedAt: r.resolved_at,
+  }));
+}

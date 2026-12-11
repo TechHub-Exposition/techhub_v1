@@ -96,6 +96,9 @@ export const messages = {
     transferCancel: "Cancel",
     pendingTransfer: (handle: string) => `Transfer to @${handle} pending acceptance.`,
     cancelPending: "Cancel transfer",
+    movedHeading: "Moved by an admin",
+    movedTo: (handle: string) => `Moved to @${handle}`,
+    movedReason: "Reason",
   },
   // FR-SUB-1..3, -7, FR-TYPE-1, -9 (#26): the submission form. Organisations, Prizes and FAQ/rules
   // sections, and per-type "details" fields (e.g. team size), are T1.5 - not rendered here yet.

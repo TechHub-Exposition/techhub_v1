@@ -83,6 +83,15 @@ test.describe("ownership transfer", () => {
       const [audit] = await sql<{ reason: string | null }[]>`
         select reason from public.ownership_transfers where target_id = ${event.id} and assisted = true`;
       expect(audit.reason).toContain("Instagram");
+
+      // FR-SUB-12: the previous owner still sees the change and its reason, even though the
+      // transfer landed `accepted` and never showed up in their "open" inbox.
+      await signInLocal(context, testInfo, owner);
+      await page.goto("/me/submissions");
+      const movedList = page.getByTestId("transfer-moved-list");
+      await expect(movedList).toContainText("E2E Transfer Event Assisted");
+      await expect(movedList).toContainText(`Moved to @${recipient.handle}`);
+      await expect(movedList).toContainText("Instagram");
     } finally {
       await sql`delete from public.events where id = ${event.id}`;
       await sql`delete from auth.users where id in (${admin.id}, ${owner.id}, ${recipient.id})`;
