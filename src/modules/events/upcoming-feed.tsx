@@ -10,6 +10,7 @@ import { WeekendRail } from "./weekend-rail";
 
 const labels = messages.home;
 const chips = [
+  { label: labels.following, filters: { following: "1" } },
   { label: labels.online, filters: { mode: "online" } },
   { label: labels.thisWeek, filters: { date: "this-week" } },
   { label: labels.free, filters: { price: "free" } },
@@ -31,7 +32,7 @@ export async function UpcomingFeed({
   showWeekend?: boolean;
 }) {
   const { type, subtype } = filters;
-  const [{ events, nextCursor }, subtypes] = await Promise.all([
+  const [{ events, nextCursor, followingState }, subtypes] = await Promise.all([
     getUpcomingFeed(filters, cursor),
     type ? listFeedSubtypes(type) : [],
   ]);
@@ -88,11 +89,37 @@ export async function UpcomingFeed({
           </div>
         ) : (
           <div className="card">
-            <p className="text-fg-muted">{currentHref === "/" ? labels.empty : labels.emptyFiltered}</p>
-            {currentHref !== "/" && (
-              <Link href="/#upcoming" prefetch={false} className="mt-2 inline-flex min-h-11 items-center text-gold-200 hover:underline">
-                {labels.clearFilters}
-              </Link>
+            {followingState === "signed_out" ? (
+              <>
+                <p className="text-fg-muted">{labels.followingSignIn}</p>
+                <Link
+                  href={`/login?next=${encodeURIComponent("/feed?following=1")}`}
+                  prefetch={false}
+                  className="mt-2 inline-flex min-h-11 items-center text-gold-200 hover:underline"
+                >
+                  {messages.auth.signIn}
+                </Link>
+              </>
+            ) : followingState === "empty" ? (
+              <>
+                <p className="text-fg-muted">{labels.followingEmpty}</p>
+                <Link
+                  href="/pages"
+                  prefetch={false}
+                  className="mt-2 inline-flex min-h-11 items-center text-gold-200 hover:underline"
+                >
+                  {labels.browsePages}
+                </Link>
+              </>
+            ) : (
+              <>
+                <p className="text-fg-muted">{currentHref === "/" ? labels.empty : labels.emptyFiltered}</p>
+                {currentHref !== "/" && (
+                  <Link href="/#upcoming" prefetch={false} className="mt-2 inline-flex min-h-11 items-center text-gold-200 hover:underline">
+                    {labels.clearFilters}
+                  </Link>
+                )}
+              </>
             )}
           </div>
         )}

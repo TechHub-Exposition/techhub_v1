@@ -6,7 +6,7 @@ import { canonicalUrl } from "@/lib/canonical";
 import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
 import { eventPath, formatEventDate, listPageHostedEvents } from "@/modules/events";
-import { getPageVerificationStatus } from "@/modules/pages";
+import { FollowButton, getPageFollowerCount, getPageVerificationStatus } from "@/modules/pages";
 
 export const revalidate = 3600;
 export function generateStaticParams() { return []; }
@@ -26,7 +26,10 @@ export default async function HostPage({ params }: PageProps<"/p/[handle]">) {
   const host = await getHost(handle.toLowerCase());
   if (!host) notFound();
   if (handle !== host.handle) permanentRedirect(`/p/${host.handle}`);
-  const { upcoming, past } = await listPageHostedEvents(host.id);
+  const [{ upcoming, past }, followerCount] = await Promise.all([
+    listPageHostedEvents(host.id),
+    getPageFollowerCount(host.id),
+  ]);
   const groups = [
     { title: labels.upcoming, events: upcoming, empty: labels.emptyUpcoming },
     { title: labels.past, events: past, empty: labels.emptyPast },
@@ -34,9 +37,12 @@ export default async function HostPage({ params }: PageProps<"/p/[handle]">) {
 
   return (
     <div className="wrap discovery-results">
-      <h1 className="flex flex-wrap items-center gap-2 text-3xl font-bold text-fg">
-        {host.name} <VerifiedBadge verified={host.verified} />
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="flex flex-wrap items-center gap-2 text-3xl font-bold text-fg">
+          {host.name} <VerifiedBadge verified={host.verified} />
+        </h1>
+        <FollowButton pageId={host.id} initialCount={followerCount} />
+      </div>
       {groups.map(({ title, events, empty }) => (
         <section key={title} className="card">
           <h2 className="text-xl font-bold text-fg">{title}</h2>
