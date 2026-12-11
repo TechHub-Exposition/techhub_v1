@@ -4,6 +4,7 @@ import type { z } from "zod";
 import { messages } from "@/lib/messages/en";
 import { createUserClient } from "@/lib/supabase/server";
 import { verifyTurnstileToken } from "@/lib/turnstile";
+import { cleanDetails, validateEventDetails } from "./details-schema";
 import {
   needsPublicRevalidation,
   publishedOnInsert,
@@ -16,7 +17,10 @@ import {
   submitEventSchema,
   type CancelEventInput,
   type EditEventInput,
+  type FaqInput,
+  type OrgInput,
   type PersonInput,
+  type PrizeInput,
   type ScheduleItemInput,
   type SubmitEventInput,
   type ActionResult,
@@ -75,13 +79,14 @@ export async function submitEventAction(
 
   // FR-SUB-4: verified before anything is written, and never sent to the DB as an event field.
   // submitter_note, people and schedule are written separately after the event has an id.
-  const { turnstileToken, submitter_note, people, schedule, ...fields } = parsed.data;
+  const { turnstileToken, submitter_note, people, schedule, orgs, prizes, faqs, details, ...fields } = parsed.data;
   if (!(await verifyTurnstileToken(turnstileToken))) {
     return { ok: false, error: messages.errors.turnstileFailed };
   }
 
   const insertPayload = {
     ...fields,
+    details: cleanDetails(details),
     subtype: parsed.data.subtype === "" ? null : parsed.data.subtype,
     description_md: parsed.data.description_md === "" ? null : parsed.data.description_md,
     venue_name: parsed.data.venue_name === "" ? null : parsed.data.venue_name,
@@ -110,7 +115,14 @@ export async function submitEventAction(
   // Best effort, same reasoning as revalidateSafely: the event itself is already correctly saved
   // (pending or auto-published), so a note or a section row failing to write must not tell the
   // submitter nothing happened. The submitter can add them later from the edit form (#30).
-  const sectionsWarning = !(await writeSections(supabase, data.id, { submitter_note, people, schedule }));
+  const sectionsWarning = !(await writeSections(supabase, data.id, {
+    submitter_note,
+    people,
+    schedule,
+    orgs,
+    prizes,
+    faqs,
+  }));
 
   if (publishedOnInsert(data)) {
     const [pageHandle, profileHandle] = await Promise.all([
@@ -139,7 +151,7 @@ export async function editEventAction(
   const parsed = editEventSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
 
-  const { eventId, people, schedule, ...updates } = parsed.data;
+  const { eventId, people, schedule, orgs, prizes, faqs, ...updates } = parsed.data;
 
   const supabase = await createUserClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
@@ -149,7 +161,7 @@ export async function editEventAction(
 
   const { data: currentEvent, error: readError } = await supabase
     .from("events")
-    .select("slug, status, host_page_id, submitted_by")
+    .select("slug, status, host_page_id, submitted_by, type, subtype")
     .eq("id", eventId)
     .maybeSingle();
 
@@ -158,6 +170,21 @@ export async function editEventAction(
   }
   if (!currentEvent) {
     return { ok: false, error: messages.errors.notFound };
+  }
+
+  if (updates.details !== undefined) {
+    const effectiveType = updates.type ?? currentEvent.type;
+    const effectiveSubtype =
+      updates.subtype === undefined
+        ? currentEvent.subtype
+        : updates.subtype === ""
+          ? null
+          : updates.subtype;
+    const check = validateEventDetails(effectiveType, effectiveSubtype, updates.details);
+    if (!check.ok) {
+      return { ok: false, error: messages.errors.invalidInput, field: "details" };
+    }
+    updates.details = check.data;
   }
 
   const updatePayload: Record<string, unknown> = {};
@@ -177,9 +204,15 @@ export async function editEventAction(
     return { ok: false, error: mapEventError(error.message) };
   }
 
-  // Diff-update People/Schedule if provided; never delete+re-insert unchanged rows (FR-SUB-8).
-  if (people !== undefined || schedule !== undefined) {
-    const ok = await writeEditSections(supabase, eventId, { people, schedule });
+  // Diff-update sections if provided; never delete+re-insert unchanged rows (FR-SUB-8).
+  if (
+    people !== undefined ||
+    schedule !== undefined ||
+    orgs !== undefined ||
+    prizes !== undefined ||
+    faqs !== undefined
+  ) {
+    const ok = await writeEditSections(supabase, eventId, { people, schedule, orgs, prizes, faqs });
     if (!ok) {
       return { ok: false, error: messages.errors.generic };
     }
@@ -268,11 +301,46 @@ function resolvePersonIds(
   return resolved;
 }
 
-/** The note and the People/Schedule rows for a freshly inserted event. Returns false on any failure. */
+function toOrgRow(o: OrgInput) {
+  return {
+    name: o.name,
+    kind: o.kind,
+    tier_label: o.tier_label || null,
+    logo_path: o.logo_path || null,
+    link_url: o.link_url || null,
+    booth: o.booth || null,
+    slot_starts_at: o.slot_starts_at || null,
+  };
+}
+
+function toPrizeRow(p: PrizeInput) {
+  return {
+    place_label: p.place_label,
+    amount_lkr: p.amount_lkr ?? null,
+    description: p.description || null,
+  };
+}
+
+function toFaqRow(q: FaqInput) {
+  return {
+    kind: q.kind,
+    question: q.question,
+    answer: q.answer || null,
+  };
+}
+
+/** The note and section rows for a freshly inserted event. Returns false on any failure. */
 async function writeSections(
   supabase: Awaited<ReturnType<typeof createUserClient>>,
   eventId: string,
-  sections: { submitter_note?: string; people?: PersonInput[]; schedule?: ScheduleItemInput[] },
+  sections: {
+    submitter_note?: string;
+    people?: PersonInput[];
+    schedule?: ScheduleItemInput[];
+    orgs?: OrgInput[];
+    prizes?: PrizeInput[];
+    faqs?: FaqInput[];
+  },
 ): Promise<boolean> {
   let ok = true;
   if (sections.submitter_note) {
@@ -293,6 +361,7 @@ async function writeSections(
       role: p.role,
       title: p.title || null,
       link_url: p.link_url || null,
+      ...(p.photo_path ? { photo_path: p.photo_path } : {}),
       // consent is app-side only (FR-TYPE-13), not stored
     }));
     const { data: insertedPeople, error } = await supabase
@@ -325,6 +394,30 @@ async function writeSections(
       ok = false;
     }
   }
+  if (sections.orgs?.length) {
+    const rows = sections.orgs.map((o, idx) => ({ event_id: eventId, sort: idx, ...toOrgRow(o) }));
+    const { error } = await supabase.from("event_orgs").insert(rows);
+    if (error) {
+      console.error("event_orgs write failed", error.message);
+      ok = false;
+    }
+  }
+  if (sections.prizes?.length) {
+    const rows = sections.prizes.map((p, idx) => ({ event_id: eventId, sort: idx, ...toPrizeRow(p) }));
+    const { error } = await supabase.from("event_prizes").insert(rows);
+    if (error) {
+      console.error("event_prizes write failed", error.message);
+      ok = false;
+    }
+  }
+  if (sections.faqs?.length) {
+    const rows = sections.faqs.map((q, idx) => ({ event_id: eventId, sort: idx, ...toFaqRow(q) }));
+    const { error } = await supabase.from("event_faq").insert(rows);
+    if (error) {
+      console.error("event_faq write failed", error.message);
+      ok = false;
+    }
+  }
   return ok;
 }
 
@@ -333,6 +426,7 @@ type ExistingPersonRow = {
   name: string;
   role: string;
   title: string | null;
+  photo_path: string | null;
   link_url: string | null;
 };
 
@@ -356,18 +450,86 @@ function sameStringArray(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
 }
 
+async function diffSimpleSection<
+  T extends { id?: string },
+  E extends { id: string },
+>(
+  supabase: Awaited<ReturnType<typeof createUserClient>>,
+  table: "event_orgs" | "event_prizes" | "event_faq",
+  eventId: string,
+  selectCols: string,
+  incoming: T[],
+  normalize: (item: T, sort: number) => Record<string, unknown>,
+  isChanged: (existing: E, normalized: Record<string, unknown>) => boolean,
+): Promise<boolean> {
+  const { data: existingData, error: readErr } = await supabase
+    .from(table)
+    .select(selectCols)
+    .eq("event_id", eventId);
+  if (readErr) {
+    console.error(`${table} read failed`, readErr.message);
+    return false;
+  }
+  const existing = (existingData ?? []) as unknown as E[];
+  const existingById = new Map(existing.map((r) => [r.id, r]));
+  const keptIds = new Set<string>();
+  const toInsert: Record<string, unknown>[] = [];
+
+  for (let i = 0; i < incoming.length; i++) {
+    const item = incoming[i];
+    const normalized = normalize(item, i);
+    const prev = item.id ? existingById.get(item.id) : undefined;
+    if (prev) {
+      keptIds.add(prev.id);
+      if (isChanged(prev, normalized)) {
+        const { error: updErr } = await supabase.from(table).update(normalized).eq("id", prev.id);
+        if (updErr) {
+          console.error(`${table} update failed`, updErr.message);
+          return false;
+        }
+      }
+    } else {
+      toInsert.push({ event_id: eventId, ...normalized });
+    }
+  }
+
+  if (toInsert.length > 0) {
+    const { error: insErr } = await supabase.from(table).insert(toInsert);
+    if (insErr) {
+      console.error(`${table} insert failed`, insErr.message);
+      return false;
+    }
+  }
+
+  const removedIds = existing.filter((r) => !keptIds.has(r.id)).map((r) => r.id);
+  if (removedIds.length > 0) {
+    const { error: delErr } = await supabase.from(table).delete().in("id", removedIds);
+    if (delErr) {
+      console.error(`${table} delete failed`, delErr.message);
+      return false;
+    }
+  }
+  return true;
+}
+
 /**
- * Diff-update People/Schedule rows for an existing event so unchanged rows keep their IDs and
+ * Diff-update section rows for an existing event so unchanged rows keep their IDs and
  * don't fire re-review triggers (FR-SUB-8). Returns false on any failure.
  */
 async function writeEditSections(
   supabase: Awaited<ReturnType<typeof createUserClient>>,
   eventId: string,
-  sections: { people?: PersonInput[] | null; schedule?: ScheduleItemInput[] | null },
+  sections: {
+    people?: PersonInput[] | null;
+    schedule?: ScheduleItemInput[] | null;
+    orgs?: OrgInput[] | null;
+    prizes?: PrizeInput[] | null;
+    faqs?: FaqInput[] | null;
+  },
 ): Promise<boolean> {
   const { data: existingPeopleData, error: peopleReadErr } = await supabase
     .from("event_people")
-    .select("id, name, role, title, link_url")
+    .select("id, name, role, title, photo_path, link_url")
     .eq("event_id", eventId);
   if (peopleReadErr) {
     console.error("event_people read failed", peopleReadErr.message);
@@ -387,6 +549,7 @@ async function writeEditSections(
         name: p.name,
         role: p.role,
         title: p.title || null,
+        photo_path: p.photo_path || null,
         link_url: p.link_url || null,
       };
       const existing = p.id ? existingPeopleById.get(p.id) : undefined;
@@ -397,6 +560,7 @@ async function writeEditSections(
           existing.name !== normalized.name ||
           existing.role !== normalized.role ||
           (existing.title ?? null) !== normalized.title ||
+          (existing.photo_path ?? null) !== normalized.photo_path ||
           (existing.link_url ?? null) !== normalized.link_url;
         if (changed) {
           const { error: updErr } = await supabase
@@ -515,6 +679,80 @@ async function writeEditSections(
       console.error("event_people delete failed", delErr.message);
       return false;
     }
+  }
+
+  if (sections.orgs !== undefined && sections.orgs !== null) {
+    const ok = await diffSimpleSection<
+      OrgInput,
+      {
+        id: string;
+        name: string;
+        kind: string;
+        tier_label: string | null;
+        logo_path: string | null;
+        link_url: string | null;
+        booth: string | null;
+        slot_starts_at: string | null;
+        sort: number;
+      }
+    >(
+      supabase,
+      "event_orgs",
+      eventId,
+      "id, name, kind, tier_label, logo_path, link_url, booth, slot_starts_at, sort",
+      sections.orgs,
+      (o, sort) => ({ sort, ...toOrgRow(o) }),
+      (e, n) =>
+        e.name !== n.name ||
+        e.kind !== n.kind ||
+        (e.tier_label ?? null) !== n.tier_label ||
+        (e.logo_path ?? null) !== n.logo_path ||
+        (e.link_url ?? null) !== n.link_url ||
+        (e.booth ?? null) !== n.booth ||
+        !sameInstant(e.slot_starts_at, (n.slot_starts_at as string | null) ?? null) ||
+        e.sort !== n.sort,
+    );
+    if (!ok) return false;
+  }
+
+  if (sections.prizes !== undefined && sections.prizes !== null) {
+    const ok = await diffSimpleSection<
+      PrizeInput,
+      { id: string; place_label: string; amount_lkr: number | null; description: string | null; sort: number }
+    >(
+      supabase,
+      "event_prizes",
+      eventId,
+      "id, place_label, amount_lkr, description, sort",
+      sections.prizes,
+      (p, sort) => ({ sort, ...toPrizeRow(p) }),
+      (e, n) =>
+        e.place_label !== n.place_label ||
+        (e.amount_lkr ?? null) !== n.amount_lkr ||
+        (e.description ?? null) !== n.description ||
+        e.sort !== n.sort,
+    );
+    if (!ok) return false;
+  }
+
+  if (sections.faqs !== undefined && sections.faqs !== null) {
+    const ok = await diffSimpleSection<
+      FaqInput,
+      { id: string; kind: string; question: string; answer: string | null; sort: number }
+    >(
+      supabase,
+      "event_faq",
+      eventId,
+      "id, kind, question, answer, sort",
+      sections.faqs,
+      (q, sort) => ({ sort, ...toFaqRow(q) }),
+      (e, n) =>
+        e.kind !== n.kind ||
+        e.question !== n.question ||
+        (e.answer ?? null) !== n.answer ||
+        e.sort !== n.sort,
+    );
+    if (!ok) return false;
   }
 
   return true;

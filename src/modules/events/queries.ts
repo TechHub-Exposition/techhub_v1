@@ -60,6 +60,37 @@ export type EventScheduleItem = {
   sort: number;
 };
 
+/** Full organisation row for detail page rendering (FR-TYPE-4). */
+export type EventOrg = {
+  id: string;
+  name: string;
+  kind: "sponsor" | "partner" | "exhibitor";
+  tier_label: string | null;
+  logo_path: string | null;
+  link_url: string | null;
+  booth: string | null;
+  slot_starts_at: string | null;
+  sort: number;
+};
+
+/** Full prize row for detail page rendering (FR-TYPE-5). */
+export type EventPrize = {
+  id: string;
+  place_label: string;
+  amount_lkr: number | null;
+  description: string | null;
+  sort: number;
+};
+
+/** Full FAQ / rule row for detail page rendering (FR-TYPE-6). */
+export type EventFaq = {
+  id: string;
+  kind: "faq" | "rule";
+  question: string;
+  answer: string | null;
+  sort: number;
+};
+
 export type EventDetail = {
   id: string;
   slug: string;
@@ -110,6 +141,12 @@ export type EventDetail = {
   people?: EventPerson[];
   /** Full schedule data for detail page sections (FR-TYPE-10). */
   schedule?: EventScheduleItem[];
+  /** Full organisations data for detail page sections (FR-TYPE-4). */
+  orgs?: EventOrg[];
+  /** Full prizes data for detail page sections (FR-TYPE-5). */
+  prizes?: EventPrize[];
+  /** Full FAQ/rule data for detail page sections (FR-TYPE-6). */
+  faqs?: EventFaq[];
 };
 
 export type RawCardRow = {
@@ -224,25 +261,61 @@ function performersFromPeople(people: EventPerson[]): EventParty[] {
     .map((p) => ({ name: p.name, url: p.link_url }));
 }
 
-/** Sponsors for structured data. RLS makes them as visible as the parent event. */
-async function loadSponsors(
+function sponsorsFromOrgs(orgs: EventOrg[]): EventParty[] {
+  return orgs
+    .filter((o) => o.kind === "sponsor")
+    .map((o) => ({ name: o.name, url: o.link_url }));
+}
+
+/** Load full organisations data for detail page sections and JSON-LD sponsors. */
+async function loadOrgs(
   supabase: ReturnType<typeof createPublicClient>,
   eventId: string,
-): Promise<EventParty[]> {
+): Promise<EventOrg[]> {
   const { data, error } = await supabase
     .from("event_orgs")
-    .select("name, link_url")
+    .select("id, name, kind, tier_label, logo_path, link_url, booth, slot_starts_at, sort")
     .eq("event_id", eventId)
-    .eq("kind", "sponsor")
     .order("sort");
   if (error) {
-    console.error("loadSponsors failed:", error);
+    console.error("loadOrgs failed:", error);
     throw new Error(error.message);
   }
-  return (data ?? []).map((r: { name: string; link_url: string | null }) => ({
-    name: r.name,
-    url: r.link_url,
-  }));
+  return (data ?? []) as EventOrg[];
+}
+
+/** Load full prizes data for detail page sections. */
+async function loadPrizes(
+  supabase: ReturnType<typeof createPublicClient>,
+  eventId: string,
+): Promise<EventPrize[]> {
+  const { data, error } = await supabase
+    .from("event_prizes")
+    .select("id, place_label, amount_lkr, description, sort")
+    .eq("event_id", eventId)
+    .order("sort");
+  if (error) {
+    console.error("loadPrizes failed:", error);
+    throw new Error(error.message);
+  }
+  return (data ?? []) as EventPrize[];
+}
+
+/** Load full FAQ / rule data for detail page sections. */
+async function loadFaqs(
+  supabase: ReturnType<typeof createPublicClient>,
+  eventId: string,
+): Promise<EventFaq[]> {
+  const { data, error } = await supabase
+    .from("event_faq")
+    .select("id, kind, question, answer, sort")
+    .eq("event_id", eventId)
+    .order("sort");
+  if (error) {
+    console.error("loadFaqs failed:", error);
+    throw new Error(error.message);
+  }
+  return (data ?? []) as EventFaq[];
 }
 
 /** Load full people data for detail page sections. */
@@ -500,15 +573,17 @@ export const getPublicEventBySlug = cache(async (slug: string): Promise<EventDet
   if (!data) return null;
 
   const row = data as unknown as RawDetailRow;
-  const [{ subtypeName, topicLabels }, sponsors, { data: countsData }, people, schedule] = await Promise.all([
+  const [{ subtypeName, topicLabels }, orgs, { data: countsData }, people, schedule, prizes, faqs] = await Promise.all([
     resolveLookupLabels(supabase, row),
-    loadSponsors(supabase, row.id),
+    loadOrgs(supabase, row.id),
     // FR-RX-3: public counts only, through the aggregate RPC - never the reactions table itself.
     supabase.rpc("event_reaction_counts", { p_event_ids: [row.id] }),
     loadPeople(supabase, row.id),
     loadSchedule(supabase, row.id),
+    loadPrizes(supabase, row.id),
+    loadFaqs(supabase, row.id),
   ]);
-  const sections = { performers: performersFromPeople(people), sponsors };
+  const sections = { performers: performersFromPeople(people), sponsors: sponsorsFromOrgs(orgs) };
   const countsRow = (countsData as { interested: number; going: number }[] | null)?.[0];
   const counts = { interested: countsRow?.interested ?? 0, going: countsRow?.going ?? 0 };
 
@@ -517,7 +592,7 @@ export const getPublicEventBySlug = cache(async (slug: string): Promise<EventDet
   const { data: commentsData } = await supabase.rpc("list_comments", { p_event_id: row.id });
   const comments = ((commentsData ?? []) as RawListCommentsRow[]).map(mapCommentRow);
 
-  return { ...mapDetailRow(row, subtypeName, topicLabels, sections, counts, comments), people, schedule };
+  return { ...mapDetailRow(row, subtypeName, topicLabels, sections, counts, comments), people, schedule, orgs, prizes, faqs };
 });
 
 /** The calendar download only needs times, title and location. It never loads event discussion. */
@@ -593,13 +668,15 @@ export async function getRestrictedEventBySlug(slug: string): Promise<EventDetai
 
   const row = data as unknown as RawDetailRow;
   const publicClient = createPublicClient();
-  const [{ subtypeName, topicLabels }, sponsors, people, schedule] = await Promise.all([
+  const [{ subtypeName, topicLabels }, orgs, people, schedule, prizes, faqs] = await Promise.all([
     resolveLookupLabels(publicClient, row),
-    loadSponsors(supabase, row.id),
+    loadOrgs(supabase, row.id),
     loadPeople(supabase, row.id),
     loadSchedule(supabase, row.id),
+    loadPrizes(supabase, row.id),
+    loadFaqs(supabase, row.id),
   ]);
-  const sections = { performers: performersFromPeople(people), sponsors };
+  const sections = { performers: performersFromPeople(people), sponsors: sponsorsFromOrgs(orgs) };
   // A preview of a pending/rejected event: reactions and comments only apply once it's approved.
-  return { ...mapDetailRow(row, subtypeName, topicLabels, sections, { interested: 0, going: 0 }, []), people, schedule };
+  return { ...mapDetailRow(row, subtypeName, topicLabels, sections, { interested: 0, going: 0 }, []), people, schedule, orgs, prizes, faqs };
 }
