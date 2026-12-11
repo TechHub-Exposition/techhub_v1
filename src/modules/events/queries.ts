@@ -21,6 +21,7 @@ export type EventCard = EventSummary & {
   typeName: string;
   subtype: string | null;
   subtypeName: string | null;
+  tags?: string[];
   city: string | null;
   mode: EventDetail["mode"];
   priceLkr: number | null;
@@ -129,6 +130,7 @@ type RawFeedCardRow = RawCardRow & {
   ends_at: string;
   type: string;
   subtype: string | null;
+  tags: string[] | null;
   city: string | null;
   mode: EventDetail["mode"];
   price_lkr: number | null;
@@ -347,7 +349,7 @@ function mapDetailRow(
 export const EVENT_CARD_SELECT =
   "slug, title, starts_at, auto_approved, host_page:pages(name, verified), submitter:profiles!events_submitted_by_fkey(display_name, verified)";
 
-const FEED_CARD_SELECT = "slug, title, summary, starts_at, auto_approved, host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), ends_at, type, subtype, city, mode, price_lkr, cover_path, event_type:event_types(name), event_subtype:event_subtypes!events_subtype_fk(name), event_city:cities(name)";
+const FEED_CARD_SELECT = "slug, title, summary, starts_at, auto_approved, host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), ends_at, type, subtype, tags, city, mode, price_lkr, cover_path, event_type:event_types(name), event_subtype:event_subtypes!events_subtype_fk(name), event_city:cities(name)";
 
 export async function getSearchFeedCards(slugs: string[]): Promise<EventCard[]> {
   if (!slugs.length) return [];
@@ -359,7 +361,7 @@ export async function getSearchFeedCards(slugs: string[]): Promise<EventCard[]> 
     const row = bySlug.get(slug);
     if (!row) return [];
     return [{ ...mapCardRow(row), summary: row.summary, endsAt: row.ends_at, type: row.type,
-      typeName: row.event_type?.name ?? row.type, subtype: row.subtype, subtypeName: row.event_subtype?.name ?? row.subtype,
+      typeName: row.event_type?.name ?? row.type, subtype: row.subtype, subtypeName: row.event_subtype?.name ?? row.subtype, tags: row.tags ?? [],
       city: row.event_city?.name ?? row.city, mode: row.mode, priceLkr: row.price_lkr, coverPath: row.cover_path,
       hostHref: row.host_page?.handle ? `/p/${row.host_page.handle}` : row.submitter?.handle ? `/u/${row.submitter.handle}` : null }];
   });
@@ -430,6 +432,7 @@ export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCu
       typeName: row.event_type?.name ?? row.type,
       subtype: row.subtype,
       subtypeName: row.event_subtype?.name ?? row.subtype,
+      tags: row.tags ?? [],
       city: row.event_city?.name ?? row.city,
       mode: row.mode,
       priceLkr: row.price_lkr,

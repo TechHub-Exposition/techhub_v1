@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { CommentSection, ReactionButtons, ReportEventButton } from "@/modules/engagement";
+import { CommentSection, ReportEventButton } from "@/modules/engagement";
 import { publicEnv } from "@/lib/env";
 import { formatEventDateTimeSlt } from "@/lib/format-slt";
 import {
@@ -17,11 +17,17 @@ import { formatCalendarLocation, googleCalendarUrl } from "./calendar";
 import { EventCalendarMenu } from "./event-calendar-menu";
 import { EventShareMenu } from "./event-card-share";
 import { eventCardImage } from "./format";
+import { eventDescriptionPreview } from "./description-preview";
+import { EventCountdown } from "./event-countdown";
 import { eventFacetLinks } from "./landing";
 import { eventIcsPath } from "./paths";
 import type { EventCard, EventDetail } from "./queries";
 import { SectionRender } from "./section-render";
 import { eventCanonicalUrl } from "./share";
+
+function FactIcon({ name, mode }: { name: "date" | "mode" | "location" | "price" | "people" | "institution"; mode?: EventDetail["mode"] }) {
+  return <svg className="event-fact-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{name === "date" ? <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></> : name === "mode" ? (mode === "in_person" ? <><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></> : mode === "online" ? <><rect x="3" y="5" width="13" height="14" rx="2" /><path d="m16 10 5-3v10l-5-3" /></> : <><rect x="3" y="4" width="18" height="13" rx="2" /><circle cx="12" cy="10" r="2" /><path d="M8.5 15a3.5 3.5 0 0 1 7 0M9 20h6" /></>) : name === "location" ? <><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></> : name === "price" ? <><path d="M20 12 12 20l-9-9V4h7z" /><circle cx="7.5" cy="8.5" r="1" /></> : name === "people" ? <><circle cx="9" cy="8" r="3" /><path d="M3 20a6 6 0 0 1 12 0M17 11a3 3 0 1 0-1-5.8M17 14a5 5 0 0 1 4 5" /></> : <><path d="m3 9 9-5 9 5M5 10v8m5-8v8m4-8v8m5-8v8M3 20h18" /></>}</svg>;
+}
 
 function RegistrationButton({
   registrationMode,
@@ -115,6 +121,7 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
       : `/u/${event.hostHandle}`
     : null;
   const canonicalEventUrl = eventCanonicalUrl(event.slug);
+  const descriptionPreview = eventDescriptionPreview(event.descriptionMd);
   const calendarUrl = googleCalendarUrl({
     title: event.title,
     startsAt: event.startsAt,
@@ -172,7 +179,14 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
         <h1 className="text-3xl font-bold text-fg sm:text-4xl">{event.title}</h1>
         <p className="text-base text-fg-muted">{event.summary}</p>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        {event.hostName ? (
+          <div className="event-detail-host flex flex-wrap items-center gap-2 text-sm text-fg">
+            <span className="text-fg-muted">{messages.eventDetail.hostedBy}</span>
+            {hostHref ? <Link href={hostHref} className="font-bold text-gold-200 hover:underline">{event.hostName}</Link> : <span className="font-bold">{event.hostName}</span>}
+            <VerifiedBadge verified={event.hostVerified} />
+          </div>
+        ) : null}
+        <div className="event-detail-chips flex flex-wrap items-center gap-2 text-xs">
           <span className="rounded-full bg-gold-400/15 px-2.5 py-0.5 font-medium text-gold-200">
             {event.typeName}
           </span>
@@ -186,81 +200,41 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
               {topic.name}
             </span>
           ))}
+          {event.tags.map((tag) => <span key={tag} className="rounded-full border border-line px-2.5 py-0.5 text-fg-muted">#{tag}</span>)}
         </div>
-
-        {event.hostName ? (
-          <div className="flex flex-wrap items-center gap-2 text-sm text-fg">
-            <span className="text-fg-muted">{messages.eventDetail.hostedBy}</span>
-            {hostHref ? (
-              <Link href={hostHref} className="font-medium text-gold-200 hover:underline">
-                {event.hostName}
-              </Link>
-            ) : (
-              <span className="font-medium">{event.hostName}</span>
-            )}
-            <VerifiedBadge verified={event.hostVerified} />
-          </div>
-        ) : null}
-
-        {/* FR-RX-1, FR-RX-2: Interested/Going, only for the publicly live event */}
-        {event.status === "approved" ? (
-          <ReactionButtons
-            eventId={event.id}
-            interestedCount={event.interestedCount}
-            goingCount={event.goingCount}
-          />
-        ) : null}
-
-        {!ended ? (
-          <div className="hidden pt-2 md:block">
-            <RegistrationButton
-              registrationMode={event.registrationMode}
-              registrationUrl={event.registrationUrl}
-            />
-          </div>
-        ) : null}
-
-        {/* FR-CAL-1, FR-SHARE-1, FR-SHARE-2: Share for approved events; Add to calendar only before it ends */}
-        {event.status === "approved" && !event.cancelledAt ? (
-          <div className="flex flex-wrap items-start gap-2 pt-1">
-            {!ended ? (
-              <EventCalendarMenu
-                title={event.title}
-                icsPath={eventIcsPath(event.slug)}
-                googleUrl={calendarUrl}
-                variant="detail"
-              />
-            ) : null}
-            <EventShareMenu title={event.title} url={canonicalEventUrl} variant="detail" />
-          </div>
-        ) : null}
         </div>
-        <div className="event-detail-poster"><Image src={coverUrl ?? eventCardImage(event.slug)} alt={coverUrl ? event.title : ""} width={600} height={600} unoptimized /></div>
+        <div className="event-detail-media">
+          <div className="event-detail-poster"><Image src={coverUrl ?? eventCardImage(event.slug)} alt={coverUrl ? event.title : ""} width={600} height={600} unoptimized /></div>
+          {event.status === "approved" && !event.cancelledAt && <div className="event-detail-media-actions">
+            <EventShareMenu title={event.title} url={canonicalEventUrl} />
+            {!ended && <EventCalendarMenu title={event.title} icsPath={eventIcsPath(event.slug)} googleUrl={calendarUrl} />}
+          </div>}
+        </div>
       </header>
 
       {/* Core metadata grid (FR-EVT-1) */}
       <section className="card event-detail-facts">
         <h2>{messages.eventDetail.informationHeading}</h2>
         <div className="grid gap-5 sm:grid-cols-2">
-        <div>
+        <div className="event-fact"><FactIcon name="date" /><div>
           <p className="text-xs uppercase tracking-wide text-fg-muted">
             {messages.eventDetail.startsLabel}
           </p>
           <p className="mt-1 text-sm text-fg">{formatEventDateTimeSlt(event.startsAt)}</p>
-        </div>
+        </div></div>
 
-        <div>
+        <div className="event-fact"><FactIcon name="date" /><div>
           <p className="text-xs uppercase tracking-wide text-fg-muted">
             {messages.eventDetail.endsLabel}
           </p>
           <p className="mt-1 text-sm text-fg">{formatEventDateTimeSlt(event.endsAt)}</p>
-        </div>
+        </div></div>
 
-        <div>
+        <div className="event-fact"><FactIcon name="mode" mode={event.mode} /><div>
           <p className="text-xs uppercase tracking-wide text-fg-muted">{messages.eventDetail.formatLabel}</p>
           <p className="mt-1 text-sm text-fg">{messages.eventDetail.formats[event.mode]}</p>
-        </div>
-        <div>
+        </div></div>
+        <div className="event-fact"><FactIcon name="location" /><div>
           <p className="text-xs uppercase tracking-wide text-fg-muted">
             {event.mode === "online"
               ? messages.eventDetail.onlineLabel
@@ -294,15 +268,15 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
               ) : null}
             </div>
           )}
-        </div>
+        </div></div>
 
         {event.mode === "hybrid" && isSafeHttpsUrl(event.onlineUrl) ? (
-          <div>
+          <div className="event-fact"><FactIcon name="mode" mode="online" /><div>
             <p className="text-xs uppercase tracking-wide text-fg-muted">{messages.eventDetail.onlineLabel}</p>
             <a href={event.onlineUrl} target="_blank" rel="noopener noreferrer nofollow ugc" className="mt-1 inline-block text-sm text-gold-400 underline hover:text-gold-200">{messages.eventDetail.joinOnline}</a>
-          </div>
+          </div></div>
         ) : null}
-        <div>
+        <div className="event-fact"><FactIcon name="price" /><div>
           <p className="text-xs uppercase tracking-wide text-fg-muted">
             {messages.eventDetail.priceLabel}
           </p>
@@ -310,46 +284,37 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
             {event.priceLkr === null ? messages.eventDetail.priceNotSet : event.priceLkr > 0
               ? `LKR ${event.priceLkr.toLocaleString("en-LK")}` : messages.eventDetail.freePrice}
           </p>
-        </div>
+        </div></div>
 
         {event.capacity ? (
-          <div>
+          <div className="event-fact"><FactIcon name="people" /><div>
             <p className="text-xs uppercase tracking-wide text-fg-muted">
               {messages.eventDetail.capacityLabel}
             </p>
             <p className="mt-1 text-sm text-fg">{event.capacity}</p>
-          </div>
+          </div></div>
         ) : null}
 
         {event.institutionName ? (
-          <div>
+          <div className="event-fact"><FactIcon name="institution" /><div>
             <p className="text-xs uppercase tracking-wide text-fg-muted">
               {messages.eventDetail.institutionLabel}
             </p>
             <p className="mt-1 text-sm text-fg">{event.institutionName}</p>
-          </div>
+          </div></div>
         ) : null}
         </div>
       </section>
 
       {/* Safe Markdown Description (SEC-8) */}
       {event.descriptionMd ? (
-        <section className="card flex flex-col gap-3">
+        <section id="event-description" className="card event-description flex flex-col gap-3">
           <h2 className="text-lg font-semibold text-fg">{messages.eventDetail.aboutHeading}</h2>
-          <SafeMarkdown content={event.descriptionMd} />
+          {descriptionPreview ? <div className="event-description-expandable"><div className="event-description-preview"><SafeMarkdown content={descriptionPreview} /></div><details><summary><span className="event-show-more">{messages.eventCard.showMore}</span><span className="event-show-less">{messages.eventCard.showLess}</span></summary><SafeMarkdown content={event.descriptionMd} /></details></div> : <SafeMarkdown content={event.descriptionMd} />}
         </section>
       ) : null}
 
-      {/* Tags */}
-      {event.tags.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
-          {event.tags.map((tag) => (
-            <span key={tag} className="rounded-md bg-surface-2 px-2.5 py-1 text-xs text-fg-muted">
-              #{tag}
-            </span>
-          ))}
-        </div>
-      ) : null}
+      {!event.descriptionMd && event.tags.length > 0 ? <span id="event-description" /> : null}
 
       {/* FR-EVT-1: link to an external album of past editions; Techhub hosts no event photos */}
       {isSafeHttpsUrl(event.photoAlbumUrl) ? (
@@ -441,6 +406,7 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
           <RegistrationButton registrationMode={event.registrationMode} registrationUrl={event.registrationUrl} className="btn-solid w-full justify-center" />
         </section>
       ) : null}
+      {!ended && !event.cancelledAt && <EventCountdown startsAt={event.startsAt} />}
       <nav className="event-sidebar-panel" aria-label={messages.landing.facetsHeading}>
         <h2>{messages.landing.facetsHeading}</h2>
         <div className="event-sidebar-facets">

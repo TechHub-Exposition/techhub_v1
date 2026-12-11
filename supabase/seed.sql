@@ -44,26 +44,26 @@ insert into public.events (id, slug, type, subtype, topics, title, summary, desc
   approved_by, approved_at)
 values
   ('00000000-0000-4000-c000-000000000001', null, 'meetups', 'community-meetup', array['web', 'cloud-devops'],
-   'Colombo Devs Monthly Meetup', 'Talks on web performance and serverless, plus networking over tea.',
-   'Two talks and open networking. Details at https://example.com/colombo-devs.',
+   'Colombo Devs Monthly Meetup', 'Sample meetup: talks on web performance and serverless, followed by networking.',
+   E'This sample event brings developers together for two practical talks and an informal community discussion.\n\n## What to expect\n\n- A practical introduction to web performance\n- Lessons from deploying serverless applications\n- Time to meet other developers over tea\n\nAll experience levels are welcome. This listing is fictional and registration is a placeholder.',
    now() + interval '7 days', now() + interval '7 days 3 hours', 'in_person', 'Hatch Works', 'Colombo 01',
    'colombo', null, 'url', 'https://example.com/register/meetup', 0, 120, array['javascript', 'serverless'],
    '{}', '00000000-0000-4000-b000-000000000001', null, 'approved', true, null,
    '00000000-0000-4000-a000-000000000002', '00000000-0000-4000-a000-000000000002', null, now()),
   ('00000000-0000-4000-c000-000000000002', null, 'hackathons', 'ctf', array['security'],
-   'Island CTF Qualifier', 'An online jeopardy-style CTF for university teams across Sri Lanka.',
-   null, now() + interval '14 days', now() + interval '15 days', 'online', null, null, null,
-   'https://example.com/ctf/play', 'url', 'https://example.com/ctf/register', null, null, array['ctf'],
-   '{"team_size_min": 2, "team_size_max": 4, "ctf_format": "jeopardy", "platform_url": "https://example.com/ctf/play"}',
+   'Island CTF Qualifier', 'Sample hackathon: an online security challenge for university teams.',
+   E'This fictional capture-the-flag event invites teams to solve beginner-friendly security challenges online.\n\n## Challenge areas\n\n- Web security and cryptography\n- Digital forensics and reverse engineering\n- A final scoreboard and community walkthrough\n\nTeams of two to four can participate. Links and prizes are examples only.', now() + interval '14 days', now() + interval '15 days', 'online', null, null, null,
+   'https://example.com/ctf/play', 'url', 'https://example.com/ctf/register', 0, 200, array['ctf'],
+   '{"team_size_min": 2, "team_size_max": 4, "eligibility": "University students and recent graduates", "ctf_format": "jeopardy", "platform_url": "https://example.com/ctf/play"}',
    '00000000-0000-4000-b000-000000000002',
    (select id from public.institutions where slug = 'university-of-moratuwa'), 'approved', false, null,
    '00000000-0000-4000-a000-000000000003', '00000000-0000-4000-a000-000000000003',
    '00000000-0000-4000-a000-000000000001', now()),
   ('00000000-0000-4000-c000-000000000003', null, 'workshops', 'hands-on', array['ai-ml', 'data'],
-   'Intro to LLM Apps Workshop', 'A hands-on afternoon building a small retrieval app with open models.',
-   null, now() + interval '10 days', now() + interval '10 days 4 hours', 'hybrid', 'SLIIT Malabe', null,
+   'Intro to LLM Apps Workshop', 'Sample workshop: build a small retrieval app with open models.',
+   E'This fictional hands-on workshop walks through a small question-answering application using a document collection and an open model.\n\n## You will practice\n\n- Preparing a small document collection\n- Retrieving relevant passages for a question\n- Testing and improving the response\n\nBring a laptop and basic Python knowledge. The venue and registration link are examples.', now() + interval '10 days', now() + interval '10 days 4 hours', 'hybrid', 'SLIIT Malabe', 'Malabe',
    'malabe', 'https://example.com/stream', 'url', 'https://example.com/register/llm', 2500, 40,
-   array['llm', 'python'], '{"level": "beginner", "what_to_bring": "A laptop"}', null,
+   array['llm', 'python'], '{"level": "beginner", "prerequisites": "Basic Python knowledge", "what_to_bring": "A laptop with Python installed"}', null,
    (select id from public.institutions where slug = 'sliit'), 'approved', false, null,
    '00000000-0000-4000-a000-000000000003', '00000000-0000-4000-a000-000000000003',
    '00000000-0000-4000-a000-000000000001', now()),
@@ -215,12 +215,35 @@ values
    '00000000-0000-4000-a000-000000000001', now());
 
 insert into public.event_people (event_id, name, role, title, link_url, sort) values
-  ('00000000-0000-4000-c000-000000000001', 'Speaker One', 'speaker', 'Engineer, Example Co', null, 1),
-  ('00000000-0000-4000-c000-000000000002', 'Judge One', 'judge', 'Security lead', 'https://example.com/judge', 1);
+  ('00000000-0000-4000-c000-000000000001', 'Amara Silva', 'speaker', 'Software engineer (sample)', null, 1),
+  ('00000000-0000-4000-c000-000000000001', 'Nimal Perera', 'speaker', 'Cloud developer (sample)', null, 2),
+  ('00000000-0000-4000-c000-000000000002', 'Kavindi Fernando', 'judge', 'Security engineer (sample)', null, 1),
+  ('00000000-0000-4000-c000-000000000002', 'Ravi Jayasinghe', 'mentor', 'Security researcher (sample)', null, 2),
+  ('00000000-0000-4000-c000-000000000003', 'Tharushi De Silva', 'instructor', 'Machine learning engineer (sample)', null, 1);
 insert into public.event_schedule (event_id, starts_at, ends_at, title, sort)
 select id, starts_at, starts_at + interval '1 hour', 'Talks', 1 from public.events
 where id = '00000000-0000-4000-c000-000000000001';
+insert into public.event_schedule (event_id, starts_at, ends_at, title, description, sort)
+select id, starts_at + interval '1 hour', starts_at + interval '2 hours', 'Serverless in practice', 'A short talk followed by questions.', 2 from public.events where id = '00000000-0000-4000-c000-000000000001'
+union all
+select id, starts_at + interval '2 hours', ends_at, 'Community networking', 'Meet fellow attendees and continue the discussion.', 3 from public.events where id = '00000000-0000-4000-c000-000000000001'
+union all
+select id, starts_at, starts_at + interval '1 hour', 'Welcome and challenge briefing', 'Meet the organisers and learn how the challenge works.', 1 from public.events where id = '00000000-0000-4000-c000-000000000002'
+union all
+select id, starts_at + interval '1 hour', ends_at, 'CTF challenges', 'Solve challenges with your team and submit flags.', 2 from public.events where id = '00000000-0000-4000-c000-000000000002'
+union all
+select id, starts_at, starts_at + interval '1 hour', 'Introduction and setup', 'Set up the tools and explore the example data.', 1 from public.events where id = '00000000-0000-4000-c000-000000000003'
+union all
+select id, starts_at + interval '1 hour', starts_at + interval '3 hours', 'Build the application', 'Work through retrieval and generation exercises.', 2 from public.events where id = '00000000-0000-4000-c000-000000000003'
+union all
+select id, starts_at + interval '3 hours', ends_at, 'Testing and questions', 'Compare results and discuss next steps.', 3 from public.events where id = '00000000-0000-4000-c000-000000000003';
 insert into public.event_prizes (event_id, place_label, amount_lkr, description, sort) values
   ('00000000-0000-4000-c000-000000000002', '1st place', 100000, 'Cash and swag', 1);
+insert into public.event_orgs (event_id, name, kind, tier_label, sort) values
+  ('00000000-0000-4000-c000-000000000002', 'Example Security Community', 'partner', 'Community partner', 1);
+insert into public.event_faq (event_id, kind, question, answer, sort) values
+  ('00000000-0000-4000-c000-000000000002', 'faq', 'Who can participate?', 'This sample challenge is for teams of two to four university students or recent graduates.', 1),
+  ('00000000-0000-4000-c000-000000000002', 'rule', 'What are the rules?', 'Work only on the designated challenge systems and do not share flags with other teams.', 2),
+  ('00000000-0000-4000-c000-000000000003', 'faq', 'What should I bring?', 'Bring a laptop with Python installed and an interest in building a small application.', 1);
 update public.event_review set rejection_reason = 'Registration link does not belong to the organiser.'
   where event_id = '00000000-0000-4000-c000-000000000005';
