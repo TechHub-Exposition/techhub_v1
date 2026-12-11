@@ -199,64 +199,73 @@ as $$
 declare
   v_uid uuid := auth.uid();
   v_admin boolean := private.is_admin();
+  v_page public.pages;
   v_trusted boolean;
-  v_recent integer;
 begin
-  new.id := coalesce(new.id, gen_random_uuid());
   new.created_at := now();
   new.updated_at := now();
 
+  if new.host_page_id is not null then
+    select * into v_page from public.pages where id = new.host_page_id;
+    if v_uid is not null and not v_admin
+       and (v_page.status is distinct from 'approved'
+            or not exists (select 1 from public.page_members
+                           where page_id = new.host_page_id and user_id = v_uid)) then
+      raise exception 'forbidden' using errcode = '42501', detail = 'host page not owned';
+    end if;
+    -- FR-PAGE-3: a page linked to an institution makes its events default to that institution.
+    if new.host_institution_id is null then
+      new.host_institution_id := v_page.institution_id;
+    end if;
+  end if;
+
   if v_uid is null then
-    new.slug := coalesce(new.slug, private.event_slug(new.title, new.starts_at, new.id));
-    if new.status = 'approved' and new.approved_at is null then
-      new.approved_at := now();
+    -- Migrations, seed and the CI import: values are trusted, but slugs are still generated.
+    if new.slug is null then
+      new.slug := private.event_slug(new.title, new.starts_at, new.id);
     end if;
     return new;
   end if;
 
+  new.slug := private.event_slug(new.title, new.starts_at, new.id);
+  new.submitted_by := v_uid;
+  new.created_by := v_uid;
+  new.status := 'pending';
+  new.auto_approved := false;
+  new.approved_by := null;
+  new.approved_at := null;
   new.cancelled_at := null;
   new.removed_at := null;
   new.previous_starts_at := null;
-  new.previous_mode := null;
-
-  new.created_by := v_uid;
-  new.submitted_by := coalesce(case when v_admin then new.submitted_by end, v_uid);
-
-  if not v_admin and new.host_page_id is not null
-     and not exists (
-       select 1 from public.pages p
-       join public.page_members m on m.page_id = p.id
-       where p.id = new.host_page_id and m.user_id = v_uid and p.status = 'approved'
-     ) then
-    raise exception 'forbidden' using errcode = '42501', detail = 'host page not owned';
-  end if;
-
-  if not v_admin then
-    new.host_institution_id := null;
-  end if;
-
-  new.slug := private.event_slug(new.title, new.starts_at, new.id);
 
   if v_admin then
+    -- FR-ADM-4: admin-created events are approved.
     new.status := 'approved';
-    new.auto_approved := false;
     new.approved_by := v_uid;
     new.approved_at := now();
     return new;
   end if;
 
   perform pg_advisory_xact_lock(hashtextextended('events:' || v_uid::text, 0));
-  select count(*) into v_recent from public.events
-  where created_by = v_uid and created_at > now() - interval '1 day';
-  if v_recent >= 5 then
+  if (select count(*) from public.events
+      where created_by = v_uid and created_at > now() - interval '1 day') >= 5 then
     raise exception 'rate_limited' using errcode = 'P0001';
   end if;
 
-  v_trusted := private.event_is_trusted(new.submitted_by, new.host_page_id);
-  new.status := case when v_trusted then 'approved' else 'pending' end;
-  new.auto_approved := v_trusted;
-  new.approved_by := null;
-  new.approved_at := case when v_trusted then now() else null end;
+  -- FR-VER-2: verified account ("Just me") or verified page owned by the submitter, at most
+  -- 5 auto-published events per day per account and per page.
+  v_trusted := private.event_is_trusted(v_uid, new.host_page_id)
+    and (select count(*) from public.events
+         where created_by = v_uid and auto_approved and created_at > now() - interval '1 day') < 5
+    and (new.host_page_id is null
+         or (select count(*) from public.events
+             where host_page_id = new.host_page_id and auto_approved
+               and created_at > now() - interval '1 day') < 5);
+  if v_trusted then
+    new.status := 'approved';
+    new.auto_approved := true;
+    new.approved_at := now();
+  end if;
   return new;
 end;
 $$;
@@ -599,7 +608,7 @@ begin
          case when c.deleted_at is null then p.handle end,
          case when c.deleted_at is null then p.display_name end,
          case when c.deleted_at is null then p.avatar_url end,
-         c.deleted_at is null and c.author_id is null,
+         c.deleted_at is null and c.author_id is null,   -- author_id is set null only by account deletion
          case when c.deleted_at is not null then null when c.hidden and not v_admin then null else c.body end,
          c.hidden, c.deleted_at is not null, c.created_at,
          c.deleted_at is null and (
@@ -614,7 +623,10 @@ begin
   from public.comments c
   left join public.profiles p on p.id = c.author_id
   where c.event_id = p_event_id
-  order by c.created_at asc;
+    and (c.deleted_at is null
+         or exists (select 1 from public.comments r where r.parent_id = c.id and r.deleted_at is null))
+  order by c.created_at, c.id
+  limit 1000;
 end;
 $$;
 
@@ -725,6 +737,43 @@ begin
 end;
 $$;
 
+-- FR-VER-4: verification does not survive a change of hands (owner added/changed/removed).
+create function private.page_members_after_owner_change()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_page_id uuid := coalesce(new.page_id, old.page_id);
+  v_owner_changed boolean := false;
+begin
+  if tg_op = 'INSERT' then
+    v_owner_changed := new.role = 'owner'
+      and exists (select 1 from public.page_members
+                  where page_id = v_page_id and role = 'owner' and user_id <> new.user_id);
+  elsif tg_op = 'UPDATE' then
+    v_owner_changed := (old.role = 'owner' or new.role = 'owner') and old.role is distinct from new.role;
+  elsif tg_op = 'DELETE' then
+    v_owner_changed := old.role = 'owner';
+  end if;
+
+  if v_owner_changed then
+    update public.pages
+    set verified = false, reconfirm_verification = true
+    where id = v_page_id and verified;
+  end if;
+  return null;
+end;
+$$;
+
+create trigger page_members_after_owner_change
+  after insert or update or delete on public.page_members
+  for each row execute function private.page_members_after_owner_change();
+
+revoke execute on function
+  public.list_page_members(uuid),
+  public.add_page_member(uuid, text, text),
+  public.remove_page_member(uuid, uuid)
+  from public, anon;
 grant execute on function public.list_comments(uuid) to anon, authenticated;
 grant execute on function
   public.list_page_members(uuid),
