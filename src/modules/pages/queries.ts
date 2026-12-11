@@ -29,6 +29,59 @@ type AdminListPagesRow = {
   owner_handle: string | null;
 };
 
+export type PageDetail = {
+  id: string;
+  handle: string;
+  name: string;
+  type: "university_club" | "company" | "community" | "event_series";
+  description: string;
+  logo_path: string | null;
+  links: Record<string, string>;
+  contact_email: string | null;
+  city: string | null;
+  status: "pending" | "approved" | "rejected";
+  verified: boolean;
+  institution: { name: string; slug: string } | null;
+  city_row: { name: string } | null;
+};
+
+const PAGE_DETAIL_SELECT =
+  "id, handle, name, type, description, logo_path, links, contact_email, city, status, verified, institution:institutions(name, slug), city_row:cities(name)";
+
+/**
+ * FR-PAGE-1: a page's full public profile (approved only), using the cookie-less client so the
+ * route stays ISR-cacheable (AGENTS.md rule 7).
+ */
+export async function getPublicPage(handle: string): Promise<PageDetail | null> {
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("pages")
+    .select(PAGE_DETAIL_SELECT)
+    .eq("handle", handle.toLowerCase())
+    .eq("status", "approved")
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return data as unknown as PageDetail;
+}
+
+/**
+ * FR-PAGE-1: the same profile for its owner or an admin even while pending/rejected (RLS already
+ * scopes this - pages_read allows status <> 'approved' only for owner_id/is_admin()). Dynamic
+ * routes only: reads the session.
+ */
+export async function getRestrictedPage(handle: string): Promise<PageDetail | null> {
+  const supabase = await createUserClient();
+  const { data, error } = await supabase
+    .from("pages")
+    .select(PAGE_DETAIL_SELECT)
+    .eq("handle", handle.toLowerCase())
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return data as unknown as PageDetail;
+}
+
 /**
  * Reads a public page's verification state using the cookie-less client (safe for ISR).
  */
@@ -85,4 +138,14 @@ export async function listMyPages(): Promise<MyPage[]> {
   const { data, error } = await supabase.rpc("my_pages").select("id, handle, name");
   if (error || !data) return [];
   return (Array.isArray(data) ? data : [data]) as MyPage[];
+}
+
+export type MyPageWithStatus = MyPage & { status: "pending" | "approved" | "rejected" };
+
+/** FR-PAGE-2 (#31): the owner's own pages list on /me/pages, status included. */
+export async function listMyPagesWithStatus(): Promise<MyPageWithStatus[]> {
+  const supabase = await createUserClient();
+  const { data, error } = await supabase.rpc("my_pages").select("id, handle, name, status");
+  if (error || !data) return [];
+  return (Array.isArray(data) ? data : [data]) as MyPageWithStatus[];
 }

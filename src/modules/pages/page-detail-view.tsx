@@ -1,0 +1,121 @@
+import Link from "next/link";
+import { messages } from "@/lib/messages/en";
+import { getHostname, isSafeHttpsUrl } from "@/lib/safe-url";
+import { VerifiedBadge } from "@/lib/verified-badge";
+import { eventPath, formatEventDate, type listPageHostedEvents } from "@/modules/events";
+import type { PageDetail } from "./queries";
+import { PAGE_LINK_KEYS } from "./schemas";
+
+type PageHostedEvents = Awaited<ReturnType<typeof listPageHostedEvents>>;
+
+const d = messages.pageDetail;
+const TYPE_LABEL: Record<PageDetail["type"], string> = {
+  university_club: messages.pageCreate.typeUniversityClub,
+  company: messages.pageCreate.typeCompany,
+  community: messages.pageCreate.typeCommunity,
+  event_series: messages.pageCreate.typeEventSeries,
+};
+
+export function PageDetailView({
+  page,
+  storageUrl,
+  events,
+}: {
+  page: PageDetail;
+  storageUrl: string;
+  events: PageHostedEvents;
+}) {
+  const labels = messages.hostEvents;
+  const groups = [
+    { title: labels.upcoming, events: events.upcoming, empty: labels.emptyUpcoming },
+    { title: labels.past, events: events.past, empty: labels.emptyPast },
+  ];
+  const links = PAGE_LINK_KEYS.map((key) => page.links?.[key]).filter(
+    (url): url is string => isSafeHttpsUrl(url),
+  );
+
+  return (
+    <div className="wrap discovery-results flex flex-col gap-6">
+      {page.status === "pending" ? (
+        <div role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">
+          {d.pendingBanner}
+        </div>
+      ) : null}
+      {page.status === "rejected" ? (
+        <div role="status" className="rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
+          {d.rejectedBanner}
+        </div>
+      ) : null}
+
+      <div className="flex items-center gap-4">
+        {page.logo_path ? (
+          // eslint-disable-next-line @next/next/no-img-element -- images.unoptimized (AGENTS.md Workers constraints)
+          <img
+            src={`${storageUrl}/storage/v1/object/public/${page.logo_path}`}
+            alt=""
+            width={64}
+            height={64}
+            className="h-16 w-16 rounded-full object-cover"
+          />
+        ) : null}
+        <div>
+          <h1 className="flex flex-wrap items-center gap-2 text-3xl font-bold text-fg">
+            {page.name} <VerifiedBadge verified={page.verified} />
+          </h1>
+          <p className="text-sm text-fg-muted">
+            @{page.handle} · {TYPE_LABEL[page.type]}
+          </p>
+        </div>
+      </div>
+
+      <section className="card flex flex-col gap-3">
+        <h2 className="text-lg font-bold text-fg">{d.about}</h2>
+        <p className="whitespace-pre-wrap text-fg">{page.description}</p>
+        {page.institution ? (
+          <p className="text-sm text-fg-muted">
+            {d.institution}: {page.institution.name}
+          </p>
+        ) : null}
+        {page.city_row ? (
+          <p className="text-sm text-fg-muted">
+            {d.city}: {page.city_row.name}
+          </p>
+        ) : null}
+        {page.contact_email ? (
+          <p className="text-sm text-fg-muted">
+            {d.contact}: <a href={`mailto:${page.contact_email}`}>{page.contact_email}</a>
+          </p>
+        ) : null}
+        {links.length > 0 ? (
+          <div className="flex flex-wrap gap-3">
+            {links.map((url) => (
+              <a key={url} href={url} rel="noopener noreferrer nofollow ugc" className="nav-link">
+                {getHostname(url)}
+              </a>
+            ))}
+          </div>
+        ) : null}
+      </section>
+
+      {groups.map(({ title, events: list, empty }) => (
+        <section key={title} className="card">
+          <h2 className="text-xl font-bold text-fg">{title}</h2>
+          {list.length ? (
+            <ul className="discovery-event-list">
+              {list.map((event) => (
+                <li key={event.slug}>
+                  <Link href={eventPath(event.slug)} prefetch={false}>
+                    {event.title}
+                  </Link>
+                  <time dateTime={event.starts_at}>{formatEventDate(event.starts_at)}</time>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-fg-muted">{empty}</p>
+          )}
+        </section>
+      ))}
+    </div>
+  );
+}
