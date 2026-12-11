@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { messages } from "@/lib/messages/en";
 import { safeNextPath } from "@/lib/safe-next";
 import { LoginForm } from "@/modules/identity";
@@ -16,7 +17,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <>
     <SubmitBackground />
     <section className="login-page" aria-labelledby="login-heading">
-      <h1 id="login-heading">{messages.auth.welcomeLead}{" "}<span className="site-brand-name login-heading-brand"><span>{messages.brand.name.slice(0, 4)}</span><strong>{messages.brand.name.slice(4)}</strong></span></h1>
+      <h1 id="login-heading"><span>{messages.auth.welcomeLead}</span><span className="site-brand-logo login-heading-brand"><Image src="/images/techhub-wordmark.png" alt={messages.brand.name} width={2000} height={2000} /></span></h1>
       <p className="login-intro">{messages.auth.continueWith}</p>
       {failed && (
         <p role="alert" className="text-danger">

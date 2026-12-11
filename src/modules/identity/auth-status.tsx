@@ -13,7 +13,7 @@ import { PROFILE_ROLES, type ProfileRole } from "./profile-schema";
  * the server-rendered HTML is identical for every visitor. Display only; no access decisions.
  */
 export function AuthStatus() {
-  const { user: authenticatedUser, openLoginSheet } = useAuth();
+  const { user: authenticatedUser } = useAuth();
   const pathname = usePathname();
   const user = process.env.NODE_ENV === "development" && pathname === "/dev/guest-preview" ? null : authenticatedUser;
   const userId = user?.id;
@@ -39,10 +39,6 @@ export function AuthStatus() {
         prefetch={false}
         className="site-guest-signup"
         aria-label={messages.auth.signUp}
-        onClick={(e) => {
-          e.preventDefault();
-          openLoginSheet();
-        }}
       >
         <svg className="site-guest-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></svg>
         <span className="site-guest-label">{messages.auth.signUp}</span>

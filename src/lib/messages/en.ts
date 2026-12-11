@@ -10,7 +10,7 @@ export const messages = {
     guestPreviewTitle: "Signed-out sidebar preview",
     guestPreviewBody: "Open the sidebar to preview how it appears to visitors who are not signed in.",
     loginTitle: "Log in to Techhub",
-    welcomeLead: "Get started with",
+    welcomeLead: "Get Started With",
     continueWith: "Continue with",
     loginFailed: "Login failed. Please try again.",
     signedInAs: "Signed in as",
