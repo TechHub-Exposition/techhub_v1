@@ -1,3 +1,9 @@
+/**
+ * Per-type and per-subtype Zod schemas for `events.details` (FR-TYPE-8, FR-TYPE-16).
+ * Keep in sync with `event_types.details_schema` and `event_subtypes.details_schema` in
+ * `supabase/migrations/20261201025000_seed_lookups.sql` (verified by schemas.test.ts) and
+ * the 4 KB / no-links-in-text trigger in `20261201050000_events.sql`.
+ */
 import { z } from "zod";
 import { httpsUrl, isoDateTime } from "./field-rules";
 

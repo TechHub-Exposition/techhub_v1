@@ -1,4 +1,7 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { detailsSchemaFor } from "./details-schema";
 import { cancelEventSchema, editEventSchema, submitEventSchema } from "./schemas";
 
 const valid = {
@@ -223,6 +226,30 @@ describe("T1.5 sections and details schemas (FR-TYPE-4..8, -16)", () => {
       orgs: [{ name: "Acme", kind: "sponsor", link_url: "http://acme.com" }],
     });
     expect(badLink.success).toBe(false);
+  });
+
+  it("stays in sync with event_types and event_subtypes details_schema in seed_lookups.sql", () => {
+    const sql = fs.readFileSync(
+      path.resolve(__dirname, "../../../supabase/migrations/20261201025000_seed_lookups.sql"),
+      "utf8",
+    );
+    const typeRegex = /\('([a-z-]+)',\s*'[^']+',\s*\d+,\s*'[^']+',\s*array\[[^\]]+\],\s*'\{[^']+\}',\s*'(\{[\s\S]*?\})'\)/g;
+    for (const match of sql.matchAll(typeRegex)) {
+      const [, typeSlug, jsonStr] = match;
+      const schema = JSON.parse(jsonStr) as { properties?: Record<string, unknown> };
+      const zodKeys = Object.keys(detailsSchemaFor(typeSlug, null).shape);
+      expect(zodKeys.sort()).toEqual(Object.keys(schema.properties ?? {}).sort());
+    }
+
+    const subtypeRegex = /\('([a-z-]+)',\s*'([a-z-]+)',\s*'[^']+',\s*\d+,\s*'(\{[\s\S]*?\})'\)/g;
+    for (const match of sql.matchAll(subtypeRegex)) {
+      const [, typeSlug, subtypeSlug, jsonStr] = match;
+      const subSchema = JSON.parse(jsonStr) as { properties?: Record<string, unknown> };
+      const zodKeys = Object.keys(detailsSchemaFor(typeSlug, subtypeSlug).shape);
+      for (const prop of Object.keys(subSchema.properties ?? {})) {
+        expect(zodKeys).toContain(prop);
+      }
+    }
   });
 });
 

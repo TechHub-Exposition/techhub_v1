@@ -348,6 +348,24 @@ describe("editEventAction (FR-VER-3)", () => {
 
     expect(r).toMatchObject({ ok: false, field: "details" });
   });
+
+  it("validates details against updated type/subtype when type changes in the same edit", async () => {
+    const { client } = fakeClient({
+      events: [
+        { slug: "meetup-2026", status: "approved", host_page_id: null, submitted_by: "user-1", type: "meetups", subtype: null },
+        { slug: "meetup-2026", status: "approved", host_page_id: null, submitted_by: "user-1" },
+      ],
+    });
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+
+    const r = await editEventAction({
+      eventId,
+      type: "workshops",
+      details: { level: "beginner" },
+    });
+
+    expect(r).toMatchObject({ ok: true });
+  });
 });
 
 describe("cancelEventAction (FR-SUB-9)", () => {

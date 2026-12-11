@@ -173,7 +173,14 @@ export async function editEventAction(
   }
 
   if (updates.details !== undefined) {
-    const check = validateEventDetails(currentEvent.type, currentEvent.subtype, updates.details);
+    const effectiveType = updates.type ?? currentEvent.type;
+    const effectiveSubtype =
+      updates.subtype === undefined
+        ? currentEvent.subtype
+        : updates.subtype === ""
+          ? null
+          : updates.subtype;
+    const check = validateEventDetails(effectiveType, effectiveSubtype, updates.details);
     if (!check.ok) {
       return { ok: false, error: messages.errors.invalidInput, field: "details" };
     }
