@@ -1053,6 +1053,9 @@ export const messages = {
     taxonomyTab: "Taxonomy",
     reportsTab: "Reports",
     institutionsTab: "Institutions",
+    storiesTab: "Series stories",
+    storiesIntro: "Past-edition stories waiting for review (FR-SER-4). Approving publishes them on the series page.",
+    storiesEmpty: "No stories waiting for review.",
     newEventTab: "New event",
     // FR-ADM-4 (#108): create any event, auto-approved, and edit any event by slug.
     newEventHeading: "Create an event",
