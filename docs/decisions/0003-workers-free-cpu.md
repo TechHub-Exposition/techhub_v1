@@ -1,6 +1,7 @@
 # 0003: Workers Free 10 ms CPU limit (#151)
 
-Status: open. Mitigated in code; the limit itself needs Workers Paid to go away.
+Status: accepted 2026-12-13: stay on Workers Free (lead's call), mitigate in code, accept a low
+1102 rate on cold or uncached requests. Workers Paid ($5/month) is the fix if that changes.
 Date: 2026-12-13
 
 ## Problem
@@ -22,7 +23,7 @@ Cloudflare's CPUs differ; the ratios matter more than the absolute values.
 | First hit of a route on a warm isolate | 30-130 ms | about the same |
 | Cache HIT (`/`, `/guidelines`, `/e/[slug]`) | 11-17 ms | 11-17 ms |
 | `/login` | 21-30 ms (SSR every time) | 11-13 ms (prerendered, cache HIT) |
-| `/search` (no query, 20 results) | 50-70 ms | 50-60 ms |
+| `/search` (no query, 20 results) | 50-70 ms | 22-26 ms (rewritten to ISR `/search/browse`) |
 | HTML of a typical page | 49 KB | 30 KB |
 
 A V8 profile of a cache HIT shows ~3-5 ms of JavaScript. A profile of `/login` showed react-markdown
@@ -44,11 +45,19 @@ killed. Which requests land on a cold isolate is random.
   (`/search`, `/feed`, `/pages`, `/me/*`, `/admin/*`, `/auth/callback`), ISR regeneration
   (`/e/[slug]` ~70-80 ms on a miss), sitemaps on a miss.
 
+## Mitigations in place
+
+- Footer legal dialogs load their markdown in the browser.
+- `/login` is prerendered; `/search` without a query is served from the ISR route `/search/browse`
+  (middleware rewrite, refreshed on publish with `/`). Queries stay dynamic.
+- Preview CI runs `make warm-preview` before Playwright, so most routes are loaded once before the
+  tests hit them. Best effort: it never fails the job.
+
 ## Options
 
 1. **Workers Paid ($5/month)**: CPU limit 30 s by default. Ends the problem; needs a payment card.
    Also unlocks R2 and Cloudflare Access.
-2. **Stay on Free**: keep public pages cached, keep dynamic pages small, accept a low error rate on
+2. **Stay on Free** (chosen): keep public pages cached, keep dynamic pages small, accept a low error rate on
    cold or uncached requests. The usage alert keeps reporting them.
 3. **Another free host** (for example Vercel Hobby, which is non-commercial use only): a migration of
    the deploy, cache and preview setup.

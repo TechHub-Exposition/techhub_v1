@@ -77,6 +77,12 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // #151: a bare /search is the same for every visitor, so serve it from the ISR route instead of
+  // rendering it per request (Workers Free allows 10 ms CPU). Queries stay dynamic on /search.
+  if (pathname === "/search" && !search) {
+    return NextResponse.rewrite(new URL("/search/browse", request.url));
+  }
+
   // Every other route only needed the redirect checks above. Public pages are ISR and keep the
   // static CSP from next.config.ts, like /e/*; only session routes get the nonce CSP below.
   if (!isSessionPath(pathname)) return NextResponse.next();

@@ -95,6 +95,9 @@ jobs:
           cache: pnpm
       - run: make install
       - run: pnpm exec playwright install --with-deps chromium
+      # #151: a new version starts with cold isolates, and Workers Free (10 ms CPU) fails random
+      # pages with 1102 when they are all hit cold at once. Best effort, never fails the job.
+      - run: make warm-preview URL="$E2E_BASE_URL"
       - run: make test-e2e
       - if: failure()
         uses: actions/upload-artifact@v7
