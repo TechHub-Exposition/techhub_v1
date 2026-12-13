@@ -41,6 +41,9 @@ export default async function MePage() {
           <Link href="/me/pages" className="btn-secondary">
             {messages.me.myPages}
           </Link>
+          <Link href="/me/organiser" className="btn-secondary">
+            {messages.me.organiser}
+          </Link>
           <Link href={`/u/${profile.handle}`} className="btn-secondary">
             {messages.me.viewProfile}
           </Link>

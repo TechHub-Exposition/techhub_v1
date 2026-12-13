@@ -1,6 +1,6 @@
 import "server-only";
 import { createPublicClient } from "@/lib/supabase/public";
-import { listMyPages, type MyPage } from "@/modules/pages";
+import { listMyApprovedPages, type MyPage } from "@/modules/pages";
 import { listInstitutions, type Institution } from "@/modules/institutions";
 
 export type EventTypeOption = {
@@ -23,9 +23,9 @@ export type SubmitFormLookups = {
 };
 
 /**
- * Everything the /submit form needs: public lookups (cacheable) plus the caller's own pages
- * (FR-PAGE-5, "Just me" or an approved page you own), which needs the session (SEC-14, UX only -
- * host_page_id is re-checked by RLS on insert).
+ * Everything the /submit form needs: public lookups (cacheable) plus the approved pages the caller
+ * manages (FR-ORG-3: events are posted under a page; "Just me" is admin-only), which needs the
+ * session (SEC-14, UX only - host_page_id is re-checked by the insert trigger and RLS).
  */
 export async function getSubmitFormLookups(): Promise<SubmitFormLookups> {
   const db = createPublicClient();
@@ -34,7 +34,7 @@ export async function getSubmitFormLookups(): Promise<SubmitFormLookups> {
     db.from("event_subtypes").select("type, slug, name").order("type").order("sort"),
     db.from("topics").select("slug, name").order("sort").order("name"),
     db.from("cities").select("slug, name").order("sort").order("name"),
-    listMyPages(),
+    listMyApprovedPages(),
     listInstitutions(),
   ]);
 

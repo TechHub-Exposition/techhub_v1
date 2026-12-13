@@ -18,17 +18,17 @@ select is(
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname in ('public', 'private') and has_function_privilege('authenticated', p.oid, 'EXECUTE')),
   'private.can_edit_event, private.has_role, private.is_admin, private.is_event_submitter, private.is_https_url, '
-  'private.is_page_member, '
-  'private.is_page_owner, private.is_storage_path, public.add_page_member, public.admin_list_events, public.admin_list_pages, public.admin_reassign_page_owner, '
+  'private.is_organiser, private.is_page_member, '
+  'private.is_page_owner, private.is_storage_path, public.add_page_member, public.admin_list_events, public.admin_list_organiser_requests, public.admin_list_organisers, public.admin_list_pages, public.admin_reassign_page_owner, '
   'public.admin_transfer, '
   'public.approve_event, public.approve_page, public.can_moderate_event_comments, public.cancel_event, public.cancel_transfer, '
   'public.delete_comment, public.delete_my_account, public.event_reaction_counts, public.event_route_status, '
   'public.get_admin_note, public.get_article_body, '
   'public.get_public_profile, public.get_submitter_contact, public.hide_comment, public.institution_feed, public.is_current_admin, '
   'public.link_page_institution, public.list_comments, public.list_page_members, public.mark_institution_seen, public.merge_institution, public.merge_page, '
-  'public.my_pages, public.page_follower_counts, public.possible_duplicates, public.published_without_review, '
-  'public.reject_event, public.reject_page, public.remove_page_member, public.resolve_institution_request, public.resolve_report, '
-  'public.respond_transfer, public.revert_event_edit, public.review_article, public.review_series_edition, public.search_events, public.set_admin_note, '
+  'public.my_pages, public.my_publishing_rights, public.page_follower_counts, public.possible_duplicates, public.published_without_review, '
+  'public.reject_event, public.reject_page, public.remove_page_member, public.request_organiser, public.resolve_institution_request, public.resolve_organiser_request, public.resolve_report, '
+  'public.respond_transfer, public.revert_event_edit, public.review_article, public.review_series_edition, public.revoke_organiser, public.search_events, public.set_admin_note, '
   'public.set_verified, '
   'public.start_transfer, public.unhide_comment, public.unpublish_all, public.unpublish_event',
   'authenticated can execute only the allowlisted functions');

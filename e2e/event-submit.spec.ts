@@ -1,4 +1,5 @@
 import postgres from "postgres";
+import { messages } from "../src/lib/messages/en";
 import { expect, test } from "./fixtures";
 import { connectLocalDb, createLocalUser, localSupabaseEnabled, localSupabaseSkipReason, signInLocal } from "./local-supabase";
 
@@ -22,11 +23,19 @@ test.describe("event submission form", () => {
   test("a signed-in user can submit a meetup with a speaker and it lands pending", async ({ page, context }, testInfo) => {
     testInfo.setTimeout(60000); // the Turnstile widget's own round trip can take a while
     const user = await createLocalUser(sql, { prefix: "evt-submit" });
+    // FR-ORG-3: events are posted under a page the user manages. Inserted without a JWT, so the
+    // pages trigger trusts created_by and makes the user the page's owner.
+    const pageHandle = `e2e_${user.id.slice(0, 8)}`;
+    await sql`insert into public.pages (handle, name, type, description, status, created_by, approved_at)
+      values (${pageHandle}, 'E2E Club', 'university_club', 'A page for the submit test.', 'approved', ${user.id}, now())`;
     try {
       await signInLocal(context, testInfo, user);
-      await page.goto("/submit");
+      await page.goto(`/submit?page=${pageHandle}`);
 
       await page.getByRole("button", { name: "Meetup / Talk" }).click();
+      // The page from ?page= is preselected, and "Just me" is admin-only (FR-ORG-3).
+      await expect(page.getByRole("option", { name: "Just me" })).toHaveCount(0);
+      await expect(page.getByLabel("Hosted by").locator("option:checked")).toHaveText("E2E Club");
 
       await page.getByLabel("Title").fill("E2E Submitted Meetup");
       await page.getByLabel("Summary", { exact: true }).fill("A meetup submitted end to end by the Playwright suite.");
@@ -50,6 +59,9 @@ test.describe("event submission form", () => {
       const [event] = await sql<{ id: string; status: string; title: string }[]>`
         select id, status, title from public.events where title = 'E2E Submitted Meetup'`;
       expect(event.status).toBe("pending");
+      const [hosted] = await sql<{ handle: string }[]>`
+        select p.handle from public.events e join public.pages p on p.id = e.host_page_id where e.id = ${event.id}`;
+      expect(hosted.handle).toBe(pageHandle);
 
       const [person] = await sql<{ name: string; role: string }[]>`
         select name, role from public.event_people where event_id = ${event.id}`;
@@ -59,8 +71,26 @@ test.describe("event submission form", () => {
       // idle long enough that it drops before cleanup runs.
       const cleanup = connectLocalDb();
       await cleanup`delete from public.events where title = 'E2E Submitted Meetup'`;
+      await cleanup`delete from public.pages where handle = ${pageHandle}`;
       await cleanup`delete from auth.users where id = ${user.id}`;
       await cleanup.end();
+    }
+  });
+
+  test("an account with no page and no organiser role sees a notice instead of the form", async ({ page, context }, testInfo) => {
+    const user = await createLocalUser(sql, { prefix: "evt-notice" });
+    try {
+      await signInLocal(context, testInfo, user);
+      await page.goto("/submit");
+      await expect(page.getByTestId("publishing-notice")).toBeVisible();
+      await expect(page.getByRole("link", { name: messages.organiser.requestCta })).toHaveAttribute("href", "/me/organiser");
+      await expect(page.getByRole("button", { name: "Meetup / Talk" })).toHaveCount(0);
+
+      await page.goto("/me/pages");
+      await expect(page.getByTestId("publishing-notice")).toBeVisible();
+      await expect(page.getByLabel(messages.pageCreate.handle)).toHaveCount(0);
+    } finally {
+      await sql`delete from auth.users where id = ${user.id}`;
     }
   });
 });

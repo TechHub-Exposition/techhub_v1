@@ -39,6 +39,7 @@ function invalid(error: z.ZodError): { ok: false; error: string; field?: string 
 function mapEventError(rawMessage: string | undefined): string {
   const msg = rawMessage ?? "";
   if (msg) console.error("event action failed", msg);
+  if (msg.includes("host_page_required")) return messages.organiser.errors.hostPageRequired;
   if (msg.includes("forbidden")) return messages.errors.forbidden;
   if (msg.includes("rate_limited")) return messages.errors.rateLimited;
   if (msg.includes("not_found")) return messages.errors.notFound;

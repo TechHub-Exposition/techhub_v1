@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { messages } from "@/lib/messages/en";
 
-type IconName = "home" | "explore" | "calendar" | "search" | "pages" | "submit" | "profile";
+type IconName = "home" | "explore" | "calendar" | "search" | "pages" | "profile";
 
 const ICONS: Record<IconName, ReactNode> = {
   home: <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /><path d="M9 21v-7h6v7" /></>,
@@ -13,7 +13,6 @@ const ICONS: Record<IconName, ReactNode> = {
   calendar: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 10h16" /></>,
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
   pages: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 13h8M8 16h5" /></>,
-  submit: <path d="M12 5v14M5 12h14" />,
   profile: <><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></>,
 };
 
@@ -47,10 +46,11 @@ function sectionFor(pathname: string): Section {
 
 /**
  * Desktop/tablet left rail (UI spec §3): labelled at >= 1024px, icon-only on tablets. Hidden on
- * phones, where the bottom tab bar takes over. Login-gated links (Submit, Profile) are rendered by
- * the layout so they can use identity's login sheet.
+ * phones, where the bottom tab bar takes over. The login-gated Profile link is rendered by the
+ * layout so it can use identity's login sheet. There is no Submit button: events are posted from a
+ * page by its owners and admins (FR-ORG-3).
  */
-export function SiteRail({ submit, profile, homeBadge }: { submit: ReactNode; profile: ReactNode; homeBadge?: ReactNode }) {
+export function SiteRail({ profile, homeBadge }: { profile: ReactNode; homeBadge?: ReactNode }) {
   const pathname = usePathname();
   const section = sectionFor(pathname);
   const current = (name: Section) => (section === name ? "page" : undefined);
@@ -61,7 +61,6 @@ export function SiteRail({ submit, profile, homeBadge }: { submit: ReactNode; pr
         {/* eslint-disable-next-line @next/next/no-img-element -- images.unoptimized; static wordmark */}
         <img src="/images/techhub-wordmark.webp" alt="" width={480} height={114} className="app-brand-logo" />
       </Link>
-      <div className="app-rail-submit">{submit}</div>
       <Link className="app-rail-link" href="/" aria-current={current("home")} title={messages.nav.home}>
         <NavIcon name="home" /><span className="app-rail-label">{messages.nav.home}</span>{homeBadge}
       </Link>
@@ -91,15 +90,15 @@ export function SiteRail({ submit, profile, homeBadge }: { submit: ReactNode; pr
   );
 }
 
-/** Phone bottom tab bar (UI spec §3): Home, Explore, Submit (centre), Calendar, Profile. Search is the top bar icon; Pages is linked from Explore. */
-export function SiteTabBar({ submit, profile }: { submit: ReactNode; profile: ReactNode }) {
+/** Phone bottom tab bar (UI spec §3): Home, Explore, Pages, Calendar, Profile. Search is the top bar icon. No Submit tab (FR-ORG-3). */
+export function SiteTabBar({ profile }: { profile: ReactNode }) {
   const pathname = usePathname();
   const section = sectionFor(pathname);
   return (
     <nav className="app-tabbar" aria-label={messages.nav.quick}>
       <Link className="app-tab" href="/" aria-current={section === "home" ? "page" : undefined}><NavIcon name="home" /><span>{messages.nav.home}</span></Link>
       <Link className="app-tab" href="/explore" prefetch={false} aria-current={section === "explore" ? "page" : undefined}><NavIcon name="explore" /><span>{messages.nav.explore}</span></Link>
-      <div className="app-tab app-tab-submit">{submit}</div>
+      <Link className="app-tab" href="/pages" prefetch={false} aria-current={section === "pages" ? "page" : undefined}><NavIcon name="pages" /><span>{messages.nav.pages}</span></Link>
       <Link className="app-tab" href="/calendar" prefetch={false} aria-current={section === "calendar" ? "page" : undefined}><NavIcon name="calendar" /><span>{messages.nav.calendar}</span></Link>
       <div className="app-tab app-tab-slot" data-current={section === "profile" || undefined}>{profile}</div>
     </nav>
