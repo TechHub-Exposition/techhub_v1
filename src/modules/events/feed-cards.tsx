@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import Link from "next/link";
+import { Avatar } from "@/lib/avatar";
 import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
 import { CardReactions } from "@/modules/engagement";
@@ -23,16 +24,11 @@ function focusEventLink(link: HTMLAnchorElement | null) {
   link?.focus();
 }
 
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
 
 /** Organiser avatar: page logo, the submitter's avatar, or initials. Plain <img>: images.unoptimized. */
 function HostAvatar({ event, urls }: { event: EventCard; urls: EventCardUrls }) {
   const src = event.hostLogoPath ? coverUrlFor(urls.storageUrl, event.hostLogoPath) : event.hostAvatarUrl ?? null;
-  if (src) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt="" width={40} height={40} loading="lazy" referrerPolicy="no-referrer" className="social-card-avatar" />;
-  }
-  return <span className="social-card-avatar social-card-avatar-initials" aria-hidden="true">{initials(event.hostName ?? "?")}</span>;
+  return <Avatar src={src} name={event.hostName ?? "?"} size={36} className="social-card-avatar" />;
 }
 
 /**

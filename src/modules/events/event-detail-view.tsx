@@ -1,4 +1,6 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { Avatar } from "@/lib/avatar";
 import { CommentSection, ReactionButtons, ReportEventButton } from "@/modules/engagement";
 import { publicEnv } from "@/lib/env";
 import { formatEventDateTimeSlt } from "@/lib/format-slt";
@@ -17,7 +19,6 @@ import { EventCalendarMenu } from "./event-calendar-menu";
 import { EventShareMenu } from "./event-card-share";
 import { EventCover, coverUrlFor } from "./event-cover";
 import { eventDescriptionPreview } from "./description-preview";
-import { EventCountdown } from "./event-countdown";
 import { eventFacetLinks } from "./landing";
 import { eventIcsPath, ogImageForType } from "./paths";
 import type { EventCard, EventDetail } from "./queries";
@@ -58,7 +59,7 @@ function RegistrationButton({
   );
 }
 
-export function EventDetailView({ event, ended = false, related = [] }: { event: EventDetail; ended?: boolean; related?: EventCard[] }) {
+export function EventDetailView({ event, ended = false, related = [], hostAction = null }: { event: EventDetail; ended?: boolean; related?: EventCard[]; hostAction?: ReactNode }) {
   const env = publicEnv();
   const siteUrl = env.NEXT_PUBLIC_SITE_URL;
   const mapUrl =
@@ -119,6 +120,7 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
       ? `/p/${event.hostHandle}`
       : `/u/${event.hostHandle}`
     : null;
+  const hostAvatarSrc = event.hostLogoPath ? coverUrlFor(env.NEXT_PUBLIC_SUPABASE_URL, event.hostLogoPath) : event.hostAvatarUrl;
   const canonicalEventUrl = eventCanonicalUrl(event.slug);
   const descriptionPreview = eventDescriptionPreview(event.descriptionMd);
   const calendarUrl = googleCalendarUrl({
@@ -175,16 +177,22 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
       {/* Header: type, subtype, topics, title, summary, host */}
       <header className="card event-detail-header">
         <div className="event-detail-header-content flex min-w-0 flex-col gap-4">
+        {event.hostName ? (
+          <div className="event-detail-host">
+            {hostHref ? <Link href={hostHref} tabIndex={-1} aria-hidden="true"><Avatar src={hostAvatarSrc} name={event.hostName} size={44} /></Link> : <Avatar src={hostAvatarSrc} name={event.hostName} size={44} />}
+            <div className="event-detail-host-text">
+              <span className="event-detail-host-label">{messages.eventDetail.hostedBy}</span>
+              <span className="event-detail-host-name">
+                {hostHref ? <Link href={hostHref}>{event.hostName}</Link> : <span>{event.hostName}</span>}
+                <VerifiedBadge verified={event.hostVerified} />
+              </span>
+            </div>
+            {hostAction ? <div className="event-detail-host-action">{hostAction}</div> : null}
+          </div>
+        ) : null}
         <h1 className="text-3xl font-bold text-fg sm:text-4xl">{event.title}</h1>
         <p className="text-base text-fg-muted">{event.summary}</p>
 
-        {event.hostName ? (
-          <div className="event-detail-host flex flex-wrap items-center gap-2 text-sm text-fg">
-            <span className="text-fg-muted">{messages.eventDetail.hostedBy}</span>
-            {hostHref ? <Link href={hostHref} className="font-bold text-gold-200 hover:underline">{event.hostName}</Link> : <span className="font-bold">{event.hostName}</span>}
-            <VerifiedBadge verified={event.hostVerified} />
-          </div>
-        ) : null}
         {/* FR-RX-1, FR-RX-2: Interested/Going, only for the publicly live event */}
         {event.status === "approved" && !event.cancelledAt ? (
           <div className="event-detail-reactions">
@@ -411,7 +419,6 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
           <RegistrationButton registrationMode={event.registrationMode} registrationUrl={event.registrationUrl} className="btn-solid w-full justify-center" />
         </section>
       ) : null}
-      {!ended && !event.cancelledAt && <EventCountdown startsAt={event.startsAt} />}
       <nav className="event-sidebar-panel" aria-label={messages.landing.facetsHeading}>
         <h2>{messages.landing.facetsHeading}</h2>
         <div className="event-sidebar-facets">
