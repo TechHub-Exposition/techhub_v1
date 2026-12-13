@@ -140,6 +140,12 @@ export type EventDetail = {
   hostHandle: string | null;
   hostIsPage: boolean;
   hostVerified: boolean;
+  /** Host page id, for the Follow button; null when a person hosts. */
+  hostPageId: string | null;
+  /** Page logo storage path (bucket/key), when a page hosts. */
+  hostLogoPath: string | null;
+  /** Submitter's profile photo URL, when a person hosts. */
+  hostAvatarUrl: string | null;
   institutionName: string | null;
   interestedCount: number;
   goingCount: number;
@@ -216,14 +222,14 @@ type RawDetailRow = {
   cancelled_at: string | null;
   approved_at: string | null;
   event_type: { name: string; schema_org_type: string } | null;
-  host_page: { handle: string; name: string; verified: boolean } | null;
-  submitter: { handle: string | null; display_name: string | null; verified: boolean } | null;
+  host_page: { id: string; handle: string; name: string; verified: boolean; logo_path: string | null } | null;
+  submitter: { handle: string | null; display_name: string | null; verified: boolean; avatar_url: string | null } | null;
   institution: { name: string; slug: string } | null;
   city_row: { name: string } | null;
 };
 
 const DETAIL_SELECT =
-  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, previous_starts_at, previous_mode, mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, approved_at, event_type:event_types(name, schema_org_type), host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), institution:institutions(name, slug), city_row:cities(name)";
+  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, previous_starts_at, previous_mode, mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, approved_at, event_type:event_types(name, schema_org_type), host_page:pages(id, handle, name, verified, logo_path), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified, avatar_url), institution:institutions(name, slug), city_row:cities(name)";
 
 async function resolveLookupLabels(
   supabase: ReturnType<typeof createPublicClient>,
@@ -418,6 +424,9 @@ function mapDetailRow(
     hostHandle,
     hostIsPage,
     hostVerified,
+    hostPageId: row.host_page?.id ?? null,
+    hostLogoPath: row.host_page?.logo_path ?? null,
+    hostAvatarUrl: row.host_page ? null : row.submitter?.avatar_url ?? null,
     institutionName: row.institution?.name ?? null,
     interestedCount: counts.interested,
     goingCount: counts.going,

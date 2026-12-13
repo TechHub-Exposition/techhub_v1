@@ -657,9 +657,6 @@ export const messages = {
     clear: "Clear filters",
   },
   eventDetail: {
-    countdownHeading: "Event starts in",
-    countdownStarted: "This event has started",
-    countdownUnits: { days: "Days", hours: "Hours", minutes: "Minutes", seconds: "Seconds" },
     relatedEventsHeading: "Related events",
     informationHeading: "Event information",
     registrationHeading: "Registration",
