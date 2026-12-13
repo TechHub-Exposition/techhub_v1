@@ -15,6 +15,7 @@ const filtersSchema = z.object({
   mode: z.literal("online").optional(),
   type: lookupSlug.optional(),
   subtype: lookupSlug.optional(),
+  following: z.literal("1").optional(),
 });
 
 export type FeedCursor = z.infer<typeof feedCursorSchema>;

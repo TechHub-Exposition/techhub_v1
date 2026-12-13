@@ -13,6 +13,7 @@ import { WeekendRail } from "./weekend-rail";
 
 const labels = messages.home;
 const chips = [
+  { label: labels.following, filters: { following: "1" } },
   { label: labels.online, filters: { mode: "online" } },
   { label: labels.thisWeek, filters: { date: "this-week" } },
   { label: labels.free, filters: { price: "free" } },
@@ -47,6 +48,7 @@ export async function UpcomingFeed({
   const searchResult = search ? await searchPublicEvents(search, searchOptions) : null;
   const events = search ? await getSearchFeedCards(searchResult?.events.map((event) => event.slug) ?? []) : feedPage?.events ?? [];
   const nextCursor = feedPage?.nextCursor;
+  const followingState = feedPage?.followingState;
   const currentHref = feedHref(filters);
   const env = publicEnv();
   const urls = { storageUrl: env.NEXT_PUBLIC_SUPABASE_URL };
@@ -94,7 +96,19 @@ export async function UpcomingFeed({
             {search && searchResult?.next && <Link href={`${eventSearchHref({ ...search, ...searchResult.next })}#upcoming`} className="feed-load-more">{messages.search.next}</Link>}
           </div>
         ) : (
-          invalidSearch ? <p role="status">{messages.search.invalid}</p> : search && !searchResult ? <p role="status">{messages.search.unavailable}</p> : <EmptyEvents filtered={Boolean(search) || currentHref !== "/"} href="/#upcoming" />
+          invalidSearch ? <p role="status">{messages.search.invalid}</p> : followingState === "signed_out" ? (
+            <div className="event-empty-state" role="status">
+              <p>{labels.followingSignIn}</p>
+              <Link href={`/login?next=${encodeURIComponent("/feed?following=1")}`} prefetch={false}>
+                {messages.auth.signIn}
+              </Link>
+            </div>
+          ) : followingState === "empty" ? (
+            <div className="event-empty-state" role="status">
+              <p>{labels.followingEmpty}</p>
+              <Link href="/pages" prefetch={false}>{labels.browsePages}</Link>
+            </div>
+          ) : search && !searchResult ? <p role="status">{messages.search.unavailable}</p> : <EmptyEvents filtered={Boolean(search) || currentHref !== "/"} href="/#upcoming" />
         )}
         {showWeekend && <WeekendRail />}
       </div>

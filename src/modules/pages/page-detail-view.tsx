@@ -20,10 +20,13 @@ export function PageDetailView({
   page,
   storageUrl,
   events,
+  actions,
 }: {
   page: PageDetail;
   storageUrl: string;
   events: PageHostedEvents;
+  /** FR-PAGE-9: the public /p/[handle] passes the Follow button; the owner preview doesn't. */
+  actions?: React.ReactNode;
 }) {
   const labels = messages.hostEvents;
   const groups = [
@@ -47,7 +50,7 @@ export function PageDetailView({
         </div>
       ) : null}
 
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         {page.logo_path ? (
           // eslint-disable-next-line @next/next/no-img-element -- images.unoptimized (AGENTS.md Workers constraints)
           <img
@@ -66,6 +69,7 @@ export function PageDetailView({
             @{page.handle} · {TYPE_LABEL[page.type]}
           </p>
         </div>
+        {actions ? <div className="ml-auto">{actions}</div> : null}
       </div>
 
       <section className="card flex flex-col gap-3">

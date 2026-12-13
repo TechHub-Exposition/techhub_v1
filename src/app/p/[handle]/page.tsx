@@ -4,7 +4,7 @@ import { cache } from "react";
 import { canonicalUrl } from "@/lib/canonical";
 import { publicEnv } from "@/lib/env";
 import { listPageHostedEvents } from "@/modules/events";
-import { getPublicPage, PageDetailView } from "@/modules/pages";
+import { FollowButton, getPageFollowerCount, getPublicPage, PageDetailView } from "@/modules/pages";
 
 export const revalidate = 3600;
 export function generateStaticParams() { return []; }
@@ -24,7 +24,17 @@ export default async function HostPage({ params }: PageProps<"/p/[handle]">) {
   const host = await getHost(handle.toLowerCase());
   if (!host) notFound();
   if (handle !== host.handle) permanentRedirect(`/p/${host.handle}`);
-  const events = await listPageHostedEvents(host.id);
+  const [events, followerCount] = await Promise.all([
+    listPageHostedEvents(host.id),
+    getPageFollowerCount(host.id),
+  ]);
 
-  return <PageDetailView page={host} storageUrl={publicEnv().NEXT_PUBLIC_SUPABASE_URL} events={events} />;
+  return (
+    <PageDetailView
+      page={host}
+      storageUrl={publicEnv().NEXT_PUBLIC_SUPABASE_URL}
+      events={events}
+      actions={<FollowButton pageId={host.id} initialCount={followerCount} />}
+    />
+  );
 }
