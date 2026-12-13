@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { baseSecurityHeaders, buildDynamicCsp, buildStaticCsp } from "./security-headers";
+import { THEME_INIT_SCRIPT_HASH } from "./theme";
 
 const scriptSrc = (csp: string) =>
   csp
@@ -57,7 +58,7 @@ describe("buildDynamicCsp (SEC-9)", () => {
     const nonce = "test-nonce-123";
     const csp = buildDynamicCsp(nonce);
 
-    expect(scriptSrc(csp)).toBe(`script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval' https://challenges.cloudflare.com`);
+    expect(scriptSrc(csp)).toBe(`script-src 'self' 'nonce-${nonce}' '${THEME_INIT_SCRIPT_HASH}' 'strict-dynamic' 'wasm-unsafe-eval' https://challenges.cloudflare.com`);
     expect(scriptSrc(csp)).not.toContain("'unsafe-inline'");
     expect(csp).toContain("frame-ancestors 'none'");
   });

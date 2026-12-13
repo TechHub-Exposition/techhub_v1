@@ -1,3 +1,5 @@
+import { THEME_INIT_SCRIPT_HASH } from "./theme";
+
 /**
  * Baseline security headers for every route (SEC-9).
  *
@@ -36,12 +38,13 @@ export function buildStaticCsp(): string {
 /**
  * Nonce policy for the session routes (set by src/middleware.ts). With 'strict-dynamic', CSP3
  * browsers ignore 'self' and the host allowlist, Turnstile's host included; they stay only as a
- * fallback for CSP2 browsers. So Turnstile on /submit must load through `next/script` (which gets
+ * fallback for CSP2 browsers. The theme script in <head> is allowed by its hash: the layout is shared
+ * with cached pages, so it can't carry a nonce. So Turnstile on /submit must load through `next/script` (which gets
  * the nonce) or from a nonced script: a plain <script src> reports violations now and breaks once
  * CSP is enforced at T1.5.
  */
 export function buildDynamicCsp(nonce: string): string {
-  return buildCsp(`script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval' https://challenges.cloudflare.com`);
+  return buildCsp(`script-src 'self' 'nonce-${nonce}' '${THEME_INIT_SCRIPT_HASH}' 'strict-dynamic' 'wasm-unsafe-eval' https://challenges.cloudflare.com`);
 }
 
 export function baseSecurityHeaders(): { key: string; value: string }[] {
