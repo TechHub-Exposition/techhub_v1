@@ -53,15 +53,24 @@ set local role anon;
 select ok(public.get_public_profile('alice_rpc') is not null, 'anon reads a public profile');
 select ok(not (public.get_public_profile('alice_rpc') ? 'institution'), 'institution is hidden by default');
 select ok(not (public.get_public_profile('alice_rpc') ? 'going'), 'Going events are hidden by default');
+select ok(not (public.get_public_profile('alice_rpc') ? 'interested'), 'Interested events are hidden by default');
 select ok(not (public.get_public_profile('alice_rpc')::text ~ '@'), 'no email in the public profile (NFR-PRIV-1)');
 select is(public.get_public_profile('No_Such_Handle'), null, 'unknown handles return null');
 reset role;
-update public.profile_private set show_institution = true, show_going = true
+insert into public.reactions (user_id, event_id, kind) values
+  ('10000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000004', 'interested'),
+  ('10000000-0000-4000-8000-000000000002', '30000000-0000-4000-8000-000000000005', 'interested');
+-- A cancelled event drops off the Interested list.
+update public.events set cancelled_at = now() where id = '30000000-0000-4000-8000-000000000005';
+update public.profile_private set show_institution = true, show_going = true, show_interested = true
   where user_id = '10000000-0000-4000-8000-000000000002';
 select set_config('request.jwt.claims', '{"role": "anon"}', true);
 set local role anon;
 select is(public.get_public_profile('alice_rpc') -> 'institution' ->> 'slug', 'sliit', 'institution shows when opted in');
 select is(jsonb_array_length(public.get_public_profile('alice_rpc') -> 'going'), 1, 'Going events show when opted in');
+select is(public.get_public_profile('alice_rpc') -> 'interested' -> 0 ->> 'slug',
+  (select slug from public.events where id = '30000000-0000-4000-8000-000000000004'), 'Interested shows upcoming events when opted in');
+select is(jsonb_array_length(public.get_public_profile('alice_rpc') -> 'interested'), 1, 'Interested leaves out cancelled events');
 select ok(not (public.get_public_profile('alice_rpc') ? 'city'), 'city is never public');
 
 -- search_events (RLS applies; only approved)

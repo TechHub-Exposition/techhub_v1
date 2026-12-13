@@ -135,6 +135,21 @@ export function ProfileEditor({ profile, options }: { profile: MyProfile; option
             </span>
           </span>
         </label>
+        <label className="flex items-start gap-3">
+          <input
+            type="checkbox"
+            name="showInterested"
+            defaultChecked={profile.showInterested}
+            className="mt-1 size-4 accent-gold-400"
+            aria-describedby="showInterested-help"
+          />
+          <span className="flex flex-col gap-0.5">
+            <span className="text-sm font-semibold text-fg">{f.showInterested}</span>
+            <span id="showInterested-help" className="text-xs text-fg-muted">
+              {f.showInterestedHelp}
+            </span>
+          </span>
+        </label>
       </section>
 
       <div className="flex flex-wrap items-center gap-4">

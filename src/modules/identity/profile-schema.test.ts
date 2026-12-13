@@ -44,6 +44,7 @@ describe("profileFormSchema (FR-PRO-4)", () => {
       city: null,
       interests: ["ai-ml", "web"],
       showGoing: false,
+      showInterested: false,
     });
     expect(linksObject(r)).toEqual({});
   });

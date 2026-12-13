@@ -27,6 +27,9 @@ const publicProfileSchema = z.object({
   going: z
     .array(z.object({ slug: z.string(), title: z.string(), starts_at: z.string(), city: z.string().nullable(), mode: z.string() }))
     .nullish(),
+  interested: z
+    .array(z.object({ slug: z.string(), title: z.string(), starts_at: z.string(), city: z.string().nullable(), mode: z.string() }))
+    .nullish(),
   recent_comments: z
     .array(z.object({ id: z.uuid(), body: z.string(), created_at: z.string(), event_slug: z.string(), event_title: z.string() }))
     .catch([]),
@@ -48,6 +51,7 @@ export type PublicProfile = {
   institution: { slug: string; name: string } | null;
   /** Upcoming Going events, only when the owner opted in; null otherwise. */
   going: { slug: string; title: string; startsAt: string; city: string | null; mode: string }[] | null;
+  interested: { slug: string; title: string; startsAt: string; city: string | null; mode: string }[] | null;
   recentComments: { id: string; body: string; createdAt: string; eventSlug: string; eventTitle: string }[];
 };
 
@@ -81,6 +85,9 @@ export const getPublicProfile = cache(async (rawHandle: string): Promise<PublicP
     institution: p.institution ?? null,
     going: p.going
       ? p.going.map((g) => ({ slug: g.slug, title: g.title, startsAt: g.starts_at, city: g.city, mode: g.mode }))
+      : null,
+    interested: p.interested
+      ? p.interested.map((g) => ({ slug: g.slug, title: g.title, startsAt: g.starts_at, city: g.city, mode: g.mode }))
       : null,
     recentComments: p.recent_comments.map((c) => ({
       id: c.id,
