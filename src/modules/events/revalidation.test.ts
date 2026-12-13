@@ -71,7 +71,7 @@ describe("IndexNow ping (FR-SEO-14)", () => {
 describe("landing page revalidation (FR-SEO-8, NFR-SEO-3)", () => {
   it("refreshes every landing route pattern on any publish change", () => {
     revalidatePublishedEvent({ slug: "ai-meetup-2026-12-10" });
-        const patterns = revalidatePathMock.mock.calls.filter(([p, type]) => type === "page" && p !== "/sitemaps/[name]").map(([p]) => p);
+        const patterns = revalidatePathMock.mock.calls.filter(([p, type]) => type === "page" && p !== "/sitemaps/[name]" && !p.startsWith("/calendar")).map(([p]) => p);
     expect(patterns).toEqual([
       "/events/in/[city]",
       "/events/topic/[topic]",
@@ -81,6 +81,14 @@ describe("landing page revalidation (FR-SEO-8, NFR-SEO-3)", () => {
       "/events/[type]/in/[city]/[month]",
       "/i/[slug]",
     ]);
+  });
+});
+
+describe("calendar revalidation", () => {
+  it("refreshes the current month and every month page on any publish change", () => {
+    revalidatePublishedEvent({ slug: "ai-meetup-2026-12-10" });
+    expect(revalidatePathMock).toHaveBeenCalledWith("/calendar", "page");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/calendar/[month]", "page");
   });
 });
 

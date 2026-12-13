@@ -8,6 +8,8 @@ export { EventEditForm } from "./event-edit-form";
 export { UpcomingFeed } from "./upcoming-feed";
 export { HomeSocialFeed } from "./home-feed";
 export { ExploreSections } from "./explore";
+export { CalendarMonthView, calendarPath } from "./calendar-view";
+export { parseMonthParam } from "./calendar-month";
 export { EventCardView, type EventCardUrls } from "./feed-cards";
 export { feedHref, parseFeedParams } from "./feed-params";
 export { createEventCalendar, formatCalendarLocation } from "./calendar";

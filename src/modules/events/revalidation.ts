@@ -15,6 +15,9 @@ const LANDING_ROUTE_PATTERNS = [
 /** FR-SEO-5: one route handler serves the sitemap index and every per-type event sitemap. */
 const SITEMAP_ROUTE_PATTERN = "/sitemaps/[name]";
 
+/** The calendar shows every approved event in a month, past ones included. */
+const CALENDAR_ROUTE_PATTERNS = ["/calendar", "/calendar/[month]"];
+
 export type RevalidatePublishedEventParams = {
   slug?: string;
   slugs?: string[];
@@ -48,6 +51,7 @@ export function revalidatePublishedEvent(params: RevalidatePublishedEventParams 
   // Sitemaps list every approved event with its lastmod, so any publish, edit, cancel or unpublish
   // can change them (FR-SEO-5, NFR-SEO-3). Lazy like the landing patterns.
   revalidatePath(SITEMAP_ROUTE_PATTERN, "page");
+  for (const pattern of CALENDAR_ROUTE_PATTERNS) revalidatePath(pattern, "page");
   for (const slug of slugs) {
     if (!slug) continue;
     revalidatePath(`/e/${slug}`);

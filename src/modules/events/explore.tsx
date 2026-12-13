@@ -31,6 +31,8 @@ export async function ExploreSections() {
     { label: L.thisWeekend, href: feedHref({ date: "this-weekend" }) },
     { label: L.free, href: feedHref({ price: "free" }) },
     { label: L.online, href: feedHref({ mode: "online" }) },
+    // Pages left the phone tab bar for Calendar; keep it one tap from Explore.
+    { label: messages.nav.pages, href: "/pages" },
   ];
 
   return (
