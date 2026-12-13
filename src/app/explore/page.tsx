@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function ExplorePage() {
   return (
-    <div className="wrap py-6 sm:py-8">
+    <div className="wrap">
       <ExploreSections />
     </div>
   );

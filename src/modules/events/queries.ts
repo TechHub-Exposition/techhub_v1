@@ -829,3 +829,56 @@ export async function getRestrictedEventBySlug(slug: string): Promise<EventDetai
   // A preview of a pending/rejected event: reactions and comments only apply once it's approved.
   return { ...mapDetailRow(row, subtypeName, topicLabels, sections, { interested: 0, going: 0 }, []), people, schedule, orgs, prizes, faqs };
 }
+
+/** One event on /calendar: enough for a grid chip and the day panel. */
+export type CalendarEvent = {
+  slug: string;
+  title: string;
+  startsAt: string;
+  typeName: string;
+  hostName: string | null;
+  place: string | null;
+};
+
+const CALENDAR_LIMIT = 500;
+
+/** Approved, not cancelled events starting in [start, end): past ones too (ISR, public client). */
+export async function getCalendarEvents(range: { start: string; end: string }): Promise<CalendarEvent[]> {
+  try {
+    const { data, error } = await createPublicClient()
+      .from("events")
+      .select("slug, title, starts_at, mode, city, host_page:pages(name), submitter:profiles!events_submitted_by_fkey(display_name), event_type:event_types(name), event_city:cities(name)")
+      .eq("status", "approved")
+      .is("cancelled_at", null)
+      .is("removed_at", null)
+      .gte("starts_at", range.start)
+      .lt("starts_at", range.end)
+      .order("starts_at", { ascending: true })
+      .order("slug", { ascending: true })
+      .limit(CALENDAR_LIMIT);
+    if (error) throw new Error(error.message);
+    type Row = {
+      slug: string;
+      title: string;
+      starts_at: string;
+      mode: EventDetail["mode"];
+      city: string | null;
+      host_page: { name: string } | null;
+      submitter: { display_name: string | null } | null;
+      event_type: { name: string } | null;
+      event_city: { name: string } | null;
+    };
+    return ((data ?? []) as unknown as Row[]).map((row) => ({
+      slug: row.slug,
+      title: row.title,
+      startsAt: row.starts_at,
+      typeName: row.event_type?.name ?? "",
+      hostName: row.host_page?.name ?? row.submitter?.display_name ?? null,
+      place: row.mode === "online" ? null : row.event_city?.name ?? row.city,
+    }));
+  } catch (err) {
+    console.error("getCalendarEvents failed:", err);
+    if (process.env.NEXT_PHASE === "phase-production-build") return [];
+    throw err;
+  }
+}
