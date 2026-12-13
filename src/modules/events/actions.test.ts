@@ -101,7 +101,7 @@ describe("submitEventAction (FR-SUB-4, FR-VER-2)", () => {
     const r = await submitEventAction(validInput);
 
     expect(r).toMatchObject({ ok: true, slug: "ai-2026-12-20", autoApproved: true });
-    expect(revalidated()).toEqual(["/", "/e/ai-2026-12-20", "/p/gdg-colombo", "/u/nimali"]);
+    expect(revalidated()).toEqual(["/", "/explore", "/e/ai-2026-12-20", "/p/gdg-colombo", "/u/nimali"]);
   });
 
   it("does not touch the public cache for a pending submission", async () => {
@@ -254,7 +254,7 @@ describe("editEventAction (FR-VER-3)", () => {
     const r = await editEventAction({ eventId, title: "Colombo AI Meetup v2" });
 
     expect(r).toMatchObject({ ok: true, publishedWithoutReview: true });
-    expect(revalidated()).toEqual(["/", "/e/ai-2026-12-20", "/u/nimali"]);
+    expect(revalidated()).toEqual(["/", "/explore", "/e/ai-2026-12-20", "/u/nimali"]);
   });
 
   it("evicts an approved event that went back to review", async () => {
@@ -382,7 +382,7 @@ describe("cancelEventAction (FR-SUB-9)", () => {
     const r = await cancelEventAction({ eventId });
 
     expect(r).toMatchObject({ ok: true });
-    expect(revalidated()).toEqual(["/", "/e/ai-2026-12-20", "/p/gdg-colombo", "/u/nimali"]);
+    expect(revalidated()).toEqual(["/", "/explore", "/e/ai-2026-12-20", "/p/gdg-colombo", "/u/nimali"]);
   });
 
   it("maps the RPC's not_cancellable error without touching the cache", async () => {

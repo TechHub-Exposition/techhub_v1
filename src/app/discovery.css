@@ -197,145 +197,6 @@
   font-weight: 400;
 }
 
-.event-card {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  min-width: 0;
-  gap: .65rem 1.1rem;
-  padding: .65rem;
-  border: 1px solid var(--color-line);
-  border-radius: .95rem;
-  background: var(--color-surface);
-  transition: border-color 170ms, background-color 170ms, transform 170ms;
-}
-
-.event-card:hover,
-.event-card:focus-within {
-  border-color: var(--color-line-gold);
-  background: var(--color-surface-2);
-}
-
-.event-card:hover {
-  transform: translateY(-2px);
-}
-
-.event-card-media {
-  position: relative;
-  display: grid;
-  min-width: 0;
-  aspect-ratio: 16 / 7;
-  place-items: center;
-  overflow: hidden;
-  border-radius: .52rem;
-  border: 1px solid var(--color-line);
-  background: radial-gradient(ellipse at 61% 56%, color-mix(in srgb, var(--color-gold-800) 63%, var(--color-surface)), var(--color-bg) 75%);
-}
-
-.event-card-cover {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 260ms ease-out;
-}
-
-.event-card:hover .event-card-cover {
-  transform: scale(1.025);
-}
-
-.event-card-symbol {
-  color: var(--color-gold-200);
-  font: clamp(1.7rem, 4vw, 2.75rem)/1 var(--font-mono);
-  transform: translateX(8%);
-}
-
-.event-card-date {
-  position: absolute;
-  top: .5rem;
-  left: .5rem;
-  border: 1px solid var(--color-line);
-  border-radius: .34rem;
-  padding: .25rem .42rem;
-  background: var(--color-bg);
-  color: var(--color-gold-50);
-  font: .64rem/1.25 var(--font-mono);
-  text-transform: uppercase;
-}
-
-.event-card-body {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: .4rem;
-  padding-inline: .2rem;
-}
-
-.event-card-labels,
-.event-card-facts,
-.event-card-host {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .35rem .65rem;
-}
-
-.event-card-labels {
-  color: var(--color-gold-200);
-  font-size: .72rem;
-  font-weight: 640;
-}
-
-.event-card-price {
-  border: 1px solid var(--color-line-gold);
-  border-radius: .32rem;
-  padding: .12rem .42rem;
-}
-
-.event-card-title {
-  color: var(--color-gold-50);
-  font-size: clamp(1.12rem, 2.2vw, 1.7rem);
-  font-weight: 750;
-  line-height: 1.2;
-  letter-spacing: -.045em;
-}
-
-.event-card-title a {
-  scroll-margin-top: 8rem;
-}
-
-.event-card-facts,
-.event-card-host {
-  color: var(--color-fg-muted);
-  font-size: .8rem;
-}
-
-.event-card-facts time {
-  color: var(--color-gold-200);
-  font-family: var(--font-mono);
-  font-size: .73rem;
-}
-
-.event-card-facts span {
-  border-inline-start: 1px solid var(--color-line-gold);
-  padding-inline-start: .65rem;
-}
-
-.event-card-subtype {
-  margin-top: .15rem;
-}
-
-.event-card-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: .15rem .3rem;
-  border-top: 1px solid var(--color-line);
-  padding-top: .12rem;
-}
-
 .feed-load-more {
   justify-self: start;
   padding-inline: 1.3rem;
@@ -348,18 +209,6 @@
   color: var(--color-gold-50);
   border-color: var(--color-gold-400);
   transform: translateY(-2px);
-}
-
-@media (min-width: 48rem) {
-  .event-card {
-    grid-template: "media body" auto "media actions" 1fr / minmax(9.5rem, 12rem) minmax(0, 1fr);
-    align-items: start;
-    padding: .75rem;
-  }
-
-  .event-card-media { grid-area: media; aspect-ratio: 16 / 10; }
-  .event-card-body { grid-area: body; }
-  .event-card-actions { grid-area: actions; align-self: end; }
 }
 
 @media (min-width: 62rem) {
@@ -383,14 +232,8 @@
     margin-top: .6rem;
   }
 
-  .event-card,
   .feed-load-more {
     grid-column: 2;
-  }
-
-  .feed-day + .event-card {
-    grid-column: 2;
-    margin-top: .4rem;
   }
 }
 
@@ -401,19 +244,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .feed-load-more,
-  .feed-filter,
-  .event-card,
-  .event-card-cover {
+  .feed-filter {
     transition: none;
     transform: none;
   }
 
-  .event-card:hover,
-  .event-card:hover .event-card-cover,
   .feed-load-more:hover {
     transform: none;
   }
 }
-
-/* Preserve the existing feed layout outside the homepage flip cards. */
-.event-card-front { display: contents; }

@@ -56,11 +56,20 @@ export function EventCardView({ event, urls, focusTitle }: { event: EventCard; u
           <span className="social-card-host-meta">{event.typeName}</span>
         </div>
       </header>
-      <Link href={path} prefetch={false} tabIndex={-1} aria-hidden="true" className="social-card-media">
-        <EventCover coverUrl={coverUrlFor(urls.storageUrl, event.coverPath)} type={event.type} width={640} height={360} className="social-card-cover" />
+      {/* Notched frame: the cover sits inset with a cut-out corner holding the "open" button. Both
+          links repeat the title link, so they stay out of the tab order and the accessibility tree. */}
+      <div className="social-card-media">
+        <Link href={path} prefetch={false} tabIndex={-1} aria-hidden="true" className="social-card-media-link">
+          <EventCover coverUrl={coverUrlFor(urls.storageUrl, event.coverPath)} type={event.type} width={640} height={360} className="social-card-cover" />
+        </Link>
         <time dateTime={event.startsAt} className="social-card-date">{dateBadge.format(new Date(event.startsAt))}</time>
         {event.priceLkr !== null && <span className="social-card-price">{price}</span>}
-      </Link>
+        <span className="social-card-notch">
+          <Link href={path} prefetch={false} tabIndex={-1} aria-hidden="true" className="social-card-go">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
+          </Link>
+        </span>
+      </div>
       <div className="social-card-body">
         <h3 className="social-card-title"><Link ref={focusTitle ? focusEventLink : undefined} href={path} prefetch={false}>{event.title}</Link></h3>
         <p className="social-card-facts"><time dateTime={event.startsAt}>{formatEventDay(event.startsAt)} · {formatEventTime(event.startsAt)}</time>{location ? <> · <span>{location}</span></> : null}</p>
