@@ -332,6 +332,40 @@ describe("editEventAction (FR-VER-3)", () => {
     expect(calls.filter((c) => c.table === "event_people" && c.op !== "select")).toEqual([]);
     expect(calls.filter((c) => c.table === "event_schedule" && c.op !== "select")).toEqual([]);
   });
+
+  it("rejects invalid details for the event's type/subtype on edit (FR-TYPE-8, -16)", async () => {
+    const { client } = fakeClient({
+      events: [
+        { slug: "ctf-2026", status: "approved", host_page_id: null, submitted_by: "user-1", type: "hackathons", subtype: "ctf" },
+      ],
+    });
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+
+    const r = await editEventAction({
+      eventId,
+      details: { ctf_format: "quiz" },
+    });
+
+    expect(r).toMatchObject({ ok: false, field: "details" });
+  });
+
+  it("validates details against updated type/subtype when type changes in the same edit", async () => {
+    const { client } = fakeClient({
+      events: [
+        { slug: "meetup-2026", status: "approved", host_page_id: null, submitted_by: "user-1", type: "meetups", subtype: null },
+        { slug: "meetup-2026", status: "approved", host_page_id: null, submitted_by: "user-1" },
+      ],
+    });
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+
+    const r = await editEventAction({
+      eventId,
+      type: "workshops",
+      details: { level: "beginner" },
+    });
+
+    expect(r).toMatchObject({ ok: true });
+  });
 });
 
 describe("cancelEventAction (FR-SUB-9)", () => {

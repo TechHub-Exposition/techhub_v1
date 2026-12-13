@@ -7,7 +7,11 @@ import type { EventDetail } from "./queries";
 import { fromSltInputValue, toSltInputValue } from "./slt-datetime";
 import { PeopleEditor } from "./people-editor";
 import { ScheduleEditor } from "./schedule-editor";
-import type { PersonInput, ScheduleItemInput } from "./schemas";
+import { OrgsEditor } from "./orgs-editor";
+import { PrizesEditor } from "./prizes-editor";
+import { FaqsEditor } from "./faqs-editor";
+import { DetailsEditor } from "./details-editor";
+import type { FaqInput, OrgInput, PersonInput, PrizeInput, ScheduleItemInput } from "./schemas";
 
 const f = messages.eventEdit;
 
@@ -43,6 +47,10 @@ type FormState = {
   tags: string;
   people: PersonInput[];
   schedule: ScheduleItemInput[];
+  orgs: OrgInput[];
+  prizes: PrizeInput[];
+  faqs: FaqInput[];
+  details: Record<string, unknown>;
 };
 
 function initialState(event: EventDetail): FormState {
@@ -51,6 +59,7 @@ function initialState(event: EventDetail): FormState {
     name: p.name,
     role: p.role as PersonInput["role"],
     title: p.title ?? "",
+    photo_path: p.photo_path ?? "",
     link_url: p.link_url ?? "",
     consent: true, // existing people already consented
   }));
@@ -63,6 +72,32 @@ function initialState(event: EventDetail): FormState {
     track: s.track ?? "",
     person_ids: s.person_ids ?? [],
   }));
+  const orgs: OrgInput[] = (event.orgs ?? []).map((o) => ({
+    id: o.id,
+    name: o.name,
+    kind: o.kind,
+    tier_label: o.tier_label ?? "",
+    logo_path: o.logo_path ?? "",
+    link_url: o.link_url ?? "",
+    booth: o.booth ?? "",
+    slot_starts_at: o.slot_starts_at ? toSltInputValue(o.slot_starts_at) : "",
+  }));
+  const prizes: PrizeInput[] = (event.prizes ?? []).map((p) => ({
+    id: p.id,
+    place_label: p.place_label,
+    amount_lkr: p.amount_lkr,
+    description: p.description ?? "",
+  }));
+  const faqs: FaqInput[] = (event.faqs ?? []).map((q) => ({
+    id: q.id,
+    kind: q.kind,
+    question: q.question,
+    answer: q.answer ?? "",
+  }));
+  const details: Record<string, unknown> = { ...(event.details ?? {}) };
+  if (typeof details.submission_deadline === "string" && details.submission_deadline) {
+    details.submission_deadline = toSltInputValue(details.submission_deadline);
+  }
   return {
     title: event.title,
     summary: event.summary,
@@ -82,6 +117,10 @@ function initialState(event: EventDetail): FormState {
     tags: event.tags.join(", "),
     people,
     schedule,
+    orgs,
+    prizes,
+    faqs,
+    details,
   };
 }
 
@@ -112,6 +151,7 @@ export function EventEditForm({ event }: { event: EventDetail }) {
       const endsAt =
         form.ends_at === toSltInputValue(event.endsAt) ? event.endsAt : fromSltInputValue(form.ends_at);
       const origScheduleById = new Map((event.schedule ?? []).map((s) => [s.id, s]));
+      const origOrgById = new Map((event.orgs ?? []).map((o) => [o.id, o]));
       const people: PersonInput[] = form.people
         .filter((p) => p.name.trim())
         .map((p) => ({
@@ -119,6 +159,7 @@ export function EventEditForm({ event }: { event: EventDetail }) {
           name: p.name,
           role: p.role,
           title: p.title,
+          photo_path: p.photo_path,
           link_url: p.link_url,
           consent: p.consent,
         }));
@@ -144,6 +185,27 @@ export function EventEditForm({ event }: { event: EventDetail }) {
             person_ids: s.person_ids,
           };
         });
+      const orgs: OrgInput[] = form.orgs
+        .filter((o) => o.name.trim())
+        .map((o) => {
+          const orig = o.id ? origOrgById.get(o.id) : undefined;
+          const slot_starts_at =
+            orig?.slot_starts_at && o.slot_starts_at === toSltInputValue(orig.slot_starts_at)
+              ? orig.slot_starts_at
+              : fromSltInputValue(o.slot_starts_at ?? "");
+          return { ...o, slot_starts_at };
+        });
+      const prizes: PrizeInput[] = form.prizes.filter((p) => p.place_label.trim());
+      const faqs: FaqInput[] = form.faqs.filter((q) => q.question.trim());
+      const details = { ...form.details };
+      const origDeadline = event.details?.submission_deadline;
+      if (typeof details.submission_deadline === "string" && details.submission_deadline) {
+        details.submission_deadline =
+          typeof origDeadline === "string" &&
+          details.submission_deadline === toSltInputValue(origDeadline)
+            ? origDeadline
+            : fromSltInputValue(details.submission_deadline);
+      }
       const result = await editEventAction({
         eventId: event.id,
         title: form.title,
@@ -165,8 +227,12 @@ export function EventEditForm({ event }: { event: EventDetail }) {
           .split(",")
           .map((t) => t.trim())
           .filter(Boolean),
+        details,
         people,
         schedule,
+        orgs,
+        prizes,
+        faqs,
       });
       setPending(false);
       if (!result.ok) {
@@ -360,6 +426,15 @@ export function EventEditForm({ event }: { event: EventDetail }) {
           <input id="tags" className="input" value={form.tags} onChange={(e) => set("tags", e.target.value)} />
         </Field>
 
+        <DetailsEditor
+          type={event.type}
+          subtype={event.subtype ?? ""}
+          details={form.details}
+          onChange={(d) => set("details", d)}
+          sectionLabel={f.detailsSectionTitle}
+          sectionHelp={f.detailsSectionHelp}
+        />
+
         <PeopleEditor
           people={form.people}
           onChange={(p) => set("people", p)}
@@ -373,6 +448,27 @@ export function EventEditForm({ event }: { event: EventDetail }) {
           sectionLabel={f.scheduleSectionTitle}
           sectionHelp={f.scheduleHelp}
           peopleOptions={form.people.map((p, i) => ({ id: p.id ?? String(i), name: p.name }))}
+        />
+
+        <OrgsEditor
+          orgs={form.orgs}
+          onChange={(o) => set("orgs", o)}
+          sectionLabel={f.orgsSectionTitle}
+          sectionHelp={f.orgsHelp}
+        />
+
+        <PrizesEditor
+          prizes={form.prizes}
+          onChange={(p) => set("prizes", p)}
+          sectionLabel={f.prizesSectionTitle}
+          sectionHelp={f.prizesHelp}
+        />
+
+        <FaqsEditor
+          faqs={form.faqs}
+          onChange={(q) => set("faqs", q)}
+          sectionLabel={f.faqsSectionTitle}
+          sectionHelp={f.faqsHelp}
         />
 
         {error && (
