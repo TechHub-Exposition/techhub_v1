@@ -66,6 +66,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <NavIcon name="search" className="app-search-icon" />
                 <input type="search" name="q" placeholder={messages.nav.searchPlaceholder} aria-label={messages.nav.siteSearch} className="app-search-input" />
               </form>
+              <Link href="/search" prefetch={false} className="app-topbar-search" aria-label={messages.nav.siteSearch}><NavIcon name="search" /></Link>
               <div className="app-topbar-actions"><AuthStatus /></div>
             </div>
           </header>

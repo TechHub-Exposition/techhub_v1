@@ -5,10 +5,11 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { messages } from "@/lib/messages/en";
 
-type IconName = "home" | "search" | "pages" | "submit" | "profile";
+type IconName = "home" | "explore" | "search" | "pages" | "submit" | "profile";
 
 const ICONS: Record<IconName, ReactNode> = {
   home: <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /><path d="M9 21v-7h6v7" /></>,
+  explore: <><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5z" /></>,
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
   pages: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 13h8M8 16h5" /></>,
   submit: <path d="M12 5v14M5 12h14" />,
@@ -31,10 +32,11 @@ const eventTypes = [
   { slug: "exhibitions", label: messages.nav.eventTypes.exhibitions, path: "M4 5h16v14H4z M7 16l4-4 3 3 2-2 3 3 M9 9h.01" },
 ] as const;
 
-type Section = "home" | "search" | "pages" | "profile" | null;
+type Section = "home" | "explore" | "search" | "pages" | "profile" | null;
 
 function sectionFor(pathname: string): Section {
   if (pathname === "/") return "home";
+  if (pathname === "/explore") return "explore";
   if (pathname === "/search") return "search";
   if (pathname === "/pages" || pathname.startsWith("/p/")) return "pages";
   if (pathname === "/me" || pathname.startsWith("/me/") || pathname.startsWith("/u/")) return "profile";
@@ -61,6 +63,9 @@ export function SiteRail({ submit, profile, homeBadge }: { submit: ReactNode; pr
       <Link className="app-rail-link" href="/" aria-current={current("home")} title={messages.nav.home}>
         <NavIcon name="home" /><span className="app-rail-label">{messages.nav.home}</span>{homeBadge}
       </Link>
+      <Link className="app-rail-link" href="/explore" prefetch={false} aria-current={current("explore")} title={messages.nav.explore}>
+        <NavIcon name="explore" /><span className="app-rail-label">{messages.nav.explore}</span>
+      </Link>
       <Link className="app-rail-link" href="/search" prefetch={false} aria-current={current("search")} title={messages.nav.searchShort}>
         <NavIcon name="search" /><span className="app-rail-label">{messages.nav.searchShort}</span>
       </Link>
@@ -81,14 +86,14 @@ export function SiteRail({ submit, profile, homeBadge }: { submit: ReactNode; pr
   );
 }
 
-/** Phone bottom tab bar (UI spec §3): Home, Search, Submit (centre), Pages, Profile. */
+/** Phone bottom tab bar (UI spec §3): Home, Explore, Submit (centre), Pages, Profile. Search is the top bar icon. */
 export function SiteTabBar({ submit, profile }: { submit: ReactNode; profile: ReactNode }) {
   const pathname = usePathname();
   const section = sectionFor(pathname);
   return (
     <nav className="app-tabbar" aria-label={messages.nav.quick}>
       <Link className="app-tab" href="/" aria-current={section === "home" ? "page" : undefined}><NavIcon name="home" /><span>{messages.nav.home}</span></Link>
-      <Link className="app-tab" href="/search" prefetch={false} aria-current={section === "search" ? "page" : undefined}><NavIcon name="search" /><span>{messages.nav.searchShort}</span></Link>
+      <Link className="app-tab" href="/explore" prefetch={false} aria-current={section === "explore" ? "page" : undefined}><NavIcon name="explore" /><span>{messages.nav.explore}</span></Link>
       <div className="app-tab app-tab-submit">{submit}</div>
       <Link className="app-tab" href="/pages" prefetch={false} aria-current={section === "pages" ? "page" : undefined}><NavIcon name="pages" /><span>{messages.nav.pages}</span></Link>
       <div className="app-tab app-tab-slot" data-current={section === "profile" || undefined}>{profile}</div>
