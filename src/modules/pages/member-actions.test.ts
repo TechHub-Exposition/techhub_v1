@@ -10,7 +10,7 @@ import {
   addPageMemberAction,
   removePageMemberAction,
   startPageTransferAction,
-} from "./actions";
+} from "./member-actions";
 
 const PAGE_ID = "11111111-1111-4111-8111-111111111111";
 const USER_ID = "22222222-2222-4222-8222-222222222222";
@@ -60,7 +60,7 @@ describe("page member actions (FR-PAGE-7)", () => {
     expect(rpcCalls).toEqual([
       { fn: "add_page_member", args: { p_page_id: PAGE_ID, p_handle: "@bob", p_role: "admin" } },
     ]);
-    expect(revalidatePath).toHaveBeenCalledWith("/me/pages/[handle]", "page");
+    expect(revalidatePath).toHaveBeenCalledWith("/me/pages/[handle]/members", "page");
   });
 
   it("maps last_owner error on removePageMemberAction", async () => {

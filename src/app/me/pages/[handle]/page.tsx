@@ -1,34 +1,25 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { messages } from "@/lib/messages/en";
-import { getPageManageInfo, PageMembersManager } from "@/modules/pages";
+import { publicEnv } from "@/lib/env";
+import { listPageHostedEvents } from "@/modules/events";
+import { getRestrictedPage, PageDetailView } from "@/modules/pages";
 
-export const metadata: Metadata = {
-  title: messages.pageMembers.heading,
-  robots: { index: false },
+export const metadata: Metadata = { robots: { index: false } };
+
+type PageProps = {
+  params: Promise<{ handle: string }>;
 };
 
-export default async function ManagePageMembersPage({
-  params,
-}: {
-  params: Promise<{ handle: string }>;
-}) {
+/**
+ * FR-PAGE-1: dynamic authenticated route for the page's owner and admins to view it while
+ * pending or rejected, keeping /p/[handle] cookie-less (RLS already scopes this to page members
+ * and is_admin() - see pages_read in 20261211000000_page_members_roles.sql).
+ */
+export default async function RestrictedPagePreview({ params }: PageProps) {
   const { handle } = await params;
-  const page = await getPageManageInfo(handle);
+  const page = await getRestrictedPage(handle.toLowerCase());
   if (!page) notFound();
+  const events = await listPageHostedEvents(page.id);
 
-  return (
-    <div className="wrap flex flex-col gap-6 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold text-fg">
-          {page.name} — {messages.pageMembers.heading}
-        </h1>
-        <Link href={`/p/${page.handle}`} prefetch={false} className="nav-link !px-0">
-          {messages.pageMembers.backToPage}
-        </Link>
-      </div>
-      <PageMembersManager page={page} />
-    </div>
-  );
+  return <PageDetailView page={page} storageUrl={publicEnv().NEXT_PUBLIC_SUPABASE_URL} events={events} />;
 }

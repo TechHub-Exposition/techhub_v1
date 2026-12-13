@@ -7,7 +7,7 @@ import {
   addPageMemberAction,
   removePageMemberAction,
   startPageTransferAction,
-} from "./actions";
+} from "./member-actions";
 import type { PageManageInfo } from "./queries";
 
 const m = messages.pageMembers;

@@ -5,6 +5,8 @@ import { expect, test } from "./fixtures";
 // returns to /submit after login, and it works from the keyboard.
 test("Submit opens the login sheet when logged out and returns to /submit", async ({ page }) => {
   await page.goto("/");
+  // The header appears after the opening hero sequence.
+  await page.getByRole("heading", { name: messages.home.upcoming }).scrollIntoViewIfNeeded();
   const submit = page
     .getByRole("navigation", { name: messages.nav.main })
     .getByRole("link", { name: messages.nav.submit, exact: true });
@@ -26,6 +28,7 @@ test("Submit opens the login sheet when logged out and returns to /submit", asyn
 
 test("Log in opens the sheet and returns to the current page", async ({ page }) => {
   await page.goto("/?from=test");
+  await page.getByRole("heading", { name: messages.home.upcoming }).scrollIntoViewIfNeeded();
   await page.getByRole("link", { name: messages.auth.signIn }).click();
   const sheet = page.getByRole("dialog", { name: messages.auth.sheetTitle });
   await expect(sheet.locator('input[name="next"]')).toHaveValue("/?from=test");

@@ -1,47 +1,37 @@
 "use server";
-
-import { revalidatePath } from "next/cache";
-import { z } from "zod";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import { messages } from "@/lib/messages/en";
 import { createUserClient } from "@/lib/supabase/server";
+import { createPageSchema, PAGE_LINK_KEYS, type ActionResult, type CreatePageInput } from "./schemas";
 
-const addMemberSchema = z.object({
-  pageId: z.uuid(),
-  handle: z.string().trim().min(1).max(40),
-  // FR-PAGE-7: owners add admins only; ownership moves through the two-step offer below.
-  role: z.literal("admin"),
-});
-
-const removeMemberSchema = z.object({
-  pageId: z.uuid(),
-  userId: z.uuid(),
-});
-
-const startTransferSchema = z.object({
-  pageId: z.uuid(),
-  toHandle: z.string().trim().min(1).max(40),
-});
-
-export type PageMemberActionResult =
-  | { ok: true }
-  | { ok: false; error: string };
-
-function mapMemberError(raw: string | undefined): string {
-  const msg = raw ?? "";
-  if (msg.includes("last_owner")) return messages.pageMembers.lastOwnerError;
-  if (msg.includes("not_found")) return messages.pageMembers.memberNotFound;
-  if (msg.includes("forbidden")) return messages.errors.forbidden;
+function mapPageError(rawMessage: string | undefined): string {
+  const msg = rawMessage ?? "";
+  if (msg) console.error("page action failed", msg);
+  if (msg.includes("reserved_handle")) return messages.errors.reservedHandle;
+  if (msg.includes("duplicate key") || msg.includes("pages_handle_key")) return messages.errors.handleTaken;
   if (msg.includes("rate_limited")) return messages.errors.rateLimited;
+  if (msg.includes("forbidden")) return messages.errors.forbidden;
+  if (msg.includes("row-level security")) return messages.errors.forbidden;
   return messages.errors.generic;
 }
 
-export async function addPageMemberAction(input: {
-  pageId: string;
-  handle: string;
-  role: "admin";
-}): Promise<PageMemberActionResult> {
-  const parsed = addMemberSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+/* ------------------------------------------------------------------ */
+/*  Create page (FR-PAGE-2)                                           */
+/* ------------------------------------------------------------------ */
+
+export async function createPageAction(
+  input: CreatePageInput,
+): Promise<ActionResult<{ handle: string; status: string }>> {
+  const parsed = createPageSchema.safeParse(input);
+  if (!parsed.success) {
+    const path = parsed.error.issues[0]?.path[0];
+    return { ok: false, error: messages.errors.invalidInput, ...(typeof path === "string" ? { field: path } : {}) };
+  }
+
+  const { turnstileToken, links, contact_email, city, ...fields } = parsed.data;
+  if (!(await verifyTurnstileToken(turnstileToken))) {
+    return { ok: false, error: messages.errors.turnstileFailed };
+  }
 
   const supabase = await createUserClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
@@ -49,59 +39,21 @@ export async function addPageMemberAction(input: {
     return { ok: false, error: messages.errors.authRequired };
   }
 
-  const { error } = await supabase.rpc("add_page_member", {
-    p_page_id: parsed.data.pageId,
-    p_handle: parsed.data.handle,
-    p_role: parsed.data.role,
-  });
-  if (error) return { ok: false, error: mapMemberError(error.message) };
+  const cleanLinks = Object.fromEntries(
+    PAGE_LINK_KEYS.map((key) => [key, links?.[key]]).filter(([, v]) => Boolean(v)),
+  );
 
-  revalidatePath("/me/pages/[handle]", "page");
-  return { ok: true };
-}
+  const { data, error } = await supabase
+    .from("pages")
+    .insert({
+      ...fields,
+      links: cleanLinks,
+      contact_email: contact_email || null,
+      city: city || null,
+    })
+    .select("handle, status")
+    .single();
+  if (error) return { ok: false, error: mapPageError(error.message) };
 
-export async function removePageMemberAction(input: {
-  pageId: string;
-  userId: string;
-}): Promise<PageMemberActionResult> {
-  const parsed = removeMemberSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
-
-  const supabase = await createUserClient();
-  const { data: claims, error: authError } = await supabase.auth.getClaims();
-  if (authError || !claims?.claims?.sub) {
-    return { ok: false, error: messages.errors.authRequired };
-  }
-
-  const { error } = await supabase.rpc("remove_page_member", {
-    p_page_id: parsed.data.pageId,
-    p_user_id: parsed.data.userId,
-  });
-  if (error) return { ok: false, error: mapMemberError(error.message) };
-
-  revalidatePath("/me/pages/[handle]", "page");
-  return { ok: true };
-}
-
-export async function startPageTransferAction(input: {
-  pageId: string;
-  toHandle: string;
-}): Promise<PageMemberActionResult> {
-  const parsed = startTransferSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
-
-  const supabase = await createUserClient();
-  const { data: claims, error: authError } = await supabase.auth.getClaims();
-  if (authError || !claims?.claims?.sub) {
-    return { ok: false, error: messages.errors.authRequired };
-  }
-
-  const { error } = await supabase.rpc("start_transfer", {
-    p_target_type: "page",
-    p_target_id: parsed.data.pageId,
-    p_to_handle: parsed.data.toHandle,
-  });
-  if (error) return { ok: false, error: mapMemberError(error.message) };
-
-  return { ok: true };
+  return { ok: true, handle: data.handle, status: data.status };
 }

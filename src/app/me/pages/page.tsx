@@ -1,36 +1,55 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { messages } from "@/lib/messages/en";
-import { listMyPages } from "@/modules/pages";
+import { listMyPagesWithStatus, PageCreateForm, type MyPageWithStatus } from "@/modules/pages";
+import { getCurrentUser } from "@/modules/identity";
 
-export const metadata: Metadata = {
-  title: messages.pageMembers.myPagesHeading,
-  robots: { index: false },
+export const metadata: Metadata = { title: messages.pageCreate.myPagesHeading, robots: { index: false } };
+
+const statusLabel: Record<MyPageWithStatus["status"], string> = {
+  pending: messages.pageCreate.statusPending,
+  approved: messages.pageCreate.statusApproved,
+  rejected: messages.pageCreate.statusRejected,
+};
+const statusClass: Record<MyPageWithStatus["status"], string> = {
+  pending: "chip text-warning",
+  approved: "chip text-success",
+  rejected: "chip text-danger",
 };
 
-export default async function MyPagesIndexPage() {
-  const pages = await listMyPages();
+// FR-PAGE-2 (#31). Dynamic: reads the session (SEC-14), so it is never cached (rule 7).
+export default async function MyPagesPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?next=/me/pages");
+  const pages = await listMyPagesWithStatus();
 
   return (
-    <div className="wrap flex flex-col gap-6 py-8">
-      <h1 className="text-3xl font-bold text-fg">{messages.pageMembers.myPagesHeading}</h1>
+    <div className="flex flex-col gap-6">
+      <h1 className="text-3xl font-bold text-fg">{messages.pageCreate.myPagesHeading}</h1>
+
       {pages.length === 0 ? (
-        <p className="card text-fg-muted">{messages.pageMembers.myPagesEmpty}</p>
+        <p className="text-fg-muted">{messages.pageCreate.emptyPages}</p>
       ) : (
-        <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {pages.map((page) => (
-            <li key={page.id} className="card flex items-center justify-between gap-3">
-              <div className="flex flex-col">
-                <span className="font-semibold text-fg">{page.name}</span>
-                <span className="text-xs text-fg-muted">@{page.handle}</span>
-              </div>
-              <Link href={`/me/pages/${page.handle}`} prefetch={false} className="btn-secondary">
-                {messages.hostEvents.manageMembers}
+        <ul className="flex flex-col gap-2">
+          {pages.map((p) => (
+            <li key={p.id} className="card flex items-center justify-between gap-3">
+              <Link href={p.status === "approved" ? `/p/${p.handle}` : `/me/pages/${p.handle}`} prefetch={false} className="font-semibold text-fg">
+                {p.name}
               </Link>
+              <div className="flex items-center gap-2">
+                <span className={statusClass[p.status]}>{statusLabel[p.status]}</span>
+                {/* FR-PAGE-7: owners and page admins manage the team. */}
+                <Link href={`/me/pages/${p.handle}/members`} prefetch={false} className="btn-secondary">
+                  {messages.hostEvents.manageMembers}
+                </Link>
+              </div>
             </li>
           ))}
         </ul>
       )}
+
+      <PageCreateForm userId={user.id} />
     </div>
   );
 }
