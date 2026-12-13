@@ -96,6 +96,7 @@ export function SectionRender({ event }: { event: EventDetail }) {
                       {item.description && (
                         <PlainText text={item.description} className="text-sm text-fg-muted" />
                       )}
+                      {item.person_ids.length > 0 && <div className="event-schedule-people">{item.person_ids.map((id) => people.find((person) => person.id === id)).filter((person): person is EventPerson => Boolean(person)).map((person) => <span key={person.id}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></svg>{person.name}</span>)}</div>}
                     </div>
                   ))}
                 </div>
@@ -115,9 +116,9 @@ export function SectionRender({ event }: { event: EventDetail }) {
             <div key={group.role} className="flex flex-col gap-2">
               <h3 className="text-sm font-semibold text-fg">{group.label}</h3>
               {group.people.map((person) => (
-                <div key={person.id} className="flex items-start gap-3">
+                <div key={person.id} className="flex items-center gap-3">
                   {/* T1.5: photo placeholder; lazy-load when photos ship */}
-                  <div className="h-10 w-10 shrink-0 rounded-full bg-surface-2" aria-hidden="true" />
+                  <div className="event-person-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></svg></div>
                   <div className="flex flex-col gap-0.5">
                     <div className="flex items-baseline gap-2">
                       <span className="text-sm font-semibold text-fg">{person.name}</span>

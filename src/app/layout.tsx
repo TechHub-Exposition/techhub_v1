@@ -1,6 +1,7 @@
 import { OG_SIZE, socialMetadata } from "@/lib/seo-meta";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import localFont from "next/font/local";
 import { messages } from "@/lib/messages/en";
 import { AuthProvider, AuthStatus, LoginRequiredLink } from "@/modules/identity";
@@ -11,6 +12,7 @@ import { SiteNavigation } from "./site-navigation";
 import "./globals.css";
 import "./site-shell.css";
 import "./discovery.css";
+import "./sidebar-navigation.css";
 
 const satoshi = localFont({
   src: "./fonts/satoshi-variable.woff2",
@@ -52,7 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <header className="site-header">
             <SiteNavigation
               brand={<>
-                <span className="site-brand-name"><span>{messages.brand.name.slice(0, 4)}</span><strong>{messages.brand.name.slice(4)}</strong></span>
+                <span className="site-brand-logo"><Image src="/images/techhub-wordmark.webp" alt={messages.brand.name} width={480} height={74} /></span>
                 <InstitutionBadge />
               </>}
               submit={

@@ -27,8 +27,16 @@
 .profile-event-mark { display: grid; width: 2.75rem; height: 2.75rem; flex: none; place-items: center; border: 1px solid var(--color-line-gold); border-radius: .8rem; color: var(--color-gold-200); font-size: 1.25rem; }
 .profile-event-copy { display: flex; min-width: 0; flex-direction: column; gap: .35rem; overflow-wrap: anywhere; }
 @media (width < 40rem) {
-  .profile-identity { flex-wrap: wrap; gap: 1rem; }
-  .profile-identity > img, .profile-identity > [data-testid="avatar-initials"] { width: 76px !important; height: 76px !important; }
-  .profile-edit-link { margin-left: auto; }
+  .profile-header { padding: 1.25rem; }
+  .profile-identity { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); column-gap: 1rem; row-gap: .25rem; }
+  .profile-identity > img, .profile-identity > [data-testid="avatar-initials"] { grid-column: 1; grid-row: 1 / span 3; width: 72px !important; height: 72px !important; }
+  .profile-identity-copy { display: contents; }
+  .profile-identity-copy h1 { grid-column: 2; grid-row: 1; min-width: 0; }
+  .profile-identity-copy [data-testid="profile-handle"] { grid-column: 2; grid-row: 2; overflow-wrap: anywhere; }
+  .profile-identity-copy [data-testid="profile-joined"] { grid-column: 2; grid-row: 3; }
+  .profile-identity-copy :is([data-testid="profile-role"], [data-testid="profile-organisation"]) { grid-column: 1 / -1; grid-row: 4; margin-top: .75rem; }
+  .profile-bio { grid-column: 1 / -1; grid-row: 5; margin-top: .5rem; overflow-wrap: break-word; }
+  .profile-edit-link { grid-column: 1 / -1; grid-row: 6; justify-self: start; margin-top: 1rem; }
+  .profile-summary { margin-top: 1.25rem; padding-top: 1rem; }
   .profile-events-header { align-items: flex-start; flex-wrap: wrap; }
 }
