@@ -47,11 +47,11 @@ test.describe("event calendar and share (#18)", () => {
 
     await page.getByRole("button", { name: messages.eventCard.shareLabel(title) }).first().locator("..").hover();
     await expect(page.getByRole("button", { name: messages.eventCard.copyLink }).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: messages.eventCard.shareWhatsapp }).first())
+    await expect(page.getByRole("link", { name: messages.eventCard.shareWhatsapp, exact: true }).first())
       .toHaveAttribute("href", new RegExp(`^https://wa\\.me/.*${encodeURIComponent(canonical)}`));
-    await expect(page.getByRole("link", { name: messages.eventCard.shareLinkedin }).first())
+    await expect(page.getByRole("link", { name: messages.eventCard.shareLinkedin, exact: true }).first())
       .toHaveAttribute("href", new RegExp(`^https://www\\.linkedin\\.com/sharing/share-offsite/.*${encodeURIComponent(canonical)}`));
-    await expect(page.getByRole("link", { name: messages.eventCard.shareX }).first())
+    await expect(page.getByRole("link", { name: messages.eventCard.shareX, exact: true }).first())
       .toHaveAttribute("href", new RegExp(`^https://x\\.com/intent/tweet.*${encodeURIComponent(canonical)}`));
   });
 });
