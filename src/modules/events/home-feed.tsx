@@ -1,0 +1,108 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { publicEnv } from "@/lib/env";
+import { messages } from "@/lib/messages/en";
+import { LoginRequiredLink } from "@/modules/identity";
+import { EmptyEvents } from "./empty-events";
+import { EventCardView } from "./feed-cards";
+import { feedHref } from "./feed-params";
+import { thisWeekEvents } from "./home-rows";
+import { eventPath } from "./paths";
+import { getHomeRowEvents, type EventCard } from "./queries";
+
+const L = messages.home;
+/** Posts on `/` before "See all upcoming"; the full list with filters lives on /feed. */
+const HOME_POST_LIMIT = 20;
+const WEEK_LIMIT = 5;
+
+const monthDay = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "Asia/Colombo" });
+const dayOfMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", timeZone: "Asia/Colombo" });
+
+/** Feed tabs: "For you" is this page; the rest are /feed filters (Following needs login there). */
+function FeedTabs() {
+  const tabs: { label: string; href: string; current?: boolean }[] = [
+    { label: L.tabForYou, href: "/", current: true },
+    { label: L.tabFollowing, href: feedHref({ following: "1" }) },
+    { label: L.thisWeek, href: feedHref({ date: "this-week" }) },
+    { label: L.free, href: feedHref({ price: "free" }) },
+    { label: L.online, href: feedHref({ mode: "online" }) },
+  ];
+  return (
+    <nav className="home-tabs" aria-label={L.tabsLabel}>
+      {tabs.map((tab) => (
+        <Link key={tab.label} href={tab.href} prefetch={false} className="home-tab" aria-current={tab.current ? "page" : undefined}>{tab.label}</Link>
+      ))}
+    </nav>
+  );
+}
+
+/** Stand-in for a post composer: events are the only posts, so it opens the submit form. */
+function SubmitPrompt() {
+  return (
+    <div className="home-compose">
+      <span className="home-compose-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+      </span>
+      <LoginRequiredLink href="/submit" className="home-compose-field">{L.composePrompt}</LoginRequiredLink>
+      <LoginRequiredLink href="/submit" className="home-compose-btn">{L.composeAction}</LoginRequiredLink>
+    </div>
+  );
+}
+
+function ThisWeekPanel({ events }: { events: EventCard[] }) {
+  // Late in the week the window can be empty: show what's next instead of an empty panel.
+  const thisWeek = thisWeekEvents(events);
+  const week = (thisWeek.length ? thisWeek : events).slice(0, WEEK_LIMIT);
+  if (week.length === 0) return null;
+  return (
+    <section className="home-panel" aria-labelledby="home-week-heading">
+      <h2 id="home-week-heading">{thisWeek.length ? L.thisWeekRow : L.comingUp}</h2>
+      <ul className="home-week">
+        {week.map((event) => (
+          <li key={event.slug}>
+            <time dateTime={event.startsAt} className="home-week-date">
+              <span>{monthDay.format(new Date(event.startsAt))}</span>
+              <strong>{dayOfMonth.format(new Date(event.startsAt))}</strong>
+            </time>
+            <span className="home-week-text">
+              <Link href={eventPath(event.slug)} prefetch={false}>{event.title}</Link>
+              <span>{event.typeName}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <Link href={thisWeek.length ? feedHref({ date: "this-week" }) : "/feed"} prefetch={false} className="home-panel-more">{L.viewAll} <span aria-hidden="true">→</span></Link>
+    </section>
+  );
+}
+
+/**
+ * Home feed (social layout): tabs, a submit prompt, then upcoming events as posts in date order.
+ * The side column (wide screens) has this week's events plus whatever the caller adds. ISR-safe:
+ * public client only; logged-in bits (reactions, login sheet) hydrate on the client.
+ */
+export async function HomeSocialFeed({ top, aside }: { top?: ReactNode; aside?: ReactNode }) {
+  const events = await getHomeRowEvents();
+  const urls = { storageUrl: publicEnv().NEXT_PUBLIC_SUPABASE_URL };
+  const posts = events.slice(0, HOME_POST_LIMIT);
+  return (
+    <div className="home-social">
+      <div className="home-social-main">
+        <FeedTabs />
+        <SubmitPrompt />
+        {top}
+        <section id="upcoming" className="home-posts" aria-labelledby="home-posts-heading">
+          <h2 id="home-posts-heading" className="sr-only">{L.upcoming}</h2>
+          {posts.length === 0 ? <EmptyEvents filtered={false} href="/" /> : posts.map((event) => (
+            <EventCardView key={event.slug} event={event} urls={urls} post />
+          ))}
+          {events.length > 0 && <Link href="/feed" prefetch={false} className="home-rows-all">{L.allUpcoming}</Link>}
+        </section>
+      </div>
+      <aside className="home-social-aside" aria-label={L.asideLabel}>
+        <ThisWeekPanel events={events} />
+        {aside}
+      </aside>
+    </div>
+  );
+}

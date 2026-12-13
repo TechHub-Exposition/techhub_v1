@@ -24,6 +24,7 @@ export {
 } from "./queries";
 
 export { FollowButton } from "./follow-button";
+export { PagesToFollow } from "./pages-to-follow";
 export { PageMembersManager } from "./page-members-manager";
 export { listPageSitemapRows, type PageSitemapRow } from "./sitemap-queries";
 export { cancelTransferAction, respondTransferAction, startTransferAction } from "./transfer-actions";

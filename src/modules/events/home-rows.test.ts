@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { buildHomeRows } from "./home-rows";
+import { buildHomeRows, thisWeekEvents } from "./home-rows";
 import type { EventCard } from "./queries";
 
 const card = (slug: string, type: string, startsAt: string): EventCard => ({
@@ -33,5 +33,16 @@ describe("buildHomeRows", () => {
   it("caps each row at 12 cards", () => {
     const many = Array.from({ length: 20 }, (_, i) => card(`e${i}`, "meetups", "2027-01-10T12:00:00Z"));
     expect(buildHomeRows(many, now)[0].events).toHaveLength(12);
+  });
+});
+
+describe("thisWeekEvents", () => {
+  it("keeps events that start before Sunday ends, Sri Lanka time", () => {
+    const now = new Date("2026-12-16T04:30:00Z");
+    const kept = thisWeekEvents([
+      card("sun-late", "meetups", "2026-12-20T18:00:00Z"),
+      card("mon", "meetups", "2026-12-20T18:30:00Z"),
+    ], now);
+    expect(kept.map((e) => e.slug)).toEqual(["sun-late"]);
   });
 });

@@ -6,7 +6,7 @@ export { EventDetailView } from "./event-detail-view";
 export { EmptyEvents } from "./empty-events";
 export { EventEditForm } from "./event-edit-form";
 export { UpcomingFeed } from "./upcoming-feed";
-export { HomeEventRows } from "./home-rows";
+export { HomeSocialFeed } from "./home-feed";
 export { ExploreSections } from "./explore";
 export { EventCardView, type EventCardUrls } from "./feed-cards";
 export { feedHref, parseFeedParams } from "./feed-params";
