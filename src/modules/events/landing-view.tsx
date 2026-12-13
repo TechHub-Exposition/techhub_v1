@@ -1,4 +1,4 @@
-import { socialMetadata, stripMarkdown, truncateAtWord } from "@/lib/seo-meta";
+import { OG_SIZE, socialMetadata, stripMarkdown, truncateAtWord } from "@/lib/seo-meta";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -9,6 +9,7 @@ import { messages } from "@/lib/messages/en";
 import { SafeMarkdown } from "@/lib/safe-markdown";
 import { VerifiedBadge } from "@/lib/verified-badge";
 import { formatEventDate } from "./format";
+import { ogImageForType } from "./paths";
 import type { LandingFilter } from "./landing";
 import {
   getHubLinks,
@@ -34,14 +35,11 @@ export async function landingMetadata(filter: LandingFilter | null): Promise<Met
   if (!data) return { robots: { index: false, follow: false } };
   // FR-SEO-2: the admin intro when there is one, else the templated facts.
   const description = truncateAtWord(data.introMd ? stripMarkdown(data.introMd) : data.introFacts);
-  const query = new URLSearchParams();
-  if (data.ogParams.type) query.set("type", data.ogParams.type);
-  if (data.ogParams.subtype) query.set("subtype", data.ogParams.subtype);
-  const image = `/og/landing${query.size ? `?${query}` : ""}`;
+  const image = ogImageForType(data.ogParams.type);
   return {
     title: { absolute: data.metaTitle },
     description,
-    ...socialMetadata({ title: data.metaTitle, description, path: data.canonicalPath, image, imageAlt: data.h1 }),
+    ...socialMetadata({ title: data.metaTitle, description, path: data.canonicalPath, image, imageSize: OG_SIZE, imageAlt: data.h1 }),
     alternates: { canonical: canonicalUrl(data.canonicalPath) },
     robots: data.indexable ? { index: true, follow: true } : { index: false, follow: true },
   };

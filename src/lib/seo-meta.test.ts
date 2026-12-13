@@ -62,7 +62,7 @@ describe("title templates (FR-SEO-2)", () => {
 
 describe("socialMetadata", () => {
   it("sets Open Graph and a large Twitter card with the same image", () => {
-    const m = socialMetadata({ title: "T", description: "D", path: "/e/x", image: "/e/x/opengraph-image", imageAlt: "A", type: "article" });
+    const m = socialMetadata({ title: "T", description: "D", path: "/e/x", image: "/og/meetups.png", imageSize: { width: 1200, height: 630 }, imageAlt: "A", type: "article" });
     expect(m.openGraph).toMatchObject({ type: "article", siteName: "Techhub", url: "/e/x" });
     expect(m.twitter).toMatchObject({ card: "summary_large_image", title: "T", description: "D" });
   });

@@ -1,4 +1,4 @@
-import { socialMetadata } from "@/lib/seo-meta";
+import { OG_SIZE, socialMetadata } from "@/lib/seo-meta";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import localFont from "next/font/local";
@@ -35,7 +35,8 @@ export const metadata: Metadata = {
     title: `${messages.brand.name} ${messages.brand.parent}`,
     description: messages.brand.tagline,
     path: "/",
-    image: "/og/landing",
+    image: "/og/default.png",
+    imageSize: OG_SIZE,
     imageAlt: `${messages.brand.name}: ${messages.brand.tagline}`,
   }),
 };

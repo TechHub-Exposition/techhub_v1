@@ -1,15 +1,16 @@
-import { eventTitleTag, socialMetadata, truncateAtWord } from "@/lib/seo-meta";
+import { eventTitleTag, OG_SIZE, socialMetadata, truncateAtWord } from "@/lib/seo-meta";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { canonicalUrl } from "@/lib/canonical";
+import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
 import {
   BrowseLinks,
   EventDetailView,
-  eventOgImagePath,
   getEventRouteStatus,
   getPublicEventBySlug,
   getUpcomingFeed,
+  ogImageForType,
 } from "@/modules/events";
 
 // ISR (P0 rule 7): strictly cookie-less so Cloudflare KV caches this route for 1 hour.
@@ -46,7 +47,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       title,
       description,
       path: `/e/${event.slug}`,
-      image: eventOgImagePath(event.slug, event.updatedAt),
+      // FR-SEO-3: the cover when there is one, else the static image for the event type.
+      image: event.coverPath ? `${publicEnv().NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${event.coverPath}` : ogImageForType(event.type),
+      imageSize: event.coverPath ? undefined : OG_SIZE,
       imageAlt: `${event.title} · ${event.typeName}`,
       type: "article",
     }),

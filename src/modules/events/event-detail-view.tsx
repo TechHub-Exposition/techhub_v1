@@ -18,7 +18,7 @@ import { EventCalendarMenu } from "./event-calendar-menu";
 import { EventShareMenu } from "./event-card-share";
 import { eventCardImage } from "./format";
 import { eventFacetLinks } from "./landing";
-import { eventIcsPath, eventOgImagePath } from "./paths";
+import { eventIcsPath, ogImageForType } from "./paths";
 import type { EventCard, EventDetail } from "./queries";
 import { SectionRender } from "./section-render";
 import { eventCanonicalUrl } from "./share";
@@ -100,7 +100,7 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
     onlineUrl: event.onlineUrl,
     capacity: event.capacity,
     approvedAt: event.approvedAt,
-    imageUrl: coverUrl ?? `${siteUrl}${eventOgImagePath(event.slug, event.updatedAt)}`,
+    imageUrl: coverUrl ?? `${siteUrl}${ogImageForType(event.type)}`,
     hostName: event.hostName,
     hostPageUrl: event.hostIsPage && event.hostHandle ? `${siteUrl}/p/${event.hostHandle}` : null,
     performers: event.performers,

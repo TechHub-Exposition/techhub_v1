@@ -67,6 +67,8 @@ export function socialMetadata(p: {
   path: string;
   image: string;
   imageAlt: string;
+  /** Only for the static 1200x630 images; covers come in their own size. */
+  imageSize?: { width: number; height: number };
   type?: "website" | "article";
 }): Pick<Metadata, "openGraph" | "twitter"> {
   return {
@@ -77,7 +79,7 @@ export function socialMetadata(p: {
       siteName: SITE_NAME,
       locale: "en_LK",
       type: p.type ?? "website",
-      images: [{ url: p.image, width: OG_SIZE.width, height: OG_SIZE.height, alt: p.imageAlt }],
+      images: [{ url: p.image, ...(p.imageSize ?? {}), alt: p.imageAlt }],
     },
     twitter: {
       card: "summary_large_image",

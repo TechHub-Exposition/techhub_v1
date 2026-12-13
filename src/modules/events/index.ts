@@ -24,9 +24,7 @@ export {
   type EventScheduleItem,
   type TopicLabel,
 } from "./queries";
-export { getOgEvent, getOgLanding } from "./og";
-export { renderEventImage, renderLandingImage } from "./og-image";
-export { eventOgImagePath } from "./paths";
+export { ogImageForType } from "./paths";
 export { revalidatePublishedEvent, type RevalidatePublishedEventParams } from "./revalidation";
 export {
   needsPublicRevalidation,
