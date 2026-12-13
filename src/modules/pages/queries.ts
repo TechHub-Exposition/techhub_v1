@@ -208,6 +208,9 @@ export type DirectoryPage = {
   followers: number;
   /** Storage path (bucket/key) of the page logo. */
   logoPath: string | null;
+  bannerPath: string | null;
+  /** Approved, active events that haven't ended. */
+  upcoming: number;
 };
 
 /** Public follower count for a single page (FR-PAGE-9). Safe for ISR. */
@@ -244,7 +247,7 @@ export async function listApprovedPages(filters: {
   const supabase = createPublicClient();
   let query = supabase
     .from("pages")
-    .select("id, handle, name, type, description, city, verified, logo_path, city_row:cities(name)")
+    .select("id, handle, name, type, description, city, verified, logo_path, banner_path, city_row:cities(name)")
     .eq("status", "approved")
     .order("verified", { ascending: false })
     .order("name", { ascending: true });
@@ -275,16 +278,30 @@ export async function listApprovedPages(filters: {
     city: string | null;
     verified: boolean;
     logo_path: string | null;
+    banner_path: string | null;
     city_row: { name: string } | null;
   };
   const rows = (pagesRes.data ?? []) as unknown as RawDirRow[];
   const pageIds = rows.map((r) => r.id);
 
   const countMap = new Map<string, number>();
+  const upcomingMap = new Map<string, number>();
   if (pageIds.length > 0) {
-    const { data: countsData } = await supabase.rpc("page_follower_counts", {
-      p_page_ids: pageIds,
-    });
+    const [{ data: countsData }, { data: upcomingData }] = await Promise.all([
+      supabase.rpc("page_follower_counts", { p_page_ids: pageIds }),
+      supabase
+        .from("events")
+        .select("host_page_id")
+        .in("host_page_id", pageIds)
+        .eq("status", "approved")
+        .is("cancelled_at", null)
+        .is("removed_at", null)
+        .gt("ends_at", new Date().toISOString())
+        .limit(1000),
+    ]);
+    for (const row of (upcomingData ?? []) as { host_page_id: string }[]) {
+      upcomingMap.set(row.host_page_id, (upcomingMap.get(row.host_page_id) ?? 0) + 1);
+    }
     if (Array.isArray(countsData)) {
       for (const row of countsData as { page_id: string; followers: number }[]) {
         countMap.set(row.page_id, Number(row.followers ?? 0));
@@ -304,6 +321,8 @@ export async function listApprovedPages(filters: {
       verified: Boolean(r.verified),
       followers: countMap.get(r.id) ?? 0,
       logoPath: r.logo_path,
+      bannerPath: r.banner_path,
+      upcoming: upcomingMap.get(r.id) ?? 0,
     })),
     cities: (citiesRes.data ?? []) as { slug: string; name: string }[],
   };
