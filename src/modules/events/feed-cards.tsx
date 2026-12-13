@@ -7,7 +7,7 @@ import { formatCalendarLocation, googleCalendarUrl } from "./calendar";
 import { EventCalendarMenu } from "./event-calendar-menu";
 import { EventShareMenu } from "./event-card-share";
 import { landingPath } from "./landing";
-import { eventCardImage, formatEventDay, formatEventTime } from "./format";
+import { eventCardImage, formatCardDetails, formatEventDay, formatEventTime } from "./format";
 import { eventIcsPath, eventPath } from "./paths";
 import type { EventCard } from "./queries";
 import { eventCanonicalUrl } from "./share";
@@ -27,10 +27,10 @@ function focusEventLink(link: HTMLAnchorElement | null) {
 function NotchedEventCard({ event, urls, focusTitle }: { event: EventCard; urls: EventCardUrls; focusTitle?: boolean }) {
   const path = eventPath(event.slug);
   const url = eventCanonicalUrl(event.slug);
-  const location = event.mode === "online" ? messages.home.online : event.city;
+  const { price } = formatCardDetails(event);
   const labels = messages.eventCard;
+  const tagCount = event.tags?.length ?? 0;
   const calendarUrl = googleCalendarUrl({ title: event.title, startsAt: event.startsAt, endsAt: event.endsAt, url, location: formatCalendarLocation({ mode: event.mode, city: event.city }) });
-  const price = event.priceLkr ? `LKR ${event.priceLkr.toLocaleString("en-LK")}` : messages.home.free;
   return (
     <article className="notched-event">
       <div className="notched-event-visual">
@@ -46,10 +46,15 @@ function NotchedEventCard({ event, urls, focusTitle }: { event: EventCard; urls:
       <div className="notched-event-content">
         <h4><Link ref={focusTitle ? focusEventLink : undefined} href={path} prefetch={false}>{event.title}</Link></h4>
         {event.summary && <p className="notched-event-summary">{event.summary}</p>}
-        <p className="notched-event-facts"><time dateTime={event.startsAt}><span className="notched-event-full-date">{formatEventDay(event.startsAt)}</span><span className="notched-event-short-date">{dateBadge.format(new Date(event.startsAt))}</span> · {formatEventTime(event.startsAt)}</time>{location && <span className="notched-event-location">{location}</span>}</p>
         <div className="notched-event-host">{event.hostHref && event.hostName ? <Link href={event.hostHref} prefetch={false}>{event.hostName}</Link> : <span>{event.hostName ?? labels.unknownHost}</span>} <VerifiedBadge verified={event.hostVerified} /></div>
-        <div className="notched-event-tags"><span>{event.typeName}</span><span>{price}</span>{event.subtype && event.subtypeName && <Link href={landingPath({ type: event.type, subtype: event.subtype })} prefetch={false}>{event.subtypeName}</Link>}</div>
-        <div className="notched-event-actions"><EventShareMenu title={event.title} url={url} /><EventCalendarMenu title={event.title} icsPath={eventIcsPath(event.slug)} googleUrl={calendarUrl} /></div>
+        <div className="notched-event-facts">
+          <div className="notched-event-fact-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18" /></svg><time dateTime={event.startsAt}>{dateBadge.format(new Date(event.startsAt))}</time><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg><time dateTime={event.startsAt}>{formatEventTime(event.startsAt)}</time></div>
+          <div className="notched-event-fact-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{event.mode === "in_person" ? <><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></> : event.mode === "online" ? <><rect x="3" y="5" width="13" height="14" rx="2" /><path d="m16 10 5-3v10l-5-3" /></> : <><rect x="3" y="4" width="18" height="13" rx="2" /><circle cx="12" cy="10" r="2" /><path d="M8.5 15a3.5 3.5 0 0 1 7 0M9 20h6" /></>}</svg><span>{messages.search.modes[event.mode]}</span>{event.mode !== "online" && event.city && <><svg className="notched-location-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></svg><span>{event.city}</span></>}</div>
+        </div>
+        <div className="notched-event-footer">
+          <div className="notched-event-tags"><span>{event.typeName}</span><span>{price}</span>{tagCount > 0 && <Link href={`${path}#event-description`} prefetch={false} aria-label={labels.additionalTags(tagCount)}>+{tagCount}</Link>}</div>
+          <div className="notched-event-actions"><EventShareMenu title={event.title} url={url} /><EventCalendarMenu title={event.title} icsPath={eventIcsPath(event.slug)} googleUrl={calendarUrl} /></div>
+        </div>
       </div>
     </article>
   );
@@ -59,8 +64,7 @@ export function EventCardView({ event, urls, focusTitle, flip = false }: { event
   if (flip) return <NotchedEventCard event={event} urls={urls} focusTitle={focusTitle} />;
   const path = eventPath(event.slug);
   const canonicalEventUrl = eventCanonicalUrl(event.slug);
-  const location = event.mode === "online" ? messages.home.online : event.city;
-  const price = event.priceLkr ? `LKR ${event.priceLkr.toLocaleString("en-LK")}` : messages.home.free;
+  const { location, price } = formatCardDetails(event);
   const labels = messages.eventCard;
   const calendarUrl = googleCalendarUrl({
     ...event,

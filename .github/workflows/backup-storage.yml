@@ -1,0 +1,107 @@
+# NFR-REL-3: weekly encrypted backup of the PRODUCTION image buckets (event-covers, page-logos).
+#
+# Storage is a GitHub Actions artifact, not R2: R2 needs a payment card on the Cloudflare account
+# (docs/decisions/0002-kv-incremental-cache.md). The archive is encrypted with `age` to a public key
+# before upload; the private key never enters GitHub.
+#
+# No service-role key: scripts/backup-storage.ts lists objects through SUPABASE_DB_URL (already in
+# the `backup` environment for backup.yml) and downloads them from the public bucket URLs.
+#
+# Artifact storage is shared with the nightly DB dumps (500 MB on a private Free-plan repo), so
+# copies are kept 14 days (two weekly copies) and a run fails before uploading if the archive is
+# larger than MAX_ARCHIVE_MB. Setup and restore: docs/runbooks/backup-restore.md.
+name: Backup Storage
+
+on:
+  schedule:
+    - cron: "0 3 * * 0" # Sundays 03:00 UTC (08:30 Asia/Colombo)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-storage
+  cancel-in-progress: false
+
+jobs:
+  storage:
+    name: Download, encrypt, upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: backup
+    env:
+      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+      SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      MAX_ARCHIVE_MB: 150
+    steps:
+      # SUPABASE_DB_URL is scoped to the steps that need it, not job-level, so `make install`
+      # never sees it.
+      - name: Check configuration
+        id: gate
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$SUPABASE_URL" ] || [ -z "$BACKUP_AGE_RECIPIENT" ]; then
+            echo "::warning::Skipping: set secret SUPABASE_DB_URL and variables SUPABASE_URL and BACKUP_AGE_RECIPIENT in the backup environment."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          case "$BACKUP_AGE_RECIPIENT" in
+            age1*) ;;
+            *) echo "::error::BACKUP_AGE_RECIPIENT must be an age public key (age1...)."; exit 1 ;;
+          esac
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/checkout@v5
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: pnpm/action-setup@v5
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - if: steps.gate.outputs.enabled == 'true'
+        run: make install
+      - if: steps.gate.outputs.enabled == 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+
+      - name: Download buckets
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          umask 077
+          make backup-storage DIR="$RUNNER_TEMP/storage"
+
+      - name: Encrypt
+        id: encrypt
+        if: steps.gate.outputs.enabled == 'true'
+        run: |
+          umask 077
+          name="techhub-prod-storage-$(date -u +%Y%m%dT%H%MZ)"
+          mkdir -p "$RUNNER_TEMP/out"
+          tar -C "$RUNNER_TEMP/storage" -czf - . \
+            | age -r "$BACKUP_AGE_RECIPIENT" -o "$RUNNER_TEMP/out/$name.tar.gz.age"
+          rm -rf "$RUNNER_TEMP/storage"
+          bytes=$(stat -c %s "$RUNNER_TEMP/out/$name.tar.gz.age")
+          echo "Archive: $name.tar.gz.age, $((bytes / 1024 / 1024)) MiB" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$bytes" -gt $((MAX_ARCHIVE_MB * 1024 * 1024)) ]; then
+            echo "::error::Archive is over ${MAX_ARCHIVE_MB} MiB. Artifact storage would crowd out the nightly DB backup: move covers to other storage (docs/runbooks/backup-restore.md)."
+            exit 1
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - if: steps.gate.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.encrypt.outputs.name }}
+          path: ${{ runner.temp }}/out/*.tar.gz.age
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+      - name: Remove plaintext
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/storage"

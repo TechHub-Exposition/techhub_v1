@@ -53,3 +53,17 @@ When an approved page's handle changes (or two pages merge), the database writes
 `/p/<old> -> /p/<new>` into `public.slug_redirects`. `src/middleware.ts` looks the old path up
 (`src/lib/slug-redirect.ts`, cached 5 minutes at the edge) and answers **301**. The target is
 re-validated as a same-site path, and a failed lookup never blocks the page.
+
+## Titles, Open Graph images and image sitemaps (FR-SEO-2, -3, -19)
+
+- **Titles** (`src/lib/seo-meta.ts`): events use `{Title} · {Sat 6 Dec 2026} · {City or Online} | Techhub`;
+  landing pages use `{Subject} in {City} · {Month Year} | Techhub`. Descriptions are cut at a word
+  boundary to 155 characters (the admin intro for landing pages, the summary for events).
+- **OG images** (SRS v0.8.6): `og:image` is the event cover when it has one, otherwise the static
+  1200x630 image for its type in `public/og/<type>.png` (`ogImageForType`). Landing pages use the
+  type image, everything else `public/og/default.png`. Nothing is rendered at request time: `next/og`
+  put the Worker over the Workers Free 3 MiB limit (PR 142). To add a type: add its slug to
+  `OG_TYPES` in `src/modules/events/paths.ts` and a PNG with the same name (the unit test checks
+  that each file exists). Static assets are cached by Cloudflare without a Cache Rule.
+- **Image sitemap**: event sitemaps list each cover as `<image:image>`.
+- **Check on the PR preview:** Facebook Sharing Debugger and LinkedIn Post Inspector for one event URL.

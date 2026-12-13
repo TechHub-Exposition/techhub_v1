@@ -9,7 +9,7 @@ const MAX_EVENT_PAGES = 45;
 const MAX_COPY_PAGES = 4;
 
 const EVENT_COLUMNS =
-  "slug, type, subtype, city, topics, mode, starts_at, ends_at, updated_at, cancelled_at, institution:institutions(slug)";
+  "slug, type, subtype, city, topics, mode, starts_at, ends_at, updated_at, cancelled_at, cover_path, institution:institutions(slug)";
 
 // Facets an admin writes an intro for (needsAdminCopy in landing.ts).
 const COPY_FACETS = ["type", "subtype", "city", "topic", "institution"];
@@ -25,6 +25,7 @@ type EventRow = {
   ends_at: string;
   updated_at: string;
   cancelled_at: string | null;
+  cover_path: string | null;
   institution: { slug: string } | null;
 };
 
@@ -35,6 +36,7 @@ type EventRow = {
  */
 export async function listSitemapEvents(): Promise<SitemapEventRecord[]> {
   const db = createPublicClient();
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   const out: SitemapEventRecord[] = [];
   for (let page = 0; page < MAX_EVENT_PAGES; page++) {
     const from = page * PAGE_SIZE;
@@ -60,6 +62,7 @@ export async function listSitemapEvents(): Promise<SitemapEventRecord[]> {
         endsAt: r.ends_at,
         updatedAt: r.updated_at,
         cancelled: r.cancelled_at !== null,
+        imageUrl: r.cover_path && supabaseUrl ? `${supabaseUrl}/storage/v1/object/public/${r.cover_path}` : null,
       });
     }
     if (batch.length < PAGE_SIZE) return out;

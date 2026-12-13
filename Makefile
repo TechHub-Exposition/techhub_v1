@@ -8,7 +8,7 @@ NPX      := pnpm exec
 SUPABASE := $(NPX) supabase
 
 .PHONY: help install hooks dev lint typecheck test test-e2e e2e-install check \
-        db-start db-stop db-reset db-test db-lint db-diff db-types db-restore-test seed-import db-seed-dev cleanup-covers \
+        db-start db-stop db-reset db-test db-lint db-diff db-types db-restore-test seed-import db-seed-dev cleanup-covers backup-storage restore-storage \
         build build-worker preview deploy-dev deploy-prod prod-config-check cf-prod-resources release worker-size bundle-scan cf-usage secret-scan cf-typegen clean
 
 help: ## List targets
@@ -145,6 +145,12 @@ db-seed-dev: ## Seed the shared DEV project (migrations + seed.sql + seed-data/d
 
 cleanup-covers: ## Delete orphaned event/page/article covers from Storage (NFR-COST-3)
 	$(NPX) tsx scripts/cleanup-orphaned-covers.ts
+
+backup-storage: ## Copy event-covers + page-logos into DIR (NFR-REL-3). Needs SUPABASE_DB_URL, SUPABASE_URL
+	$(NPX) tsx scripts/backup-storage.ts "$(DIR)"
+
+restore-storage: ## Re-upload a decrypted storage backup from DIR. Human only. Needs SUPABASE_URL, SUPABASE_SECRET_KEY
+	$(NPX) tsx scripts/restore-storage.ts "$(DIR)"
 
 clean: ## Remove build output
 	rm -rf .next .open-next .wrangler

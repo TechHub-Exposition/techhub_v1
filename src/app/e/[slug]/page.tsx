@@ -1,6 +1,8 @@
+import { eventTitleTag, OG_SIZE, socialMetadata, truncateAtWord } from "@/lib/seo-meta";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { canonicalUrl } from "@/lib/canonical";
+import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
 import {
   BrowseLinks,
@@ -8,6 +10,7 @@ import {
   getEventRouteStatus,
   getPublicEventBySlug,
   getUpcomingFeed,
+  ogImageForType,
 } from "@/modules/events";
 
 // ISR (P0 rule 7): strictly cookie-less so Cloudflare KV caches this route for 1 hour.
@@ -32,16 +35,24 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!event) {
     return { title: messages.brand.name };
   }
+  // FR-SEO-2: `{Title} · {date} · {City or Online} | Techhub`, description cut at a word boundary.
+  const title = eventTitleTag(event);
+  const description = truncateAtWord(event.summary);
   return {
-    title: event.title,
-    description: event.summary,
+    title: { absolute: title },
+    description,
     // FR-SEO-7: absolute, self-referencing canonical on the production origin.
     alternates: { canonical: canonicalUrl(`/e/${event.slug}`) },
-    openGraph: {
-      title: event.title,
-      description: event.summary,
+    ...socialMetadata({
+      title,
+      description,
+      path: `/e/${event.slug}`,
+      // FR-SEO-3: the cover when there is one, else the static image for the event type.
+      image: event.coverPath ? `${publicEnv().NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${event.coverPath}` : ogImageForType(event.type),
+      imageSize: event.coverPath ? undefined : OG_SIZE,
+      imageAlt: `${event.title} · ${event.typeName}`,
       type: "article",
-    },
+    }),
   };
 }
 

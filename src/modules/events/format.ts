@@ -1,3 +1,14 @@
+import { messages } from "@/lib/messages/en";
+
+export function formatCardDetails(event: { mode: "in_person" | "online" | "hybrid"; city: string | null; priceLkr: number | null }) {
+  const format = messages.search.modes[event.mode];
+  const location = event.mode !== "online" && event.city ? `${format} · ${event.city}` : format;
+  const price = event.priceLkr === null
+    ? messages.eventDetail.priceNotSet
+    : event.priceLkr === 0 ? messages.home.free : `LKR ${event.priceLkr.toLocaleString("en-LK")}`;
+  return { location, price };
+}
+
 /** Event dates in Sri Lanka time (C-4, NFR-L10N-1), e.g. "Sat 12 Dec 2026, 6:00 pm". */
 export function eventCardImage(slug: string) {
   const hash = Array.from(slug).reduce((value, char) => (value * 31 + char.charCodeAt(0)) >>> 0, 0);

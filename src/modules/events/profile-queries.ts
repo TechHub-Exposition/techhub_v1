@@ -57,6 +57,7 @@ export async function listPageHostedEvents(pageId: string) {
 }
 
 export type Submission = {
+  id: string;
   slug: string;
   title: string;
   startsAt: string;
@@ -75,7 +76,7 @@ export async function listMySubmissions(userId: string): Promise<Submission[]> {
   const supabase = await createUserClient();
   const { data, error } = await supabase
     .from("events")
-    .select("slug, title, starts_at, created_at, status, cancelled_at, removed_at, review:event_review(rejection_reason, unpublish_reason)")
+    .select("id, slug, title, starts_at, created_at, status, cancelled_at, removed_at, review:event_review(rejection_reason, unpublish_reason)")
     .eq("submitted_by", userId)
     .order("created_at", { ascending: false })
     .limit(200);
@@ -86,6 +87,7 @@ export async function listMySubmissions(userId: string): Promise<Submission[]> {
     // event_review is 1:1 with events (its PK is the FK), so PostgREST embeds an object or null.
     const review = r.review as unknown as { rejection_reason: string | null; unpublish_reason: string | null } | null;
     return {
+      id: r.id,
       slug: r.slug,
       title: r.title,
       startsAt: r.starts_at,
