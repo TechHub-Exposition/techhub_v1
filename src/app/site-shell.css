@@ -92,6 +92,10 @@ body:has(.event-detail-layout) .site-footer { display: none; }
 .event-detail > .fixed { padding-inline: .75rem !important; }
 .event-detail-header { display: flex; align-items: flex-start; gap: clamp(1.5rem, 3vw, 2.5rem); }
 .event-detail-header-content { flex: 1 1 0; }
+/* Outbound-first CTA: the organiser's site is where the full details live. */
+.event-detail-cta { display: flex; flex-direction: column; align-items: flex-start; gap: .4rem; }
+.event-detail-cta-btn { display: inline-flex; max-width: 100%; justify-content: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.event-detail-cta-note { color: var(--color-fg-muted); font-size: .8rem; }
 .event-detail-media { flex: 0 0 min(36%, 15rem); min-width: 0; }
 .event-detail-poster { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 1.5rem; background: var(--color-surface-2); }
 .event-detail-poster img { width: 100%; height: 100%; object-fit: cover; }

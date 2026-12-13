@@ -154,7 +154,7 @@ export function SectionRender({ event }: { event: EventDetail }) {
           <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {detailEntries.map((entry) => (
               <div key={entry.key} className="flex flex-col gap-0.5">
-                <dt className="text-xs font-medium text-fg-muted">{entry.label}</dt>
+                <dt className="text-xs font-medium text-fg-muted">{entry.label.replace(/\s*\([^)]*\)$/, "")}</dt>
                 <dd className="text-sm text-fg">
                   {entry.href ? (
                     <a
