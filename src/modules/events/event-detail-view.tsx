@@ -61,6 +61,7 @@ function RegistrationButton({
 
 export function EventDetailView({ event, ended = false, related = [], hostAction = null }: { event: EventDetail; ended?: boolean; related?: EventCard[]; hostAction?: ReactNode }) {
   const env = publicEnv();
+  const headerCta = !ended && !event.cancelledAt && event.registrationMode === "url" && isSafeHttpsUrl(event.registrationUrl);
   const siteUrl = env.NEXT_PUBLIC_SITE_URL;
   const mapUrl =
     event.mode === "online" ? null : buildMapUrl(event.venueName, event.address, event.city);
@@ -192,6 +193,14 @@ export function EventDetailView({ event, ended = false, related = [], hostAction
         ) : null}
         <h1 className="text-3xl font-bold text-fg sm:text-4xl">{event.title}</h1>
         <p className="text-base text-fg-muted">{event.summary}</p>
+
+        {/* Outbound first: the organiser's site has the full details, so registration leads the header. */}
+        {headerCta ? (
+          <div className="event-detail-cta">
+            <RegistrationButton registrationMode={event.registrationMode} registrationUrl={event.registrationUrl} className="btn-solid event-detail-cta-btn" />
+            <span className="event-detail-cta-note">{messages.eventDetail.outboundNote}</span>
+          </div>
+        ) : null}
 
         {/* FR-RX-1, FR-RX-2: Interested/Going, only for the publicly live event */}
         {event.status === "approved" && !event.cancelledAt ? (
@@ -347,44 +356,6 @@ export function EventDetailView({ event, ended = false, related = [], hostAction
       {/* FR-TYPE-10: People, Schedule, Prizes, Organisations, FAQ sections */}
       <SectionRender event={event} />
 
-      {/* FR-TYPE-10: Event Details Sections */}
-      {Object.entries(event.details).length > 0 ? (
-        <section className="card flex flex-col gap-4">
-          <h2 className="text-lg font-semibold text-fg">{messages.eventDetail.sectionsHeading}</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {Object.entries(event.details).map(([key, value]) => {
-              // Labels come only from messages.subtypeFields (UI-4), never from other message groups.
-              const label = Object.hasOwn(messages.subtypeFields, key)
-                ? messages.subtypeFields[key as keyof typeof messages.subtypeFields]
-                : key.replace(/_/g, " ");
-
-              let displayValue = String(value);
-              if (typeof value === "boolean") {
-                displayValue = value ? messages.eventDetail.yes : messages.eventDetail.no;
-              } else if (key === "submission_deadline" && typeof value === "string") {
-                displayValue = formatEventDateTimeSlt(value);
-              } else if (typeof value === "string" && isSafeHttpsUrl(value)) {
-                return (
-                  <div key={key} className="flex flex-col gap-1">
-                    <p className="text-xs uppercase tracking-wide text-fg-muted">{label}</p>
-                    <a href={value} target="_blank" rel="noopener noreferrer nofollow ugc" className="text-sm text-gold-400 underline hover:text-gold-200">
-                      {value}
-                    </a>
-                  </div>
-                );
-              }
-
-              return (
-                <div key={key} className="flex flex-col gap-1">
-                  <p className="text-xs uppercase tracking-wide text-fg-muted">{label}</p>
-                  <p className="text-sm text-fg">{displayValue}</p>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-
       {/* FR-VER-7: Report, only for the publicly live event (the DB trigger would reject others anyway) */}
       {event.status === "approved" ? (
         <div className="flex justify-end">
@@ -416,7 +387,8 @@ export function EventDetailView({ event, ended = false, related = [], hostAction
           <h2>{messages.eventDetail.registrationHeading}</h2>
           <p>{messages.eventDetail.formats[event.mode]}</p>
           <p className="event-sidebar-registration-date">{formatEventDateTimeSlt(event.startsAt)}</p>
-          <RegistrationButton registrationMode={event.registrationMode} registrationUrl={event.registrationUrl} className="btn-solid w-full justify-center" />
+          {/* The header already leads with the outbound link; don't repeat it side by side. */}
+          {headerCta ? null : <RegistrationButton registrationMode={event.registrationMode} registrationUrl={event.registrationUrl} className="btn-solid w-full justify-center" />}
         </section>
       ) : null}
       <nav className="event-sidebar-panel" aria-label={messages.landing.facetsHeading}>
