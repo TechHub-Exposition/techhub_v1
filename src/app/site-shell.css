@@ -550,3 +550,9 @@ details[open] .event-show-less { display: inline; }
 .site-skip-link:focus {
   clip-path: none;
 }
+
+/* Event cover placeholder (UI spec §7): no cover uploaded → gold gradient + type icon, no image request. */
+.event-cover-placeholder { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: var(--color-gold-50); background: radial-gradient(120% 90% at 70% 20%, rgb(201 162 95 / .55), transparent 60%), linear-gradient(135deg, #2a2116, #0f0d0a 70%); }
+.event-cover-placeholder-icon { width: 34%; max-width: 6rem; min-width: 1.5rem; height: auto; aspect-ratio: 1; filter: drop-shadow(0 2px 12px rgb(0 0 0 / .4)); }
+.event-detail-poster .event-cover-placeholder, .event-sidebar-image .event-cover-placeholder { position: absolute; inset: 0; }
+.event-sidebar-image { position: relative; }

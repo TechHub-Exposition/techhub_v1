@@ -116,3 +116,22 @@ test.describe("event reactions", () => {
     ).rejects.toThrow(/event_not_open/);
   });
 });
+
+/**
+ * Runs everywhere, including the PR preview in CI (the specs above need local Supabase). Guards
+ * against the reaction bar silently disappearing from the event page again (#141 dropped it).
+ */
+test.describe("event reactions (logged out)", () => {
+  test("event page shows Interested and Going, which send a visitor to log in", async ({ page, request }) => {
+    const home = await (await request.get("/")).text();
+    const slug = home.match(/href="\/e\/([a-z0-9-]+)"/)?.[1];
+    test.skip(!slug, "no published events to inspect on this environment");
+
+    await page.goto(`/e/${slug}`);
+    for (const name of [/^Interested/, /^Going/]) {
+      const link = page.getByRole("link", { name }).first();
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute("href", /^\/login\?next=/);
+    }
+  });
+});

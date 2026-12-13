@@ -1,5 +1,4 @@
 import { Fragment } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
@@ -7,7 +6,8 @@ import { formatCalendarLocation, googleCalendarUrl } from "./calendar";
 import { EventCalendarMenu } from "./event-calendar-menu";
 import { EventShareMenu } from "./event-card-share";
 import { landingPath } from "./landing";
-import { eventCardImage, formatCardDetails, formatEventDay, formatEventTime } from "./format";
+import { EventCover, coverUrlFor } from "./event-cover";
+import { formatCardDetails, formatEventDay, formatEventTime } from "./format";
 import { eventIcsPath, eventPath } from "./paths";
 import type { EventCard } from "./queries";
 import { eventCanonicalUrl } from "./share";
@@ -35,7 +35,7 @@ function NotchedEventCard({ event, urls, focusTitle }: { event: EventCard; urls:
     <article className="notched-event">
       <div className="notched-event-visual">
         <div className="notched-event-image">
-          <Image src={event.coverPath ? `${urls.storageUrl}/storage/v1/object/public/${event.coverPath}` : eventCardImage(event.slug)} alt="" width={640} height={480} unoptimized loading="lazy" className="notched-event-cover" />
+          <EventCover coverUrl={coverUrlFor(urls.storageUrl, event.coverPath)} type={event.type} width={640} height={480} className="notched-event-cover" />
           <time dateTime={event.startsAt} className="notched-event-date">{dateBadge.format(new Date(event.startsAt))}</time>
         </div>
         <span className="notched-event-cut" aria-hidden="true" />
@@ -76,16 +76,7 @@ export function EventCardView({ event, urls, focusTitle, flip = false }: { event
     <article className="event-card">
       <div className="event-card-front">
       <div className="event-card-media">
-          <Image
-            src={event.coverPath ? `${urls.storageUrl}/storage/v1/object/public/${event.coverPath}` : eventCardImage(event.slug)}
-            alt=""
-            width={640}
-            height={360}
-            unoptimized
-            loading="lazy"
-            fetchPriority="low"
-            className="event-card-cover"
-          />
+          <EventCover coverUrl={coverUrlFor(urls.storageUrl, event.coverPath)} type={event.type} width={640} height={360} className="event-card-cover" />
         <time dateTime={event.startsAt} className="event-card-date">
           {dateBadge.format(new Date(event.startsAt))}
         </time>

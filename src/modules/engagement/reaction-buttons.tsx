@@ -62,12 +62,12 @@ export function ReactionButtons({
   if (!loggedIn) {
     const target = safeNextPath(window.location.pathname + window.location.search);
     return (
-      <div className="flex flex-wrap gap-3 text-xs text-fg-muted">
+      <div className="flex flex-wrap gap-3">
         {REACTION_KINDS.map((kind) => (
           // TODO(FR-AUTH-4): once the identity-barrel split lets a client component outside
           // identity use its pending-action replay, send a logged-out click through the shared
           // login sheet (with the reaction replayed after sign-in) instead of this redirect.
-          <Link key={kind} href={`/login?next=${encodeURIComponent(target)}`} className={variant === "icons" ? "event-reaction-icon" : "nav-link underline"} aria-label={`${m[kind]} (${counts[kind]})`} title={m[kind]}>
+          <Link key={kind} href={`/login?next=${encodeURIComponent(target)}`} className={variant === "icons" ? "event-reaction-icon" : "btn-secondary text-sm"} aria-label={`${m[kind]} (${counts[kind]})`} title={m[kind]}>
             {variant === "icons" ? <><ReactionIcon kind={kind} /><span>{counts[kind]}</span></> : <>{m[kind]} ({counts[kind]})</>}
           </Link>
         ))}
