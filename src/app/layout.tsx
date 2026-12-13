@@ -61,7 +61,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <header className="app-header">
             <SiteRail
               homeBadge={<InstitutionBadge />}
-              submit={<LoginRequiredLink href="/submit" className="app-rail-submit-link"><NavIcon name="submit" /><span className="app-rail-label">{messages.nav.submit}</span></LoginRequiredLink>}
               profile={<LoginRequiredLink href="/me" className="app-rail-link"><NavIcon name="profile" /><span className="app-rail-label">{messages.nav.profile}</span></LoginRequiredLink>}
             />
             <div className="app-topbar">
@@ -102,7 +101,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <div className="site-wrap site-footer-wordmark" aria-hidden="true"><span>{messages.brand.name.slice(0, 4)}</span><strong>{messages.brand.name.slice(4)}</strong></div>
           </footer>
           <SiteTabBar
-            submit={<LoginRequiredLink href="/submit" className="app-tab-submit-link"><NavIcon name="submit" /><span>{messages.nav.submitShort}</span></LoginRequiredLink>}
             profile={<LoginRequiredLink href="/me"><NavIcon name="profile" /><span>{messages.nav.profile}</span></LoginRequiredLink>}
           />
         </AuthProvider>

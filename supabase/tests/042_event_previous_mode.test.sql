@@ -7,6 +7,10 @@ select no_plan();
 -- Fixtures (as postgres: no JWT, so triggers trust the values) --------------------------------
 insert into auth.users (id, email, raw_user_meta_data) values
   ('12000000-0000-4000-8000-000000000003', 'bob@test.local', '{"full_name": "Bob"}');
+-- FR-ORG-3: users submit only under a page they manage.
+insert into public.pages (id, handle, name, type, description, status, created_by, approved_at) values
+  ('22000000-0000-4000-8000-000000000001', 'bob_mode_page', 'Bob Mode Page', 'community', 'Bob''s page.',
+   'approved', '12000000-0000-4000-8000-000000000003', now());
 
 insert into public.events (id, type, topics, title, summary, starts_at, ends_at, mode, venue_name, city,
   registration_mode, status, submitted_by, created_by, approved_at) values
@@ -93,11 +97,11 @@ select is((select status from public.events where id = '32000000-0000-4000-8000-
 -- A user insert never starts with previous_mode set (the reset trigger; there is no column grant
 -- either, so this runs as postgres with the user's JWT to reach the trigger).
 insert into public.events (id, type, topics, title, summary, starts_at, ends_at, mode,
-  registration_mode, submitted_by, previous_mode) values
+  registration_mode, submitted_by, previous_mode, host_page_id) values
   ('32000000-0000-4000-8000-000000000005', 'meetups', '{web}', 'New Online Meetup',
    'A new online meetup that tries to claim it moved online.', now() + interval '12 days',
    now() + interval '12 days 2 hours', 'online', 'none',
-   '12000000-0000-4000-8000-000000000003', 'in_person');
+   '12000000-0000-4000-8000-000000000003', 'in_person', '22000000-0000-4000-8000-000000000001');
 select is((select previous_mode from public.events where id = '32000000-0000-4000-8000-000000000005'), null,
   'a user-created event starts with previous_mode null');
 select set_config('request.jwt.claims', '', true);

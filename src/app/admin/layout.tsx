@@ -26,6 +26,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Link href="/admin/pages" className="btn-secondary">
             {m.pagesTab}
           </Link>
+          <Link href="/admin/organisers" className="btn-secondary">
+            {m.organisersTab}
+          </Link>
           <Link href="/admin/stories" className="btn-secondary">
             {m.storiesTab}
           </Link>

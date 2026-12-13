@@ -21,7 +21,7 @@ export default async function AdminNewEventPage() {
   return (
     <div className="flex flex-col gap-6">
       <h2 className="text-2xl font-bold text-fg">{messages.admin.newEventHeading}</h2>
-      <EventSubmitForm lookups={lookups} userId={user.id} />
+      <EventSubmitForm lookups={lookups} userId={user.id} allowJustMe />
     </div>
   );
 }

@@ -82,7 +82,7 @@ body { padding-left: var(--rail-w); }
 @media (width >= 64rem) { .app-brand-mark { display: none; } .app-brand { padding-inline: .85rem; } }
 @media (width < 64rem) { .app-brand-logo { display: none; } }
 
-.app-rail-link, .app-rail-link-slot > a, .app-rail-submit-link {
+.app-rail-link, .app-rail-link-slot > a {
   display: flex;
   align-items: center;
   gap: .85rem;
@@ -97,9 +97,6 @@ body { padding-left: var(--rail-w); }
 .app-rail-link:is(:hover, :focus-visible), .app-rail-link-slot > a:is(:hover, :focus-visible) { background: var(--color-surface-2); color: var(--color-fg); }
 .app-rail-link[aria-current="page"], .app-rail-link-slot[data-current] > a { background: rgb(201 162 95 / .14); color: var(--color-gold-200); }
 .app-nav-icon { flex: 0 0 1.3rem; width: 1.3rem; height: 1.3rem; }
-.app-rail-submit { margin-bottom: .5rem; }
-.app-rail-submit-link { justify-content: center; background: linear-gradient(135deg, var(--color-brand-200), var(--color-brand-600)); color: var(--color-on-brand); font-weight: 800; }
-.app-rail-submit-link:is(:hover, :focus-visible) { filter: brightness(1.06); }
 .app-rail-heading { margin: 1.25rem .85rem .35rem; color: var(--color-fg-subtle); font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .app-rail-types { display: flex; flex-direction: column; gap: .1rem; }
 .app-rail-type { min-height: 2.4rem; font-size: .85rem; font-weight: 500; color: var(--color-fg-muted); }
@@ -108,7 +105,7 @@ body { padding-left: var(--rail-w); }
 /* Tablet: icon-only rail; labels stay for screen readers. */
 @media (width >= 48rem) and (width < 64rem) {
   .app-rail-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .app-brand, .app-rail-link, .app-rail-link-slot > a, .app-rail-submit-link { justify-content: center; padding: 0; }
+  .app-brand, .app-rail-link, .app-rail-link-slot > a { justify-content: center; padding: 0; }
   .app-rail-types { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid var(--color-line); }
 }
 
@@ -131,12 +128,10 @@ body { padding-left: var(--rail-w); }
   }
 }
 .app-tab, .app-tab-slot > a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; min-height: 3.5rem; color: var(--color-fg-muted); font-size: .68rem; font-weight: 600; }
-.app-tab-slot, .app-tab-submit { display: flex; align-items: center; justify-content: center; }
+.app-tab-slot { display: flex; align-items: center; justify-content: center; }
 .app-tab-slot > a { width: 100%; }
 .app-tab .app-nav-icon, .app-tab-slot .app-nav-icon { width: 1.4rem; height: 1.4rem; }
 .app-tab[aria-current="page"], .app-tab-slot[data-current] > a { color: var(--color-gold-200); }
-.app-tab-submit-link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; width: 3.5rem; height: 3.5rem; margin-top: -1.25rem; border-radius: 999px; background: linear-gradient(135deg, var(--color-brand-200), var(--color-brand-600)); box-shadow: 0 6px 18px rgb(201 162 95 / .35); color: var(--color-on-brand); font-size: .62rem; font-weight: 800; }
-.app-tab-submit-link .app-nav-icon { width: 1.3rem; height: 1.3rem; }
 
 /* Wordmark image used on the login page. */
 .site-brand-logo { display: inline-block; width: 7rem; vertical-align: middle; }

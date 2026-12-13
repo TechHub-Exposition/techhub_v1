@@ -7,6 +7,7 @@ import { createPageSchema, PAGE_LINK_KEYS, type ActionResult, type CreatePageInp
 function mapPageError(rawMessage: string | undefined): string {
   const msg = rawMessage ?? "";
   if (msg) console.error("page action failed", msg);
+  if (msg.includes("organiser_required")) return messages.organiser.errors.organiserRequired;
   if (msg.includes("reserved_handle")) return messages.errors.reservedHandle;
   if (msg.includes("duplicate key") || msg.includes("pages_handle_key")) return messages.errors.handleTaken;
   if (msg.includes("rate_limited")) return messages.errors.rateLimited;
