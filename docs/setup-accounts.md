@@ -18,7 +18,7 @@ Organization **Techhub** (Free plan). Two projects, both **Mumbai (`ap-south-1`)
 1. Project-creation options: **no** Supabase GitHub integration; **auto-grant API access to new
    tables OFF** (grants are explicit in migrations); **auto-enable RLS ON**.
 2. Auth > Sign In / Providers:
-   - Enable Google (and LinkedIn OIDC once it exists). **Disable the Email provider.** Leave
+   - Enable Google and LinkedIn (OIDC). **Disable the Email provider.** Leave
      "Allow manual linking" off.
    - Keep **"Allow new users to sign up" ON.** Turning it off also blocks first-time Google sign-ins
      (`Signups not allowed for this instance`). Disabling the Email provider is what stops
@@ -109,10 +109,12 @@ The consent screen currently says "continue to `<ref>.supabase.co`". Google bran
 (free) replaces that with the app name once `techhub.exposition.lk`, `/privacy` and `/terms` are
 live. A Supabase custom domain (about $35/month) was rejected on cost.
 
-## LinkedIn (pending)
+## LinkedIn OIDC (FR-AUTH-11)
 
-Blocked on an Exposition company page. Then: two apps ("Sign In with LinkedIn using OpenID
-Connect") associated with that page, redirect URLs as for Google.
+Two apps (`Techhub (dev)`, `Techhub`) created from a team member's own LinkedIn account, associated
+with and verified by the Exposition company page, product "Sign In with LinkedIn using OpenID
+Connect" only, redirect URL `https://<ref>.supabase.co/auth/v1/callback` of the matching project.
+Full steps and tests: `docs/runbooks/linkedin-login.md`.
 
 ## Cloudflare
 
@@ -415,7 +417,7 @@ environment setup" PDF the lead hands out. Summary:
 ## Pending
 
 - Prod in Sasi's Cloudflare account: §8, steps 0 to 19.
-- LinkedIn login (needs the Exposition company page).
+- LinkedIn login: `docs/runbooks/linkedin-login.md` (needs a super admin of the Exposition page).
 - Google Search Console and Google brand verification, after the domain, `/privacy` and `/terms`
   are live. Once verification runs, also paste the `/privacy` URL into Google Auth Platform >
   Branding > "Privacy policy link" (FR-LEGAL-1's acceptance: the consent screen shows it).

@@ -106,3 +106,21 @@ describe("sitemapIndexEntries", () => {
     ]);
   });
 });
+
+describe("sitemap images (FR-SEO-19)", () => {
+  it("lists a cover as image:image and declares the namespace", () => {
+    const xml = buildUrlset([
+      { path: "/e/a", lastModified: "2026-12-01T00:00:00Z", imageUrl: "https://x.supabase.co/storage/v1/object/public/event-covers/a.webp?x=1&y=2" },
+    ]);
+    expect(xml).toContain('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"');
+    expect(xml).toContain("<image:image><image:loc>https://x.supabase.co/storage/v1/object/public/event-covers/a.webp?x=1&amp;y=2</image:loc></image:image>");
+  });
+  it("leaves out missing and non-https image URLs", () => {
+    const xml = buildUrlset([{ path: "/e/a" }, { path: "/e/b", imageUrl: "javascript:alert(1)" }, { path: "/e/c", imageUrl: null }]);
+    expect(xml).not.toContain("image:loc");
+  });
+  it("carries the image through the event sitemap files", () => {
+    const [file] = eventSitemapFiles([{ slug: "a", type: "meetups", updatedAt: "2026-12-01T00:00:00Z", imageUrl: "https://x.co/a.webp" }]);
+    expect(file.entries[0].imageUrl).toBe("https://x.co/a.webp");
+  });
+});

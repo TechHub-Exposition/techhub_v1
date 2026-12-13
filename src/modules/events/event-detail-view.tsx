@@ -20,7 +20,7 @@ import { eventCardImage } from "./format";
 import { eventDescriptionPreview } from "./description-preview";
 import { EventCountdown } from "./event-countdown";
 import { eventFacetLinks } from "./landing";
-import { eventIcsPath } from "./paths";
+import { eventIcsPath, ogImageForType } from "./paths";
 import type { EventCard, EventDetail } from "./queries";
 import { SectionRender } from "./section-render";
 import { eventCanonicalUrl } from "./share";
@@ -106,7 +106,7 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
     onlineUrl: event.onlineUrl,
     capacity: event.capacity,
     approvedAt: event.approvedAt,
-    imageUrl: coverUrl,
+    imageUrl: coverUrl ?? `${siteUrl}${ogImageForType(event.type)}`,
     hostName: event.hostName,
     hostPageUrl: event.hostIsPage && event.hostHandle ? `${siteUrl}/p/${event.hostHandle}` : null,
     performers: event.performers,
@@ -204,7 +204,7 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
         </div>
         </div>
         <div className="event-detail-media">
-          <div className="event-detail-poster"><Image src={coverUrl ?? eventCardImage(event.slug)} alt={coverUrl ? event.title : ""} width={600} height={600} unoptimized /></div>
+          <div className="event-detail-poster"><Image src={coverUrl ?? eventCardImage(event.slug)} alt={coverUrl ? `${event.title} · ${event.typeName}` : ""} width={600} height={600} unoptimized /></div>
           {event.status === "approved" && !event.cancelledAt && <div className="event-detail-media-actions">
             <EventShareMenu title={event.title} url={canonicalEventUrl} />
             {!ended && <EventCalendarMenu title={event.title} icsPath={eventIcsPath(event.slug)} googleUrl={calendarUrl} />}

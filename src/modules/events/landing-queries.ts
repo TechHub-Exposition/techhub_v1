@@ -20,6 +20,7 @@ import {
   type LandingKind,
   type ListCounts,
 } from "./landing";
+import { landingTitleTag } from "@/lib/seo-meta";
 import { EVENT_CARD_SELECT, mapCardRow, type EventSummary, type RawCardRow } from "./queries";
 
 type Db = ReturnType<typeof createPublicClient>;
@@ -32,6 +33,10 @@ export type LandingPageData = {
   kind: LandingKind;
   path: string;
   h1: string;
+  /** FR-SEO-2 title tag, `{Subject} in {City} · {Month Year} | Techhub`. */
+  metaTitle: string;
+  /** Type and subtype for the templated Open Graph image (FR-SEO-3). */
+  ogParams: { type?: string; subtype?: string };
   breadcrumbs: LandingCrumb[];
   /** Admin-written intro (markdown), when one exists. Rendered with SafeMarkdown. */
   introMd: string | null;
@@ -240,6 +245,21 @@ const SUBJECT: Record<LandingKind, (l: Labels, f: LandingFilter) => string> = {
   "type-city-month": (l, f) => `${l.type} events in ${l.city} in ${monthLabel(f.month!)}`,
 };
 
+/** FR-SEO-2: the pieces of the landing title tag, from the facet labels. */
+function titleParts(kind: LandingKind, l: Labels, f: LandingFilter): { subject: string; city?: string; month?: string } {
+  switch (kind) {
+    case "type": return { subject: l.type! };
+    case "subtype": return { subject: l.subtype! };
+    case "city": return { subject: "Tech events", city: l.city };
+    case "online": return { subject: "Online tech events" };
+    case "type-city": return { subject: l.type!, city: l.city };
+    case "topic": return { subject: `${l.topic} events` };
+    case "institution": return { subject: `Tech events at ${l.institution}` };
+    case "month": return { subject: "Tech events", month: monthLabel(f.month!) };
+    case "type-city-month": return { subject: l.type!, city: l.city, month: monthLabel(f.month!) };
+  }
+}
+
 function h1For(kind: LandingKind, l: Labels, f: LandingFilter): string {
   const h = messages.landing.h1;
   switch (kind) {
@@ -431,6 +451,8 @@ async function buildLandingPage(filter: LandingFilter): Promise<LandingPageData 
     kind,
     path,
     h1,
+    metaTitle: landingTitleTag(titleParts(kind, labels, filter)),
+    ogParams: { type: filter.type, subtype: filter.subtype },
     breadcrumbs: breadcrumbsFor(kind, labels, filter, h1),
     introMd,
     introFacts: facts.join(" "),
