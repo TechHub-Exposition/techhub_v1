@@ -635,6 +635,27 @@ export async function getHomeRowEvents(): Promise<EventCard[]> {
   }
 }
 
+/** FR-PAGE-1: a page's upcoming events as social cards, for /p/[handle] (ISR, public client). */
+export async function getPageUpcomingCards(pageId: string, limit = 12): Promise<EventCard[]> {
+  const { data, error } = await createPublicClient()
+    .from("events")
+    .select(FEED_CARD_SELECT)
+    .eq("comments.hidden", false)
+    .limit(CARD_COMMENT_CAP, { referencedTable: "comments" })
+    .eq("host_page_id", pageId)
+    .eq("status", "approved")
+    .is("cancelled_at", null)
+    .is("removed_at", null)
+    .gt("ends_at", new Date().toISOString())
+    .order("starts_at", { ascending: true })
+    .order("slug", { ascending: true })
+    .limit(limit);
+  if (error) throw new Error(`getPageUpcomingCards failed: ${error.code}`);
+  const rows = (data ?? []) as unknown as RawFeedCardRow[];
+  const counts = await loadReactionCounts(rows.map((row) => row.id));
+  return rows.map((row) => mapFeedCardRow(row, counts));
+}
+
 export async function listWeekendEvents() {
   const now = new Date();
   const nowIso = now.toISOString();

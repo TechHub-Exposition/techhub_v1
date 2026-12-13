@@ -3,7 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { canonicalUrl } from "@/lib/canonical";
 import { publicEnv } from "@/lib/env";
-import { listPageHostedEvents } from "@/modules/events";
+import { getPageUpcomingCards, listPageHostedEvents } from "@/modules/events";
 import { FollowButton, getPageFollowerCount, getPublicPage, PageDetailView } from "@/modules/pages";
 
 export const revalidate = 3600;
@@ -24,8 +24,9 @@ export default async function HostPage({ params }: PageProps<"/p/[handle]">) {
   const host = await getHost(handle.toLowerCase());
   if (!host) notFound();
   if (handle !== host.handle) permanentRedirect(`/p/${host.handle}`);
-  const [events, followerCount] = await Promise.all([
+  const [events, upcomingCards, followerCount] = await Promise.all([
     listPageHostedEvents(host.id),
+    getPageUpcomingCards(host.id),
     getPageFollowerCount(host.id),
   ]);
 
@@ -34,6 +35,7 @@ export default async function HostPage({ params }: PageProps<"/p/[handle]">) {
       page={host}
       storageUrl={publicEnv().NEXT_PUBLIC_SUPABASE_URL}
       events={events}
+      upcomingCards={upcomingCards}
       actions={<FollowButton pageId={host.id} initialCount={followerCount} />}
     />
   );
