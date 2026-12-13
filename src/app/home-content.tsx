@@ -17,7 +17,7 @@ export async function HomeContent({ feed }: { feed?: Parameters<typeof UpcomingF
       <HomeShowcase>
         <div className="home-intro">
           <h1 id="home-title">
-            <span className="home-wordmark"><Image src="/images/techhub-wordmark.png" alt={`${messages.home.wordmarkTech}${messages.home.wordmarkHub}`} width={2000} height={2000} preload /></span>{" "}
+            <span className="home-wordmark"><Image src="/images/techhub-wordmark-full.webp" alt="" width={1200} height={294} preload /><span className="sr-only">{messages.home.wordmarkTech}{messages.home.wordmarkHub}</span></span>{" "}
             <span>{messages.home.titlePlace}</span>
           </h1>
           <p>{messages.home.introduction}</p>

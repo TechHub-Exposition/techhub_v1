@@ -1,6 +1,5 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { messages } from "@/lib/messages/en";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
@@ -13,9 +12,7 @@ import { PROFILE_ROLES, type ProfileRole } from "./profile-schema";
  * the server-rendered HTML is identical for every visitor. Display only; no access decisions.
  */
 export function AuthStatus() {
-  const { user: authenticatedUser } = useAuth();
-  const pathname = usePathname();
-  const user = process.env.NODE_ENV === "development" && pathname === "/dev/guest-preview" ? null : authenticatedUser;
+  const { user, openLoginSheet } = useAuth();
   const userId = user?.id;
   const [profile, setProfile] = useState<{ id: string; name: string; handle: string | null; role: ProfileRole | null } | null>(null);
 
@@ -29,7 +26,8 @@ export function AuthStatus() {
       }
     });
     return () => { cancelled = true; };
-  }, [userId, pathname]);
+    // Once per signed-in user, not per navigation.
+  }, [userId]);
 
   if (user === undefined) return <span className="meta-mono" aria-hidden>…</span>;
   if (user === null) {
@@ -38,10 +36,14 @@ export function AuthStatus() {
         href="/login"
         prefetch={false}
         className="site-guest-signup"
-        aria-label={messages.auth.signUp}
+        onClick={(e) => {
+          // FR-AUTH-3: the sheet keeps the visitor on the page; /login is the no-JS fallback.
+          e.preventDefault();
+          openLoginSheet();
+        }}
       >
         <svg className="site-guest-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></svg>
-        <span className="site-guest-label">{messages.auth.signUp}</span>
+        <span className="site-guest-label">{messages.auth.signIn}</span>
       </Link>
     );
   }

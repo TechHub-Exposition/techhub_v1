@@ -43,12 +43,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <header className="site-header">
             <SiteNavigation
               brand={<>
-                <span className="site-brand-logo"><Image src="/images/techhub-wordmark.png" alt={messages.brand.name} width={2000} height={2000} /></span>
+                <span className="site-brand-logo"><Image src="/images/techhub-wordmark.webp" alt={messages.brand.name} width={480} height={74} /></span>
                 <InstitutionBadge />
               </>}
               submit={
                 <LoginRequiredLink href="/submit" className="nav-link">
-                  {messages.nav.submitSidebar}
+                  {messages.nav.submit}
                 </LoginRequiredLink>
               }
               actions={<AuthStatus />}

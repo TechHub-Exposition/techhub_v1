@@ -17,7 +17,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <>
     <SubmitBackground />
     <section className="login-page" aria-labelledby="login-heading">
-      <h1 id="login-heading"><span>{messages.auth.welcomeLead}</span><span className="site-brand-logo login-heading-brand"><Image src="/images/techhub-wordmark.png" alt={messages.brand.name} width={2000} height={2000} /></span></h1>
+      <h1 id="login-heading"><span>{messages.auth.welcomeLead}</span><span className="site-brand-logo login-heading-brand"><Image src="/images/techhub-wordmark.webp" alt={messages.brand.name} width={480} height={74} /></span></h1>
       <p className="login-intro">{messages.auth.continueWith}</p>
       {failed && (
         <p role="alert" className="text-danger">

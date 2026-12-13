@@ -32,32 +32,23 @@ test.describe("event calendar and share (#18)", () => {
     expect(new URL(location, icsRes.url()).pathname).toBe(`/e/${slug}/ics`);
 
     await page.goto(`/e/${slug}`, { waitUntil: "domcontentloaded" });
-    await page.getByText(messages.eventCard.calendar, { exact: true }).first().click();
+    const title = ((await page.getByRole("heading", { level: 1 }).textContent()) ?? "").trim();
+    // Detail actions are icon buttons over the poster (#141); their names come from aria-label.
+    await page.getByRole("button", { name: messages.eventCard.calendarLabel(title) }).first().click();
     await expect(
-      page.locator(`a[href="/e/${slug}/ics"]`, { hasText: messages.eventCard.downloadCalendar }).first(),
-    ).toBeVisible();
+      page.getByRole("link", { name: messages.eventCard.downloadCalendar }).first(),
+    ).toHaveAttribute("href", `/e/${slug}/ics`);
     await expect(
-      page
-        .locator('a[href^="https://calendar.google.com/calendar/render?"]', {
-          hasText: messages.eventCard.googleCalendar,
-        })
-        .first(),
-    ).toBeVisible();
+      page.getByRole("link", { name: messages.eventCard.googleCalendar }).first(),
+    ).toHaveAttribute("href", /^https:\/\/calendar\.google\.com\/calendar\/render\?/);
 
-    await page.getByRole("button", { name: /^Share / }).first().click();
+    await page.getByRole("button", { name: messages.eventCard.shareLabel(title) }).first().click();
     await expect(page.getByRole("button", { name: messages.eventCard.copyLink }).first()).toBeVisible();
-    await expect(
-      page.locator(`a[href^="https://wa.me/"]`, { hasText: messages.eventCard.shareWhatsapp }).first(),
-    ).toHaveAttribute("href", new RegExp(encodeURIComponent(canonical)));
-    await expect(
-      page
-        .locator(`a[href^="https://www.linkedin.com/sharing/share-offsite/"]`, {
-          hasText: messages.eventCard.shareLinkedin,
-        })
-        .first(),
-    ).toHaveAttribute("href", new RegExp(encodeURIComponent(canonical)));
-    await expect(
-      page.locator(`a[href^="https://x.com/intent/tweet"]`, { hasText: messages.eventCard.shareX }).first(),
-    ).toHaveAttribute("href", new RegExp(encodeURIComponent(canonical)));
+    await expect(page.getByRole("link", { name: messages.eventCard.shareWhatsapp }).first())
+      .toHaveAttribute("href", new RegExp(`^https://wa\\.me/.*${encodeURIComponent(canonical)}`));
+    await expect(page.getByRole("link", { name: messages.eventCard.shareLinkedin }).first())
+      .toHaveAttribute("href", new RegExp(`^https://www\\.linkedin\\.com/sharing/share-offsite/.*${encodeURIComponent(canonical)}`));
+    await expect(page.getByRole("link", { name: messages.eventCard.shareX }).first())
+      .toHaveAttribute("href", new RegExp(`^https://x\\.com/intent/tweet.*${encodeURIComponent(canonical)}`));
   });
 });
