@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { startTransition, useEffect, useMemo, useState } from "react";
+import { Avatar } from "@/lib/avatar";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { formatEventDateTimeSlt, formatRelativeTime } from "@/lib/format-slt";
 import { safeNextPath } from "@/lib/safe-next";
@@ -103,7 +104,7 @@ export function CommentSection({ eventId, initialComments }: { eventId: string; 
       </ul>
       {loggedIn === false && topLevel.length > VISIBLE_WHEN_LOGGED_OUT ? (
         <p className="text-sm text-fg-muted">
-          <LoginLinkInline /> {m.loginPromptBefore} {topLevel.length} {m.loginPromptAfter}
+          <LoginLinkInline total={topLevel.length} />
         </p>
       ) : null}
     </section>
@@ -125,10 +126,10 @@ function LoginLink() {
   );
 }
 
-function LoginLinkInline() {
+function LoginLinkInline({ total }: { total: number }) {
   return (
     <Link href={loginHref()} className="underline hover:text-gold-200">
-      {m.loginPromptBefore}
+      {m.loginPromptBefore} {total} {m.loginPromptAfter}
     </Link>
   );
 }
@@ -232,8 +233,16 @@ function Comment({
   const name = author.kind === "user" ? author.displayName : author.kind === "deleted-user" ? author.label : null;
   const bodyText = row.deleted ? m.deletedBody : row.hidden ? m.hiddenBody : row.body ?? "";
 
+  const avatarSize = isReply ? 28 : 36;
+  // Deleted comments and deleted users get a blank circle, not initials of "Deleted user".
+  const avatar = author.kind === "user"
+    ? <Avatar src={author.avatarUrl} name={name ?? author.handle} size={avatarSize} className="app-avatar-round" />
+    : <span className="app-avatar app-avatar-round" style={{ width: avatarSize, height: avatarSize }} aria-hidden="true" />;
+
   return (
-    <div className="flex flex-col gap-1">
+    <div className="comment-item">
+      {author.kind === "user" ? <Link href={`/u/${author.handle}`} tabIndex={-1} aria-hidden="true">{avatar}</Link> : avatar}
+      <div className="comment-item-body">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {author.kind === "user" ? (
           <Link href={`/u/${author.handle}`} className="font-medium text-fg hover:underline">
@@ -298,6 +307,7 @@ function Comment({
       {reporting ? (
         <CommentReportForm commentId={row.id} onDone={() => setReporting(false)} />
       ) : null}
+      </div>
     </div>
   );
 }

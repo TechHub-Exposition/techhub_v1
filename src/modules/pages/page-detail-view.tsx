@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { Avatar } from "@/lib/avatar";
 import { messages } from "@/lib/messages/en";
 import { getHostname, isSafeHttpsUrl } from "@/lib/safe-url";
 import { VerifiedBadge } from "@/lib/verified-badge";
-import { eventPath, formatEventDate, type listPageHostedEvents } from "@/modules/events";
+import { EventCardView, eventPath, formatEventDate, type EventCard, type listPageHostedEvents } from "@/modules/events";
 import type { PageDetail } from "./queries";
 import { PAGE_LINK_KEYS } from "./schemas";
 
@@ -20,15 +21,19 @@ export function PageDetailView({
   page,
   storageUrl,
   events,
+  upcomingCards,
   actions,
 }: {
   page: PageDetail;
   storageUrl: string;
   events: PageHostedEvents;
+  /** Upcoming events as social cards (public page); the owner preview falls back to the list. */
+  upcomingCards?: EventCard[];
   /** FR-PAGE-9: the public /p/[handle] passes the Follow button; the owner preview doesn't. */
   actions?: React.ReactNode;
 }) {
   const labels = messages.hostEvents;
+  const storagePublicUrl = (path: string) => `${storageUrl}/storage/v1/object/public/${path}`;
   const groups = [
     { title: labels.upcoming, events: events.upcoming, empty: labels.emptyUpcoming },
     { title: labels.past, events: events.past, empty: labels.emptyPast },
@@ -50,41 +55,31 @@ export function PageDetailView({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-4">
-        {page.logo_path ? (
-          // eslint-disable-next-line @next/next/no-img-element -- images.unoptimized (AGENTS.md Workers constraints)
-          <img
-            src={`${storageUrl}/storage/v1/object/public/${page.logo_path}`}
-            alt=""
-            width={64}
-            height={64}
-            className="h-16 w-16 rounded-full object-cover"
-          />
-        ) : null}
-        <div>
-          <h1 className="flex flex-wrap items-center gap-2 text-3xl font-bold text-fg">
-            {page.name} <VerifiedBadge verified={page.verified} />
-          </h1>
-          <p className="text-sm text-fg-muted">
-            @{page.handle} · {TYPE_LABEL[page.type]}
-          </p>
+      {/* FR-PAGE-1: banner, logo, name and Follow, like a social profile header. */}
+      <header className="page-hero">
+        <div className="page-hero-banner">
+          {page.banner_path ? (
+            // eslint-disable-next-line @next/next/no-img-element -- images.unoptimized (AGENTS.md Workers constraints)
+            <img src={storagePublicUrl(page.banner_path)} alt="" width={1200} height={300} />
+          ) : null}
         </div>
-        {actions ? <div className="ml-auto">{actions}</div> : null}
-      </div>
+        <div className="page-hero-body">
+          <Avatar src={page.logo_path ? storagePublicUrl(page.logo_path) : null} name={page.name} size={96} className="page-hero-logo" />
+          <div className="page-hero-text">
+            <h1 className="flex flex-wrap items-center gap-2 text-3xl font-bold text-fg">
+              {page.name} <VerifiedBadge verified={page.verified} />
+            </h1>
+            <p className="text-sm text-fg-muted">
+              {["@" + page.handle, TYPE_LABEL[page.type], page.city_row?.name, page.institution?.name].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+          {actions ? <div className="page-hero-actions">{actions}</div> : null}
+        </div>
+      </header>
 
       <section className="card flex flex-col gap-3">
         <h2 className="text-lg font-bold text-fg">{d.about}</h2>
         <p className="whitespace-pre-wrap text-fg">{page.description}</p>
-        {page.institution ? (
-          <p className="text-sm text-fg-muted">
-            {d.institution}: {page.institution.name}
-          </p>
-        ) : null}
-        {page.city_row ? (
-          <p className="text-sm text-fg-muted">
-            {d.city}: {page.city_row.name}
-          </p>
-        ) : null}
         {page.contact_email ? (
           <p className="text-sm text-fg-muted">
             {d.contact}: <a href={`mailto:${page.contact_email}`}>{page.contact_email}</a>
@@ -93,7 +88,7 @@ export function PageDetailView({
         {links.length > 0 ? (
           <div className="flex flex-wrap gap-3">
             {links.map((url) => (
-              <a key={url} href={url} rel="noopener noreferrer nofollow ugc" className="nav-link">
+              <a key={url} href={url} rel="noopener noreferrer nofollow ugc" className="page-link-chip">
                 {getHostname(url)}
               </a>
             ))}
@@ -101,7 +96,20 @@ export function PageDetailView({
         ) : null}
       </section>
 
-      {groups.map(({ title, events: list, empty }) => (
+      {upcomingCards ? (
+        <section className="page-upcoming" aria-labelledby="page-upcoming-heading">
+          <h2 id="page-upcoming-heading" className="text-xl font-bold text-fg">{labels.upcoming}</h2>
+          {upcomingCards.length ? (
+            <div className="page-card-grid">
+              {upcomingCards.map((event) => <EventCardView key={event.slug} event={event} urls={{ storageUrl }} />)}
+            </div>
+          ) : (
+            <p className="mt-2 text-fg-muted">{labels.emptyUpcoming}</p>
+          )}
+        </section>
+      ) : null}
+
+      {(upcomingCards ? groups.slice(1) : groups).map(({ title, events: list, empty }) => (
         <section key={title} className="card">
           <h2 className="text-xl font-bold text-fg">{title}</h2>
           {list.length ? (

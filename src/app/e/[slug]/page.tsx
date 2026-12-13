@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { canonicalUrl } from "@/lib/canonical";
 import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
+import { FollowButton, getPageFollowerCount } from "@/modules/pages";
 import {
   BrowseLinks,
   EventDetailView,
@@ -74,9 +75,13 @@ export default async function EventDetailPage({ params }: PageProps) {
   const related = (await getUpcomingFeed({ type: event.type })).events
     .filter((item) => item.slug !== event.slug)
     .slice(0, 5);
+  // FR-PAGE-9: follow the host page right from its event (count is public; follow state hydrates client-side).
+  const hostAction = event.hostPageId ? (
+    <FollowButton pageId={event.hostPageId} initialCount={await getPageFollowerCount(event.hostPageId)} />
+  ) : null;
   return (
     <>
-      <EventDetailView event={event} ended={ended} related={related} />
+      <EventDetailView event={event} ended={ended} related={related} hostAction={hostAction} />
       {/* FR-SEO-13: footer links to every indexable hub, so any event is two clicks from them. */}
       <div className="mx-auto mt-8 max-w-3xl">
         <BrowseLinks />

@@ -5,9 +5,11 @@ import { reportCommentSchema, reportEventSchema, type ReportCommentInput, type R
 import {
   clearReactionSchema,
   getMyReactionSchema,
+  getMyReactionsSchema,
   setReactionSchema,
   type ClearReactionInput,
   type GetMyReactionInput,
+  type GetMyReactionsInput,
   type ReactionKind,
   type SetReactionInput,
 } from "./reactions";
@@ -134,6 +136,29 @@ export async function getMyReactionAction(
     .maybeSingle();
   if (error) return { ok: false, error: mapReactionError(error) };
   return { ok: true, kind: (data as { kind: ReactionKind } | null)?.kind ?? null };
+}
+
+/** FR-RX-3: the caller's reactions for several events at once; RLS returns only their own rows. */
+export async function getMyReactionsAction(
+  input: GetMyReactionsInput,
+): Promise<ActionResult<{ kinds: Record<string, ReactionKind> }>> {
+  const parsed = getMyReactionsSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (authError || !userId) return { ok: true, kinds: {} };
+
+  const { data, error } = await supabase
+    .from("reactions")
+    .select("event_id, kind")
+    .eq("user_id", userId)
+    .in("event_id", parsed.data.eventIds);
+  if (error) return { ok: false, error: mapReactionError(error) };
+  const kinds: Record<string, ReactionKind> = {};
+  for (const row of (data ?? []) as { event_id: string; kind: ReactionKind }[]) kinds[row.event_id] = row.kind;
+  return { ok: true, kinds };
 }
 
 function mapCommentError(error: { code?: string; message?: string } | null): string {

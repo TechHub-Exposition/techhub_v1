@@ -35,6 +35,7 @@ export type PageDetail = {
   type: "university_club" | "company" | "community" | "event_series";
   description: string;
   logo_path: string | null;
+  banner_path: string | null;
   links: Record<string, string>;
   contact_email: string | null;
   city: string | null;
@@ -45,7 +46,7 @@ export type PageDetail = {
 };
 
 const PAGE_DETAIL_SELECT =
-  "id, handle, name, type, description, logo_path, links, contact_email, city, status, verified, institution:institutions(name, slug), city_row:cities(name)";
+  "id, handle, name, type, description, logo_path, banner_path, links, contact_email, city, status, verified, institution:institutions(name, slug), city_row:cities(name)";
 
 /**
  * FR-PAGE-1: a page's full public profile (approved only), using the cookie-less client so the
@@ -205,6 +206,8 @@ export type DirectoryPage = {
   cityName: string | null;
   verified: boolean;
   followers: number;
+  /** Storage path (bucket/key) of the page logo. */
+  logoPath: string | null;
 };
 
 /** Public follower count for a single page (FR-PAGE-9). Safe for ISR. */
@@ -241,7 +244,7 @@ export async function listApprovedPages(filters: {
   const supabase = createPublicClient();
   let query = supabase
     .from("pages")
-    .select("id, handle, name, type, description, city, verified, city_row:cities(name)")
+    .select("id, handle, name, type, description, city, verified, logo_path, city_row:cities(name)")
     .eq("status", "approved")
     .order("verified", { ascending: false })
     .order("name", { ascending: true });
@@ -271,6 +274,7 @@ export async function listApprovedPages(filters: {
     description: string;
     city: string | null;
     verified: boolean;
+    logo_path: string | null;
     city_row: { name: string } | null;
   };
   const rows = (pagesRes.data ?? []) as unknown as RawDirRow[];
@@ -299,6 +303,7 @@ export async function listApprovedPages(filters: {
       cityName: r.city_row?.name ?? null,
       verified: Boolean(r.verified),
       followers: countMap.get(r.id) ?? 0,
+      logoPath: r.logo_path,
     })),
     cities: (citiesRes.data ?? []) as { slug: string; name: string }[],
   };
