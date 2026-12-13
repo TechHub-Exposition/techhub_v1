@@ -98,7 +98,7 @@ body { padding-left: var(--rail-w); }
 .app-rail-link[aria-current="page"], .app-rail-link-slot[data-current] > a { background: rgb(201 162 95 / .14); color: var(--color-gold-200); }
 .app-nav-icon { flex: 0 0 1.3rem; width: 1.3rem; height: 1.3rem; }
 .app-rail-submit { margin-bottom: .5rem; }
-.app-rail-submit-link { justify-content: center; background: linear-gradient(135deg, var(--color-gold-200), var(--color-gold-600)); color: #1a140c; font-weight: 800; }
+.app-rail-submit-link { justify-content: center; background: linear-gradient(135deg, var(--color-brand-200), var(--color-brand-600)); color: var(--color-on-brand); font-weight: 800; }
 .app-rail-submit-link:is(:hover, :focus-visible) { filter: brightness(1.06); }
 .app-rail-heading { margin: 1.25rem .85rem .35rem; color: var(--color-fg-subtle); font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .app-rail-types { display: flex; flex-direction: column; gap: .1rem; }
@@ -135,7 +135,7 @@ body { padding-left: var(--rail-w); }
 .app-tab-slot > a { width: 100%; }
 .app-tab .app-nav-icon, .app-tab-slot .app-nav-icon { width: 1.4rem; height: 1.4rem; }
 .app-tab[aria-current="page"], .app-tab-slot[data-current] > a { color: var(--color-gold-200); }
-.app-tab-submit-link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; width: 3.5rem; height: 3.5rem; margin-top: -1.25rem; border-radius: 999px; background: linear-gradient(135deg, var(--color-gold-200), var(--color-gold-600)); box-shadow: 0 6px 18px rgb(201 162 95 / .35); color: #1a140c; font-size: .62rem; font-weight: 800; }
+.app-tab-submit-link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; width: 3.5rem; height: 3.5rem; margin-top: -1.25rem; border-radius: 999px; background: linear-gradient(135deg, var(--color-brand-200), var(--color-brand-600)); box-shadow: 0 6px 18px rgb(201 162 95 / .35); color: var(--color-on-brand); font-size: .62rem; font-weight: 800; }
 .app-tab-submit-link .app-nav-icon { width: 1.3rem; height: 1.3rem; }
 
 /* Wordmark image used on the login page. */
@@ -148,3 +148,9 @@ body { padding-left: var(--rail-w); }
 .app-topbar-search:is(:hover, :focus-visible) { background: var(--color-surface-2); }
 @media (width >= 48rem) { .app-topbar-search { display: none; } }
 .app-topbar-search + .app-topbar-actions { margin-left: 0; }
+
+/* Light/dark switch (top bar). */
+.app-theme-toggle { display: grid; width: 40px; height: 40px; flex: none; place-items: center; border: 1px solid var(--color-line); border-radius: 999px; color: var(--color-fg-soft); cursor: pointer; transition: background-color 160ms, color 160ms, border-color 160ms; }
+.app-theme-toggle svg { width: 1.15rem; height: 1.15rem; }
+.app-theme-toggle:is(:hover, :focus-visible) { border-color: var(--color-line-gold); background: var(--color-surface-2); color: var(--color-gold-200); }
+@media (width < 48rem) { .app-theme-toggle { width: 44px; height: 44px; border-color: transparent; } }

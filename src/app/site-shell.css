@@ -294,8 +294,8 @@ details[open] .event-show-less { display: inline; }
   padding: .75rem 1rem;
   clip-path: inset(50%);
   border-radius: .4rem;
-  background: var(--color-gold-200);
-  color: var(--color-bg);
+  background: var(--color-brand-200);
+  color: var(--color-on-brand);
 }
 
 .site-skip-link:focus {

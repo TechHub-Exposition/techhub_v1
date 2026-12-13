@@ -6,8 +6,10 @@ import { messages } from "@/lib/messages/en";
 import { AuthProvider, AuthStatus, LoginRequiredLink } from "@/modules/identity";
 import { InstitutionBadge } from "@/modules/institutions";
 import { SafeMarkdown } from "@/lib/safe-markdown";
+import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { LegalDialogLink } from "./legal-dialog-link";
 import { NavIcon, SiteRail, SiteTabBar } from "./site-navigation";
+import { ThemeToggle } from "./theme-toggle";
 import "./globals.css";
 import "./site-shell.css";
 import "./discovery.css";
@@ -47,7 +49,12 @@ export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${satoshi.variable} ${spaceMono.variable} h-full`}>
+    // suppressHydrationWarning: the head script sets data-theme before React hydrates.
+    <html lang="en" className={`${satoshi.variable} ${spaceMono.variable} h-full`} suppressHydrationWarning>
+      <head>
+        {/* Sets html[data-theme] before first paint (no flash). Allowed by hash in the nonce CSP. */}
+        <script>{THEME_INIT_SCRIPT}</script>
+      </head>
       <body className="flex min-h-full flex-col">
         <a className="site-skip-link" href="#main-content">{messages.accessibility.skipToContent}</a>
         <AuthProvider>
@@ -67,7 +74,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <input type="search" name="q" placeholder={messages.nav.searchPlaceholder} aria-label={messages.nav.siteSearch} className="app-search-input" />
               </form>
               <Link href="/search" prefetch={false} className="app-topbar-search" aria-label={messages.nav.siteSearch}><NavIcon name="search" /></Link>
-              <div className="app-topbar-actions"><AuthStatus /></div>
+              <div className="app-topbar-actions"><ThemeToggle /><AuthStatus /></div>
             </div>
           </header>
           <main id="main-content" className="site-main" tabIndex={-1}>{children}</main>

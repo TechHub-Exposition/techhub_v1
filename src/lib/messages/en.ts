@@ -46,6 +46,8 @@ export const messages = {
     profile: "Profile",
     explore: "Explore",
     calendar: "Calendar",
+    themeToLight: "Switch to light mode",
+    themeToDark: "Switch to dark mode",
     eventTypesHeading: "Event types",
   },
   accessibility: {
