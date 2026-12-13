@@ -30,7 +30,7 @@ export function ProfileEditor({ profile, options }: { profile: MyProfile; option
   return (
     <form action={action} onSubmit={submitWithoutReset(action)} className="flex flex-col gap-8" noValidate>
       <section className="card flex flex-col gap-5">
-        <h2 className="eyebrow">{f.publicSection}</h2>
+        <h2 className="eyebrow text-[0.8625rem]">{f.publicSection}</h2>
         <Field id="displayName" label={f.displayName} error={e.displayName}>
           <input
             id="displayName"

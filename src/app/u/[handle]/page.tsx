@@ -4,7 +4,10 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
 import { eventPath, formatEventDate, listHostedEvents, type HostedEvent } from "@/modules/events";
-import { Avatar, formatJoinedMonth, getPublicProfile, normalizeHandle } from "@/modules/identity";
+import { Avatar, formatJoinedMonth, getPublicProfile, normalizeHandle, ProfileOwnerActions } from "@/modules/identity";
+import { SubmitBackground } from "../../submit/submit-background";
+import "../../submit/submit-background.css";
+import "./profile.css";
 
 // FR-PRO-1: public, server-rendered, ISR-cached. Never reads cookies or the session (SEC-14); the
 // header's logged-in state hydrates on the client. Approvals reach the page within the hour
@@ -38,10 +41,13 @@ export default async function ProfilePage({ params }: PageProps<"/u/[handle]">) 
   const events = await listHostedEvents(profile.id);
 
   return (
-    <div className="flex flex-col gap-8">
-      <section className="card flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-        <Avatar src={profile.avatarUrl} name={profile.displayName} size={96} />
-        <div className="flex min-w-0 flex-col gap-2">
+    <>
+    <SubmitBackground />
+    <div className="public-profile submit-page submit-content">
+      <section className="profile-header">
+        <div className="profile-identity">
+        <Avatar src={profile.avatarUrl} name={profile.displayName} size={104} />
+        <div className="profile-identity-copy">
           <h1 className="flex items-center gap-2 text-3xl font-bold text-fg" data-testid="profile-name">
             <span className="truncate">{profile.displayName}</span>
             <VerifiedBadge verified={profile.verified} />
@@ -64,38 +70,38 @@ export default async function ProfilePage({ params }: PageProps<"/u/[handle]">) 
               {profile.organisation}
             </p>
           )}
-          {events.total > 0 && (
-            // Earned badge (FR-PRO-8): gold outline, distinct from the role text and the verified tick.
-            <span className="chip-active self-start" data-testid="hosted-badge">
-              {messages.profile.hostedBadge(events.total)}
-            </span>
-          )}
+          {profile.bio && <p className="profile-bio whitespace-pre-line" data-testid="profile-bio">{profile.bio}</p>}
+        </div>
+        <ProfileOwnerActions profileId={profile.id} />
+        </div>
+        <div className="profile-summary">
+          <span>{messages.profile.publishedCount(events.total)}</span>
+          {events.total > 0 && <span className="profile-hosted-badge" data-testid="hosted-badge">{messages.profile.hostedBadge(events.total)}</span>}
+          {profile.institution && <span data-testid="profile-institution">{profile.institution.name}</span>}
+          {profile.links.map((link) => (
+            <a key={link.kind} href={link.url} rel="nofollow ugc noopener" target="_blank">{messages.profile.links[link.kind]} ↗</a>
+          ))}
         </div>
       </section>
 
-      {(profile.bio || profile.links.length > 0 || profile.institution) && (
-        <section className="card flex flex-col gap-3" data-testid="profile-about">
-          {/* Plain text: React escapes it; no markdown or HTML in bios (SEC-8). */}
-          {profile.bio && <p className="whitespace-pre-line text-fg">{profile.bio}</p>}
-          {profile.institution && (
-            <p className="text-sm text-fg-muted" data-testid="profile-institution">
-              {messages.profile.institution}: {profile.institution.name}
-            </p>
-          )}
-          {profile.links.length > 0 && (
-            <ul className="flex flex-wrap gap-2">
-              {profile.links.map((l) => (
-                <li key={l.kind}>
-                  {/* FR-PRO-5: user-supplied links are nofollow ugc. */}
-                  <a href={l.url} rel="nofollow ugc noopener" target="_blank" className="chip hover:text-fg">
-                    {messages.profile.links[l.kind]}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
+      <nav className="profile-navigation" aria-label={messages.profile.profileNavigation}>
+        <a href="#profile-events">{messages.profile.eventsHeading}</a>
+        {profile.going && profile.going.length > 0 && <a href="#profile-going">{messages.profile.going}</a>}
+        {profile.recentComments.length > 0 && <a href="#profile-comments">{messages.profile.comments}</a>}
+      </nav>
+
+      <section id="profile-events" className="profile-events" aria-labelledby="profile-events-heading">
+        <div className="profile-events-header">
+          <div><h2 id="profile-events-heading">{messages.profile.eventsHeading}</h2><p>{messages.profile.publishedCount(events.total)}</p></div>
+          <ProfileOwnerActions profileId={profile.id} eventAction />
+        </div>
+        {events.total === 0 ? <p className="profile-empty">{messages.profile.noEvents}</p> : (
+          <div className="profile-event-groups">
+            <EventList title={messages.profile.upcoming} events={events.upcoming} testId="profile-upcoming" />
+            <EventList title={messages.profile.past} events={events.past} testId="profile-past" />
+          </div>
+        )}
+      </section>
 
       {profile.going && profile.going.length > 0 && (
         <EventList
@@ -105,17 +111,8 @@ export default async function ProfilePage({ params }: PageProps<"/u/[handle]">) 
         />
       )}
 
-      {events.total === 0 ? (
-        <p className="text-fg-muted">{messages.profile.noEvents}</p>
-      ) : (
-        <>
-          <EventList title={messages.profile.upcoming} events={events.upcoming} testId="profile-upcoming" />
-          <EventList title={messages.profile.past} events={events.past} testId="profile-past" />
-        </>
-      )}
-
       {profile.recentComments.length > 0 && (
-        <section className="flex flex-col gap-3" data-testid="profile-comments">
+        <section id="profile-comments" className="flex flex-col gap-3" data-testid="profile-comments">
           <h2 className="text-xl font-bold text-fg">{messages.profile.comments}</h2>
           <ul className="flex flex-col gap-2">
             {profile.recentComments.map((c) => (
@@ -133,6 +130,7 @@ export default async function ProfilePage({ params }: PageProps<"/u/[handle]">) 
         </section>
       )}
     </div>
+    </>
   );
 }
 
@@ -147,17 +145,20 @@ function EventList({
 }) {
   if (events.length === 0) return null;
   return (
-    <section className="flex flex-col gap-3" data-testid={testId}>
+    <section id={testId} className="profile-event-list" data-testid={testId}>
       <h2 className="text-xl font-bold text-fg">{title}</h2>
-      <ul className="flex flex-col gap-2">
+      <ul className="profile-event-rows">
         {events.map((e) => (
           <li key={e.slug}>
-            <Link href={eventPath(e.slug)} prefetch={false} className="card-interactive flex flex-col gap-1 !p-5">
+            <Link href={eventPath(e.slug)} prefetch={false} className="profile-event-row">
+              <span className="profile-event-mark" aria-hidden="true">↗</span>
+              <span className="profile-event-copy">
               <span className="font-medium text-fg">{e.title}</span>
               <span className="meta-mono">
                 {[formatEventDate(e.startsAt), e.mode === "online" ? messages.profile.online : e.city]
                   .filter(Boolean)
                   .join(" · ")}
+              </span>
               </span>
             </Link>
           </li>
