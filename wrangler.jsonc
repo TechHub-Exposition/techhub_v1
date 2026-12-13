@@ -6,6 +6,10 @@
   //                  git-connected Cloudflare Workers Build. Bound to techhub-dev Supabase.
   //   env.prod    -> techhub      (PRODUCTION). Deployed only by .github/workflows/deploy.yml on a
   //                  `v*` tag, with `--env prod`. Bound to techhub-prod Supabase.
+  //                  Lives in a DIFFERENT Cloudflare account: the one that owns the exposition.lk
+  //                  zone (custom domains need the Worker and the zone in the same account). Which
+  //                  account is set only by CLOUDFLARE_ACCOUNT_ID in the `production` GitHub
+  //                  environment; no account id is committed. Dev and previews stay in ours.
   //   previews    -> Worker Previews of techhub-dev (PR builds), sharing the dev cache resources.
   //
   // `name`, `routes`, `vars`, `services`, `kv_namespaces`, `d1_databases` and `durable_objects` are
@@ -90,16 +94,19 @@
       "routes": [{ "pattern": "techhub.exposition.lk", "custom_domain": true }],
 
       "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "techhub" }],
+      // KV and D1 ids are per account. These must be created in the exposition.lk account with
+      // `make cf-prod-resources` (docs/setup-accounts.md, "Production in the exposition.lk
+      // account") and pasted here. `make deploy-prod` refuses to run while a TODO id is left.
       "kv_namespaces": [
         // `wrangler kv namespace create techhub-prod-opennext-cache`
-        { "binding": "NEXT_INC_CACHE_KV", "id": "f0bc4e35958e4d2cbbd987f3adcb3799" }
+        { "binding": "NEXT_INC_CACHE_KV", "id": "TODO_PROD_KV_ID" }
       ],
       "d1_databases": [
         // `wrangler d1 create techhub-prod-tag-cache`
         {
           "binding": "NEXT_TAG_CACHE_D1",
           "database_name": "techhub-prod-tag-cache",
-          "database_id": "6df0a324-38b4-47e0-9ab3-cda9b8b447d1"
+          "database_id": "TODO_PROD_D1_ID"
         }
       ],
       "durable_objects": {
