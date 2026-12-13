@@ -1,0 +1,246 @@
+type,subtype,topics,title,summary,description_md,starts_at,ends_at,mode,venue_name,address,city,online_url,registration_mode,registration_url,price_lkr,capacity,tags,host_institution,photo_album_url,host_page,host_page_name
+hackathons,,cloud-devops,Beauty of Cloud 2.0,"A cloud-focused innovation hackathon that encourages university students to develop practical cloud-based solutions to real-world challenges through creativity, teamwork and technical skills.","Beauty of Cloud 2.0 is a cloud-focused innovation hackathon organized by the IEEE Computer Society Chapter of the IEEE Student Branch, University of Sri Jayewardenepura.
+
+The competition provides a platform for university students to explore modern cloud technologies, develop innovative ideas, and design practical solutions to real-world challenges. It encourages creativity, collaboration, technical thinking, and problem-solving.
+
+Competition Structure
+
+The competition consists of two main rounds:
+
+- Round 01 – Ideathon Phase: Teams select a real-world problem and submit a cloud-based solution proposal, including problem analysis, system architecture, and proposed cloud technologies.
+- Round 02 – Cloud Solution Planning and Pitching Phase: Shortlisted teams present their proposed solutions, focusing on cloud architecture, security, scalability, usability, and technical implementation.
+
+Eligibility and Team Requirements
+
+- Eligibility: University students
+- Team size: 2–4 members
+- All team members must be from the same university.
+- Each participant can represent only one team.
+
+Judging Criteria
+
+- Solution Architecture and Scalability – 25%
+- Problem-Solving and Innovation – 20%
+- Security and Compliance – 15%
+- Cost Management – 15%
+- Availability and Monitoring – 15%
+- Presentation and Documentation – 10%
+
+Prizes and Recognition
+
+The competition offers a total announced cash prize pool of LKR 60,000.
+
+- First Place: LKR 30,000 + Certificate
+- Second Place: LKR 20,000 + Certificate
+- Third Place: LKR 10,000 + Certificate
+- All participants: Digital certificates
+
+Beauty of Cloud 2.0 provides students with valuable opportunities to develop practical cloud computing skills, learn from experts, showcase their technical abilities, and collaborate with other innovative minds.
+
+Explore More
+
+For further information about Beauty of Cloud 2.0, its competition structure, activities, and event highlights, visit the official event website.
+
+- Official Website: https://www.beautyofcloud.com/",2026-10-10T09:00:00+05:30,2026-10-10T18:00:00+05:30,hybrid,"Faculty of Engineering, University of Sri Jayewardenepura","Department of Computer Engineering, Room L531, Mattegoda, Sri Lanka",sri-jayewardenepura-kotte,,none,,,,Cloud Computing|Ideathon|AWS|Google Cloud|Cloud Architecture,university-of-sri-jayewardenepura,,ieee_cs_usj,"IEEE Computer Society, University of Sri Jayewardenepura"
+hackathons,,ai-ml,Eminence 6.0,"An inter-university engineering competition that brought together 22 teams from six Sri Lankan universities to demonstrate their technical skills, creativity and problem-solving abilities through four engineering challenges.","EMINENCE 6.0 is an inter-university engineering competition organized by the IEEE Women in Engineering (WIE) Affinity Group of the IEEE Student Branch, University of Ruhuna.
+
+The sixth edition of the competition brought together 22 teams from six universities across Sri Lanka, providing undergraduates with a platform to apply their technical knowledge, demonstrate their creativity, and develop practical engineering solutions.
+
+The event encouraged teamwork, innovation, analytical thinking, problem-solving, and collaboration among university students.
+
+Competition Structure
+
+The competition focused on four major technical challenges:
+
+- Artificial Intelligence (AI) and Machine Learning Task
+- Networking Challenge using Cisco Packet Tracer
+- Power System Simulation Task using MATLAB
+- Electronics-Based Innovation Task
+
+These challenges allowed participants to apply their engineering knowledge to practical problems and demonstrate their technical abilities.
+
+Event status: Completed
+
+Eligibility and Participation
+
+- Eligibility: Undergraduates
+- Total participating teams: 22
+- Participating universities: 6
+
+Participating Universities
+
+- University of Moratuwa
+- University of Peradeniya
+- Sabaragamuwa University of Sri Lanka
+- Uva Wellassa University
+- University of Sri Jayewardenepura
+- University of Ruhuna
+
+Winners and Prizes
+
+- Champion: Team Veloxa – University of Moratuwa – LKR 40,000
+- First Runner-up: Team Invictus – University of Peradeniya – LKR 30,000
+- Second Runner-up: Team Nexus Four – University of Ruhuna
+- Best Innovation Award: Team Nexus Four – University of Ruhuna
+
+Partners and Collaborations
+
+The event was supported by the following organizations:
+
+- Bank of Ceylon – Galle Fort Super Grade Branch
+- LOLC Finance PLC – Galle
+- Crow.lk
+- IEEE Women in Engineering (WIE)
+
+The event also received support through the IEEE Donor Support Program, with sponsorship provided through the Student Professional Awareness Activities (SPAx) Committee.
+
+EMINENCE 6.0 provided valuable opportunities for undergraduates to improve their technical skills, showcase innovative ideas, and build connections with students from other universities.
+
+The successful completion of its sixth edition highlights the continued commitment of the IEEE Women in Engineering Affinity Group to promoting engineering education, innovation, and professional development.
+
+Explore More
+
+For further information about EMINENCE 6.0, its activities, achievements, and event highlights, visit the following official platforms:
+
+- IEEE Official Event Page: https://events.vtools.ieee.org/m/586779
+- LinkedIn: https://www.linkedin.com/company/ieee-wie-affinity-group-ruhuna/
+- Facebook: https://www.facebook.com/share/1K6egNbhJq/
+- Instagram: https://www.instagram.com/ieee_wie_ruhuna",2026-03-10T08:00:00+05:30,2026-03-10T18:00:00+05:30,in_person,"Faculty of Engineering, University of Ruhuna","Hapugala, Galle, Sri Lanka (to be confirmed)",galle,,none,,,,Engineering|AI|Machine Learning|Networking|MATLAB,university-of-ruhuna,https://drive.google.com/open?id=1F0rwCaldrE606gxkWB9fq_X8h2NDZq7P,ieee_wie_ruhuna,"IEEE WIE Affinity Group, University of Ruhuna"
+hackathons,robotics,robotics-hardware,GENESIZ ’26,"An inter-university innovation competition where undergraduate teams develop functional prototypes to address real-world challenges in Sri Lanka through engineering, technology and creative problem-solving.","An inter-university innovation competition where undergraduate teams develop functional prototypes to address real-world challenges in Sri Lanka through engineering, technology and creative problem-solving.",2026-08-30T08:00:00+05:30,2026-08-30T17:30:00+05:30,in_person,"Faculty of Graduate Studies, KDU","General Sir John Kotelawala Defence University, Ratmalana, Sri Lanka",dehiwala-mount-lavinia,,url,https://genesiz26.vercel.app/register.html,,,Innovation|Engineering|Robotics|Electronics|STEM,kdu,,eric_kdu,"Electronic, Robotics and Innovation Club (ERIC KDU)"
+hackathons,robotics,robotics-hardware,UoK Robot Games 2k26,"A robotics competition that encourages participants to demonstrate their engineering, robot design, programming and problem-solving skills through heavyweight, lightweight and robot racing challenges.","UoK Robot Games 2k26 is a robotics competition organized by the Electronics and Computer Science Club (ECSC) of the University of Kelaniya.
+
+Building on the success of UoK Robot Battles 2k24 and 2k25, the 2026 edition expanded into a broader robotics competition by introducing Robot Race alongside its existing Robot Battle challenges.
+
+The event recorded approximately 150 registrations or participants, providing a platform for students and robotics enthusiasts to demonstrate their technical knowledge, creativity, engineering skills, and practical problem-solving abilities.
+
+Competition Categories
+
+01. Robot Battle – Heavyweight Category
+
+Participants designed and developed robots to compete against opponents in an arena. This category focused on mechanical design, robot control, durability, and competitive strategy.
+
+02. Robot Battle – Lightweight Category
+
+This category challenged participants to develop compact and efficient robots while demonstrating technical creativity, maneuverability, and effective engineering design.
+
+03. Robot Race
+
+Participants developed autonomous robots capable of completing a series of tasks, including line following, object detection, pick-and-place operations, and wall navigation.
+
+The competition focused on programming, automation, speed, accuracy, and task completion.
+
+Pre-Competition Activities
+
+The event included several preparatory activities to help participants strengthen their technical knowledge and prepare for the competition:
+
+- Robot Battle Workshop
+- Robot Race Workshop
+- Competition Awareness Session
+
+Event Status: Completed
+
+Eligibility and Team Requirements
+
+- Robot Battle: Open to university students, school students, and the general public across Sri Lanka.
+- Robot Race: Open to university and school teams.
+- Maximum team size: Five members.
+- Robot Race team members were required to belong to the same educational institution.
+
+Winners and Prizes
+
+The following winning teams received cash prizes across the competition categories.
+
+Heavyweight Category
+
+- Champion: Team Bumblebee – LKR 75,000
+- First Runner-up: Team Fulcram – LKR 50,000
+- Second Runner-up: Team Pcrash – LKR 25,000
+
+Lightweight Category
+
+- Champion: Team Ascend – LKR 30,000
+- First Runner-up: Team Primus – LKR 20,000
+- Second Runner-up: Team Cyclone – LKR 10,000
+
+Robot Race – University Category
+
+- Champion: Team Robovertex – LKR 30,000
+- First Runner-up: Team Neurobots – LKR 20,000
+
+Total cash prizes reported for the above categories: LKR 260,000.
+
+UoK Robot Games 2k26 provided participants with valuable opportunities to apply their theoretical knowledge to practical robotics challenges, improve their engineering and programming skills, and collaborate with individuals who share an interest in technology and innovation.
+
+The competition encouraged teamwork, technical creativity, strategic thinking, and practical problem-solving while contributing to the development of Sri Lanka's robotics community.
+
+Explore More
+
+For further information about UoK Robot Games 2k26, its competition categories, activities, and event highlights, visit the following official platforms:
+
+- Official Website: https://robotgames.ecsc-uok.com/
+- LinkedIn: https://www.linkedin.com/company/uokrobotbattles
+- Organizing Club Website: https://ecsc-uok.com/
+- Facebook Photo Album 01: https://www.facebook.com/share/p/1DkW5N2UT4/?mibextid=wwXIfr
+- Facebook Photo Album 02: https://www.facebook.com/share/p/1CVP7A8da8/?mibextid=wwXIfr
+- Facebook Photo Album 03: https://www.facebook.com/share/p/1A4SBKgqpY/?mibextid=wwXIfr
+- Facebook Photo Album 04: https://www.facebook.com/share/p/18yuTEvQNL/?mibextid=wwXIfr",2026-09-10T09:00:00+05:30,2026-09-10T18:00:00+05:30,in_person,"Faculty of Science, University of Kelaniya","Dalugama, Kelaniya, Sri Lanka",kelaniya,,none,,,,Robotics|Electronics|Robot Design|Engineering|Robot Racing,university-of-kelaniya,https://www.facebook.com/share/p/1DkW5N2UT4/,ecsc_uok,"Electronics and Computer Science Club (ECSC), University of Kelaniya"
+hackathons,startup,startups|product,The Launchpad 1.0,"A technology and entrepreneurship competition that provides school and university students with opportunities to develop, pitch and showcase innovative solutions while connecting with industry experts, mentors and the startup ecosystem.","The Launchpad 1.0 is a technology and entrepreneurship initiative organized by the Electronics and Computer Science Club (ECSC) of the University of Kelaniya.
+
+The initiative aims to bridge the gap between academic knowledge and practical innovation by providing school and university students with opportunities to transform creative ideas into solutions with real-world impact.
+
+By bringing together engineering, software development, and entrepreneurship, the competition encourages young innovators to develop and showcase innovative products while strengthening their technical, creative, and entrepreneurial skills.
+
+Competition Structure
+
+The competition follows a structured process consisting of three main stages.
+
+Stage 01 – Application Screening
+
+Participants submit applications presenting their innovative ideas, products, or technological solutions. Applications are reviewed to identify teams suitable for the next stage.
+
+Stage 02 – Idea Pitching
+
+Shortlisted teams present their innovative solutions before a panel of industry experts, demonstrating the potential and practical value of their ideas.
+
+Stage 03 – Innovation Exhibition
+
+Finalist teams receive the opportunity to showcase their innovative products and solutions at The Launchpad, gaining exposure to industry professionals and the wider startup ecosystem.
+
+Eligibility and Team Requirements
+
+- Eligibility: School students and university undergraduates
+- Team size: 1–5 members
+- Focus areas: Technology, engineering, software development, innovation, and entrepreneurship
+
+Event Status: Completion to be confirmed.
+
+Prize Pool and Recognition
+
+The competition announced a total prize pool of LKR 200,000 to recognize innovative ideas and outstanding technological solutions.
+
+Individual prize allocations and winner details have not yet been confirmed.
+
+Academic Involvement
+
+Dr. Kasun Piyumal – Lecturer, Department of Physics and Electronics, Faculty of Science, University of Kelaniya.
+
+Learning Opportunities and Benefits
+
+- Developing innovative products and technological solutions
+- Improving idea pitching and presentation skills
+- Strengthening entrepreneurial thinking
+- Applying academic knowledge to real-world challenges
+- Connecting with industry professionals, mentors, and investors
+- Gaining exposure to the startup ecosystem
+- Showcasing innovative products to a wider audience
+- Developing teamwork, creativity, and problem-solving skills
+
+The Launchpad 1.0 provides a platform for young innovators and aspiring entrepreneurs to explore the potential of their ideas and develop solutions that address practical challenges.
+
+Through its combination of competition, pitching, and exhibition activities, the initiative encourages technological innovation, entrepreneurial development, and collaboration between students and the wider industry community.
+
+Explore More
+
+For further information about The Launchpad 1.0, its competition activities, announcements, and event highlights, visit the following platform:
+
+- Facebook: https://www.facebook.com/share/17Kdcty35a/?mibextid=wwXIfr",2026-08-12T09:00:00+05:30,2026-08-12T18:00:00+05:30,in_person,University of Kelaniya,"Dalugama, Kelaniya, Sri Lanka",kelaniya,,none,,,,Entrepreneurship|Innovation|Startups|Technology|Engineering,university-of-kelaniya,,ecsc_uok,

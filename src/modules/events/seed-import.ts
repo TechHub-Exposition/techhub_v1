@@ -75,6 +75,21 @@ const baseRowSchema = z.object({
   host_institution: z.string().trim().optional().or(z.literal("")),
   // Optional column: not in EVENT_CSV_COLUMNS, so CSVs written before it existed still import.
   photo_album_url: httpsUrl().optional().or(z.literal("")),
+  // Optional host page (FR-ORG: events belong to a page). `host_page` is the page handle; the CLI
+  // links an existing approved page or, given `host_page_name`, creates one owned by the importer.
+  host_page: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9_]{3,30}$/, "must be a page handle: 3-30 of a-z, 0-9, _")
+    .optional()
+    .or(z.literal("")),
+  host_page_name: z
+    .string()
+    .trim()
+    .min(2, "must be 2-80 characters")
+    .max(80, "must be 2-80 characters")
+    .optional()
+    .or(z.literal("")),
 });
 
 export type ValidatedEventRow = {
@@ -98,6 +113,8 @@ export type ValidatedEventRow = {
   tags: string[];
   hostInstitutionSlug: string | null;
   photoAlbumUrl: string | null;
+  hostPageHandle: string | null;
+  hostPageName: string | null;
 };
 
 /** One field error, so the CLI can report "row N: field: message". */
@@ -204,6 +221,12 @@ export function validateEventRow(raw: RawCsvRow, lookups: SeedImportLookups): Va
     throw new RowValidationError("host_institution", `unknown institution "${hostInstitutionSlug}"`);
   }
 
+  const hostPageHandle = emptyToNull(row.host_page);
+  const hostPageName = emptyToNull(row.host_page_name);
+  if (hostPageName !== null && hostPageHandle === null) {
+    throw new RowValidationError("host_page_name", "needs host_page (the page handle) as well");
+  }
+
   return {
     type: row.type,
     subtype,
@@ -225,6 +248,8 @@ export function validateEventRow(raw: RawCsvRow, lookups: SeedImportLookups): Va
     tags: row.tags.map((t) => t.toLowerCase()),
     hostInstitutionSlug,
     photoAlbumUrl: emptyToNull(row.photo_album_url),
+    hostPageHandle,
+    hostPageName,
   };
 }
 
