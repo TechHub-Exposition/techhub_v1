@@ -36,7 +36,7 @@ function HostAvatar({ event, urls }: { event: EventCard; urls: EventCardUrls }) 
  * key facts, and an action bar with Interested / Going, comments and share. The title is a real
  * link so crawlers follow it; the cover links to the same page.
  */
-export function EventCardView({ event, urls, focusTitle }: { event: EventCard; urls: EventCardUrls; focusTitle?: boolean }) {
+export function EventCardView({ event, urls, focusTitle, post = false }: { event: EventCard; urls: EventCardUrls; focusTitle?: boolean; post?: boolean }) {
   const path = eventPath(event.slug);
   const url = eventCanonicalUrl(event.slug);
   const { price } = formatCardDetails(event);
@@ -45,7 +45,7 @@ export function EventCardView({ event, urls, focusTitle }: { event: EventCard; u
   const labels = messages.eventCard;
   const comments = event.commentCount ?? 0;
   return (
-    <article className="social-card">
+    <article className={post ? "social-card social-post" : "social-card"}>
       <header className="social-card-host">
         {event.hostHref ? <Link href={event.hostHref} prefetch={false} tabIndex={-1} aria-hidden="true"><HostAvatar event={event} urls={urls} /></Link> : <HostAvatar event={event} urls={urls} />}
         <div className="social-card-host-text">
@@ -53,9 +53,11 @@ export function EventCardView({ event, urls, focusTitle }: { event: EventCard; u
             {event.hostHref && event.hostName ? <Link href={event.hostHref} prefetch={false}>{event.hostName}</Link> : <span>{event.hostName ?? labels.unknownHost}</span>}
             <VerifiedBadge verified={event.hostVerified} />
           </span>
-          <span className="social-card-host-meta">{event.typeName}</span>
+          <span className="social-card-host-meta">{post && location ? `${event.typeName} · ${location}` : event.typeName}</span>
         </div>
       </header>
+      {/* Post layout (home feed): the organiser's one-line summary reads like the post text. */}
+      {post && event.summary ? <p className="social-post-text">{event.summary}</p> : null}
       {/* Notched frame: the cover sits inset with a cut-out corner holding the "open" button. Both
           links repeat the title link, so they stay out of the tab order and the accessibility tree. */}
       <div className="social-card-media">

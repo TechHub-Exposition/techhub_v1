@@ -1,7 +1,7 @@
 import { messages } from "../src/lib/messages/en";
 import { expect, test } from "./fixtures";
 
-test("home page opens on the event rows", async ({ page, baseURL }) => {
+test("home page opens on the social feed", async ({ page, baseURL }) => {
   const response = await page.goto("/");
 
   // Without a valid Access service token the preview redirects to the Access login page, which

@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { messages } from "@/lib/messages/en";
-import { BrowseLinks, HomeEventRows, UpcomingFeed } from "@/modules/events";
+import { BrowseLinks, HomeSocialFeed, UpcomingFeed } from "@/modules/events";
 import { LoginRequiredLink } from "@/modules/identity";
 import { InstitutionFeedSection } from "@/modules/institutions";
+import { PagesToFollow } from "@/modules/pages";
 import "./home.css";
 
 /**
- * `/` opens straight on the event rows (the intro and hero live on /about). `/feed` and `/search`
- * pass `feed` and get the filterable grid instead.
+ * `/` is the social feed: tabs, upcoming events as posts, and a side column (the intro and hero
+ * live on /about). `/feed` and `/search` pass `feed` and get the filterable grid instead.
  */
 export async function HomeContent({ feed }: { feed?: Parameters<typeof UpcomingFeed>[0] }) {
   const renderedAt = new Date().toISOString();
@@ -18,12 +19,19 @@ export async function HomeContent({ feed }: { feed?: Parameters<typeof UpcomingF
         <UpcomingFeed {...feed} />
       ) : (
         <>
-          <header className="home-strip">
-            <h1>{messages.home.headline}</h1>
-            <p>{messages.home.introStrip} <Link href="/about">{messages.home.whatIsTechhub}</Link></p>
-          </header>
-          <InstitutionFeedSection />
-          <HomeEventRows />
+          <h1 className="sr-only">{messages.home.headline}</h1>
+          <HomeSocialFeed
+            top={<InstitutionFeedSection />}
+            aside={
+              <>
+                <PagesToFollow />
+                <section className="home-panel home-panel-about" aria-labelledby="home-about-heading">
+                  <h2 id="home-about-heading">{messages.home.aboutHeading}</h2>
+                  <p>{messages.home.introStrip} <Link href="/about">{messages.home.whatIsTechhub}</Link></p>
+                </section>
+              </>
+            }
+          />
         </>
       )}
 
