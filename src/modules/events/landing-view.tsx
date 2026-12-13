@@ -1,3 +1,4 @@
+import { OG_SIZE, socialMetadata, stripMarkdown, truncateAtWord } from "@/lib/seo-meta";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,6 +9,7 @@ import { messages } from "@/lib/messages/en";
 import { SafeMarkdown } from "@/lib/safe-markdown";
 import { VerifiedBadge } from "@/lib/verified-badge";
 import { formatEventDate } from "./format";
+import { ogImageForType } from "./paths";
 import type { LandingFilter } from "./landing";
 import {
   getHubLinks,
@@ -26,14 +28,18 @@ export async function loadLandingPage(filter: LandingFilter | null): Promise<Lan
 
 /**
  * FR-SEO-9: self-referencing canonical (or the broader page it duplicates), and `noindex, follow`
- * below the thin-page thresholds. Titles and OG images are refined by the metadata issue (#21).
+ * below the thin-page thresholds.
  */
 export async function landingMetadata(filter: LandingFilter | null): Promise<Metadata> {
   const data = filter ? await getLandingPage(filter) : null;
   if (!data) return { robots: { index: false, follow: false } };
+  // FR-SEO-2: the admin intro when there is one, else the templated facts.
+  const description = truncateAtWord(data.introMd ? stripMarkdown(data.introMd) : data.introFacts);
+  const image = ogImageForType(data.ogParams.type);
   return {
-    title: data.h1,
-    description: data.introFacts.slice(0, 200),
+    title: { absolute: data.metaTitle },
+    description,
+    ...socialMetadata({ title: data.metaTitle, description, path: data.canonicalPath, image, imageSize: OG_SIZE, imageAlt: data.h1 }),
     alternates: { canonical: canonicalUrl(data.canonicalPath) },
     robots: data.indexable ? { index: true, follow: true } : { index: false, follow: true },
   };

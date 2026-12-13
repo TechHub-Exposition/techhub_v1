@@ -24,6 +24,7 @@ export {
   type EventScheduleItem,
   type TopicLabel,
 } from "./queries";
+export { ogImageForType } from "./paths";
 export { revalidatePublishedEvent, type RevalidatePublishedEventParams } from "./revalidation";
 export {
   needsPublicRevalidation,

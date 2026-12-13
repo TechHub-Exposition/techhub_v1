@@ -1,3 +1,4 @@
+import { OG_SIZE, socialMetadata } from "@/lib/seo-meta";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import localFont from "next/font/local";
@@ -28,6 +29,16 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   title: { default: `${messages.brand.name} ${messages.brand.parent}`, template: `%s · ${messages.brand.name}` },
   description: messages.brand.tagline,
+  // FR-SEO-2: Open Graph and Twitter tags on every public page. Pages with their own `openGraph`
+  // (events, landing pages) replace these wholesale, so they set siteName and the image themselves.
+  ...socialMetadata({
+    title: `${messages.brand.name} ${messages.brand.parent}`,
+    description: messages.brand.tagline,
+    path: "/",
+    image: "/og/default.png",
+    imageSize: OG_SIZE,
+    imageAlt: `${messages.brand.name}: ${messages.brand.tagline}`,
+  }),
 };
 
 export const viewport: Viewport = { viewportFit: "cover" };
