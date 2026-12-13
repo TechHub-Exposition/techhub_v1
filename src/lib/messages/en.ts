@@ -318,7 +318,6 @@ export const messages = {
     addHeading: "Add member",
     handleLabel: "User @handle",
     handlePlaceholder: "@handle",
-    roleLabel: "Role",
     addSubmit: "Add member",
     addedNotice: "Member updated.",
     removedNotice: "Member removed.",

@@ -15,7 +15,6 @@ const m = messages.pageMembers;
 export function PageMembersManager({ page }: { page: PageManageInfo }) {
   const router = useRouter();
   const [handle, setHandle] = useState("");
-  const [role, setRole] = useState<"admin" | "owner">("admin");
   const [transferHandle, setTransferHandle] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +31,7 @@ export function PageMembersManager({ page }: { page: PageManageInfo }) {
     setError(null);
     setNotice(null);
     startTransition(async () => {
-      const res = await addPageMemberAction({ pageId: page.id, handle, role });
+      const res = await addPageMemberAction({ pageId: page.id, handle, role: "admin" });
       setPending(false);
       if (!res.ok) {
         setError(res.error);
@@ -128,29 +127,16 @@ export function PageMembersManager({ page }: { page: PageManageInfo }) {
       {isOwner && (
         <form onSubmit={onAdd} className="card flex flex-col gap-4">
           <h2 className="text-lg font-semibold text-fg">{m.addHeading}</h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[2fr_1fr]">
-            <label className="flex flex-col gap-1.5 text-sm font-semibold text-fg">
-              {m.handleLabel}
-              <input
-                className="input"
-                value={handle}
-                placeholder={m.handlePlaceholder}
-                onChange={(e) => setHandle(e.target.value)}
-                required
-              />
-            </label>
-            <label className="flex flex-col gap-1.5 text-sm font-semibold text-fg">
-              {m.roleLabel}
-              <select
-                className="input"
-                value={role}
-                onChange={(e) => setRole(e.target.value as "admin" | "owner")}
-              >
-                <option value="admin">{m.roleAdmin}</option>
-                <option value="owner">{m.roleOwner}</option>
-              </select>
-            </label>
-          </div>
+          <label className="flex flex-col gap-1.5 text-sm font-semibold text-fg">
+            {m.handleLabel}
+            <input
+              className="input"
+              value={handle}
+              placeholder={m.handlePlaceholder}
+              onChange={(e) => setHandle(e.target.value)}
+              required
+            />
+          </label>
           <button type="submit" className="btn-primary self-start" disabled={pending}>
             {m.addSubmit}
           </button>

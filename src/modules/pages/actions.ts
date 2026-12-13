@@ -8,7 +8,8 @@ import { createUserClient } from "@/lib/supabase/server";
 const addMemberSchema = z.object({
   pageId: z.uuid(),
   handle: z.string().trim().min(1).max(40),
-  role: z.enum(["owner", "admin"]),
+  // FR-PAGE-7: owners add admins only; ownership moves through the two-step offer below.
+  role: z.literal("admin"),
 });
 
 const removeMemberSchema = z.object({
@@ -37,7 +38,7 @@ function mapMemberError(raw: string | undefined): string {
 export async function addPageMemberAction(input: {
   pageId: string;
   handle: string;
-  role: "owner" | "admin";
+  role: "admin";
 }): Promise<PageMemberActionResult> {
   const parsed = addMemberSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };

@@ -76,9 +76,9 @@ test.describe("account deletion", () => {
     // The user gets a page after the screen loaded: the database refuses (P0001 owns_page).
     const pageHandle = `del_${user.id.slice(0, 8)}`;
     await sql`
-      insert into public.pages (handle, name, type, description, status, owner_id, created_by)
+      insert into public.pages (handle, name, type, description, status, created_by)
       values (${pageHandle}, 'Owned Page', 'community', 'A test page for the delete flow.', 'approved',
-        ${user.id}, ${user.id})`;
+        ${user.id})`;
     try {
       await page.getByLabel(/Type your handle/).fill(user.handle);
       await page.getByRole("button", { name: "Delete my account" }).click();

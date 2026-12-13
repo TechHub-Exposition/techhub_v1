@@ -672,6 +672,11 @@ begin
   if p_role not in ('owner', 'admin') then
     raise exception 'invalid_role' using errcode = '22023';
   end if;
+  -- FR-PAGE-7: ownership offers use the two-step transfer (start_transfer/respond_transfer), so a
+  -- page owner can only add admins. Site admins may still set an owner directly (FR-PAGE-6, -12).
+  if p_role = 'owner' and not private.is_admin() then
+    raise exception 'forbidden' using errcode = '42501', detail = 'owners are offered through a transfer';
+  end if;
 
   select id into v_target
   from public.profiles
@@ -680,7 +685,14 @@ begin
     raise exception 'not_found' using errcode = 'P0002', detail = 'member';
   end if;
 
+  perform 1 from public.page_members where page_id = p_page_id for update;
   select role into v_old_role from public.page_members where page_id = p_page_id and user_id = v_target;
+  -- A page always has at least one owner: demoting the last owner to admin is refused, the same
+  -- rule remove_page_member applies.
+  if v_old_role = 'owner' and p_role <> 'owner'
+     and (select count(*) from public.page_members where page_id = p_page_id and role = 'owner') <= 1 then
+    raise exception 'last_owner' using errcode = 'P0001', detail = 'A page must always have at least one owner.';
+  end if;
 
   insert into public.page_members (page_id, user_id, role, added_by)
   values (p_page_id, v_target, p_role, v_uid)
