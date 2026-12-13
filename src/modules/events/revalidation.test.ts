@@ -20,15 +20,16 @@ beforeEach(() => {
 });
 
 describe("revalidatePublishedEvent (FR-VER-2, FR-VER-3)", () => {
-  it("always refreshes the landing feed and /explore", () => {
+  it("always refreshes the landing feed, the bare search page and /explore", () => {
     revalidatePublishedEvent();
-    expect(concretePaths()).toEqual([["/"], ["/explore"]]);
+    expect(concretePaths()).toEqual([["/"], ["/search/browse"], ["/explore"]]);
   });
 
   it("refreshes the event page and host page for a single publish", () => {
     revalidatePublishedEvent({ slug: "ai-meetup-2026-12-10", pageHandle: "gdg-colombo" });
     expect(concretePaths()).toEqual([
       ["/"],
+      ["/search/browse"],
       ["/explore"],
       ["/e/ai-meetup-2026-12-10"],
       ["/p/gdg-colombo"],
@@ -44,6 +45,7 @@ describe("revalidatePublishedEvent (FR-VER-2, FR-VER-3)", () => {
     });
     expect(concretePaths()).toEqual([
       ["/"],
+      ["/search/browse"],
       ["/explore"],
       ["/e/one"],
       ["/e/two"],
@@ -54,7 +56,7 @@ describe("revalidatePublishedEvent (FR-VER-2, FR-VER-3)", () => {
 
   it("refreshes submitter profiles (/u/[handle] is ISR since #69)", () => {
     revalidatePublishedEvent({ profileHandle: "nimali", profileHandles: ["nimali", "kasun", ""] });
-    expect(concretePaths()).toEqual([["/"], ["/explore"], ["/u/nimali"], ["/u/kasun"]]);
+    expect(concretePaths()).toEqual([["/"], ["/search/browse"], ["/explore"], ["/u/nimali"], ["/u/kasun"]]);
   });
 });
 

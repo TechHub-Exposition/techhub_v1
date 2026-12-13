@@ -7,7 +7,7 @@ SHELL := /bin/bash
 NPX      := pnpm exec
 SUPABASE := $(NPX) supabase
 
-.PHONY: help install hooks dev lint typecheck test test-e2e e2e-install check \
+.PHONY: help install hooks dev lint typecheck test test-e2e e2e-install warm-preview check \
         db-start db-stop db-reset db-test db-lint db-diff db-types db-restore-test seed-import db-seed-dev cleanup-covers backup-storage restore-storage \
         build build-worker preview deploy-dev deploy-prod prod-config-check cf-prod-resources release worker-size bundle-scan cf-usage secret-scan cf-typegen clean
 
@@ -36,6 +36,9 @@ test: ## Unit tests (Vitest)
 
 test-e2e: ## End-to-end tests (Playwright). Local: reuses or starts `make dev`. E2E_BASE_URL=... for a preview
 	$(NPX) playwright test
+
+warm-preview: ## Warm a fresh Worker preview before e2e (#151, Workers Free CPU): make warm-preview URL=https://...
+	scripts/warm-preview.sh "$(URL)"
 
 e2e-install: ## Install the Playwright Chromium build (run once per clone)
 	$(NPX) playwright install chromium

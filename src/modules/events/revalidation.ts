@@ -44,6 +44,7 @@ export function revalidatePublishedEvent(params: RevalidatePublishedEventParams 
 
   const changed = new Set<string>(["/"]);
   revalidatePath("/");
+  revalidatePath("/search/browse");
   revalidatePath("/explore");
   // Landing pages list events by facet, so any publish, edit, cancel or unpublish can change them
   // (NFR-SEO-3). Patterns refresh lazily: nothing is rewritten until a page is next requested.
