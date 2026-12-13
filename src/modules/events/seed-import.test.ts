@@ -112,6 +112,27 @@ describe("validateEventRow (FR-SEED-2)", () => {
     ).toThrow(/photo_album_url/);
   });
 
+  it("reads the optional host page handle and name", () => {
+    const none = validateEventRow(validRow(), lookups);
+    expect(none.hostPageHandle).toBeNull();
+    expect(none.hostPageName).toBeNull();
+    const row = validateEventRow(
+      validRow({ host_page: "ieee_wie_ruhuna", host_page_name: "IEEE WIE Ruhuna" }),
+      lookups,
+    );
+    expect(row.hostPageHandle).toBe("ieee_wie_ruhuna");
+    expect(row.hostPageName).toBe("IEEE WIE Ruhuna");
+  });
+
+  it("rejects a malformed host page handle, or a name without a handle", () => {
+    expect(() => validateEventRow(validRow({ host_page: "IEEE WIE" }), lookups)).toThrow(
+      /host_page/,
+    );
+    expect(() => validateEventRow(validRow({ host_page_name: "IEEE WIE" }), lookups)).toThrow(
+      /host_page_name/,
+    );
+  });
+
   it("rejects an http:// registration URL (acceptance criterion)", () => {
     expect(() =>
       validateEventRow(validRow({ registration_url: "http://example.com/register" }), lookups),

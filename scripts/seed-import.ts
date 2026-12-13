@@ -13,6 +13,9 @@
  * role (checked against public.user_roles, the table private.is_admin() reads) before anything
  * is inserted, so a typo'd or non-admin uuid can't approve events in someone else's name.
  *
+ * Optional `host_page` / `host_page_name` columns attach each event to a page by handle, creating
+ * an approved page owned by BY when the handle is new (see resolveHostPages).
+ *
  * AGENTS.md rule 10: coding agents use the dev project read-only. This script is for a human to
  * run, against the local Dockerized Supabase (`make db-start`) or, for prod, only through the
  * "Seed import" GitHub Actions workflow (workflow_dispatch, production environment) — never
@@ -24,6 +27,7 @@ import {
   parseEventCsv,
   RowValidationError,
   type SeedImportLookups,
+  type ValidatedEventRow,
   validateEventRow,
 } from "../src/modules/events/seed-import";
 
@@ -98,7 +102,10 @@ async function main() {
     const skipped = validated.length - toInsert.length;
 
     let imported = 0;
+    let pagesCreated = 0;
     await sql.begin(async (tx) => {
+      const pageIds = await resolveHostPages(tx, toInsert, validated, by);
+      pagesCreated = pageIds.created;
       for (const row of toInsert) {
         const rowNumber = validated.indexOf(row) + 2; // +2: header line + 1-based
         try {
@@ -106,7 +113,8 @@ async function main() {
             insert into public.events (
               type, subtype, topics, title, summary, description_md, starts_at, ends_at, mode,
               venue_name, address, city, online_url, registration_mode, registration_url,
-              price_lkr, capacity, tags, host_institution_id, photo_album_url, status, submitted_by,
+              price_lkr, capacity, tags, host_institution_id, photo_album_url, host_page_id,
+              status, submitted_by,
               created_by, approved_by, approved_at
             ) values (
               ${row.type}, ${row.subtype}, ${row.topics}, ${row.title}, ${row.summary},
@@ -115,6 +123,7 @@ async function main() {
               ${row.registrationUrl}, ${row.priceLkr}, ${row.capacity}, ${row.tags},
               ${row.hostInstitutionSlug ? sql`(select id from public.institutions where slug = ${row.hostInstitutionSlug})` : null},
               ${row.photoAlbumUrl},
+              ${row.hostPageHandle ? pageIds.byHandle.get(row.hostPageHandle)! : null},
               'approved', ${by}, ${by}, ${by}, now()
             )
           `;
@@ -127,7 +136,8 @@ async function main() {
 
     console.log(
       `seed-import: imported ${imported} event(s) from ${file}` +
-        (skipped > 0 ? ` (${skipped} already present, skipped).` : "."),
+        (skipped > 0 ? ` (${skipped} already present, skipped)` : "") +
+        (pagesCreated > 0 ? `; created ${pagesCreated} host page(s).` : "."),
     );
   } catch (err) {
     console.error(`seed-import: ${(err as Error).message}`);
@@ -135,6 +145,61 @@ async function main() {
   } finally {
     await sql.end();
   }
+}
+
+/**
+ * Maps every `host_page` handle in the rows to a page id. An existing page must be approved. A
+ * missing one is created approved, with BY as its owner (pages_after_insert adds created_by to
+ * page_members), as an admin creates organiser pages (FR-PAGE-6). It is created only if some row
+ * gives `host_page_name`; otherwise the import fails, so a typo'd handle can't silently create a
+ * stray page. Runs inside the import transaction.
+ */
+async function resolveHostPages(
+  tx: postgres.TransactionSql,
+  toInsert: ValidatedEventRow[],
+  validated: ValidatedEventRow[],
+  by: string,
+): Promise<{ byHandle: Map<string, string>; created: number }> {
+  const byHandle = new Map<string, string>();
+  const handles = [...new Set(toInsert.flatMap((r) => (r.hostPageHandle ? [r.hostPageHandle] : [])))];
+  if (handles.length === 0) return { byHandle, created: 0 };
+
+  const existing = await tx<{ id: string; handle: string; status: string }[]>`
+    select id, handle, status from public.pages where handle in ${tx(handles)}
+  `;
+  for (const page of existing) {
+    if (page.status !== "approved") {
+      throw new Error(`host_page "${page.handle}" exists but is ${page.status}, not approved.`);
+    }
+    byHandle.set(page.handle, page.id);
+  }
+
+  let created = 0;
+  for (const handle of handles) {
+    if (byHandle.has(handle)) continue;
+    const first = toInsert.find((r) => r.hostPageHandle === handle && r.hostPageName);
+    if (!first) {
+      const rowNumber = validated.findIndex((r) => r.hostPageHandle === handle) + 2;
+      throw new Error(
+        `row ${rowNumber}: host_page: no page "${handle}"; add host_page_name to create it.`,
+      );
+    }
+    const name = first.hostPageName!;
+    const [page] = await tx<{ id: string }[]>`
+      insert into public.pages (
+        handle, name, type, description, city, institution_id, status, created_by, approved_by,
+        approved_at
+      ) values (
+        ${handle}, ${name}, 'university_club', ${name}, ${first.city},
+        ${first.hostInstitutionSlug ? tx`(select id from public.institutions where slug = ${first.hostInstitutionSlug})` : null},
+        'approved', ${by}, ${by}, now()
+      )
+      returning id
+    `;
+    byHandle.set(handle, page.id);
+    created += 1;
+  }
+  return { byHandle, created };
 }
 
 async function loadLookups(sql: postgres.Sql): Promise<SeedImportLookups> {
