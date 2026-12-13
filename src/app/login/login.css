@@ -13,20 +13,26 @@
 }
 
 .login-page h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .2em;
+  white-space: nowrap;
   color: var(--color-fg);
-  font-size: clamp(2.3rem, 5vw, 4rem);
+  font-size: clamp(1.35rem, 4.6vw, 4rem);
   font-weight: 700;
   letter-spacing: -.04em;
   line-height: 1.08;
 }
 
-.login-heading-brand { display: inline-block; font-size: 1em; vertical-align: baseline; }
+.login-page .login-heading-brand { flex: none; width: 5em; }
 .login-intro { margin-top: 1.25rem; color: var(--color-fg-muted); }
 .login-page .login-form { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 1.5rem; }
 .login-form button { gap: .7rem; }
 .login-form img { flex: none; }
 
 @media (width < 40rem) {
-  .login-page { min-height: 60vh; padding: 3rem 0 4rem; }
+  .login-page { min-height: 65svh; padding: 3rem 1rem 4rem; }
+  .login-page h1 { max-width: 100%; gap: .16em; font-size: clamp(1.1rem, 5.8vw, 2rem); }
   .login-page .login-form { width: min(100%, 22rem); flex-direction: column; }
 }

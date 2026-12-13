@@ -22,10 +22,13 @@ needs the same update as the cache change.
 2. **GitHub environment `backup`** (Settings > Environments > New environment):
    - Secret `SUPABASE_DB_URL`: the prod **Session pooler** connection string (Supabase > Connect).
      Not the direct `db.<ref>.supabase.co` host: it is IPv6-only and GitHub runners have no IPv6.
+   - Variable `SUPABASE_URL`: the prod project URL (`https://<ref>.supabase.co`), used by
+     `backup-storage.yml` to download from the public buckets. Not a secret. No secret key is
+     needed: the object list comes from `SUPABASE_DB_URL`.
    - Variable `BACKUP_AGE_RECIPIENT`: the `age1...` public key.
    - Deployment branches: `main` only. No required reviewer, or the nightly run waits for an
      approval that nobody gives.
-3. Run the workflow once from the Actions tab and check the artifact appears.
+3. Run both `Backup` and `Backup Storage` once from the Actions tab (`workflow_dispatch`) and check the artifacts appear.
 
 ## Watching it
 
@@ -77,11 +80,40 @@ the load fails on a column mismatch: restore a backup taken after the last migra
    `backup` environments, then deploy with a new `v*` tag.
 6. Record what happened and how long it took in the log below.
 
-## Covers (NFR-REL-3)
+## Covers and logos (NFR-REL-3)
 
-Not built yet: the `event-covers` bucket doesn't exist. Add a weekly copy of it to this workflow in
-the PR that adds cover uploads. Covers can outgrow the 500 MB artifact allowance, so that PR also
-has to pick storage for them.
+Weekly, Sundays `03:00 UTC` (`.github/workflows/backup-storage.yml`). `make backup-storage`
+(`scripts/backup-storage.ts`) lists every object in `event-covers` and `page-logos` from
+`storage.objects` over `SUPABASE_DB_URL`, downloads each from its public URL into
+`<bucket>/<uid>/<uuid>.<ext>`, and writes `manifest.json` (bucket, key, bytes, content type). The
+workflow tars and `age`-encrypts the directory and uploads `techhub-prod-storage-<UTC time>.tar.gz.age`,
+kept **14 days** (two weekly copies). Until the `backup` environment has `SUPABASE_URL`, the run
+skips with a warning instead of failing.
+
+**Size.** On a private Free-plan repo, artifacts share 500 MB with the 35 nightly DB dumps. The run
+fails before uploading if the archive is over `MAX_ARCHIVE_MB` (150) and writes the size to the job
+summary every week. If it gets close, move covers to other storage before raising the limit (a
+public repo doesn't count artifacts against the quota).
+
+- **Manual run:** Actions > **Backup Storage** > **Run workflow**.
+- **Decrypt and check:**
+  ```sh
+  mkdir -p storage-restore
+  age -d -i techhub-backup.key techhub-prod-storage-....tar.gz.age | tar -xz -C storage-restore
+  jq '.objectCount, .totalBytes' storage-restore/manifest.json
+  ```
+- **Restore** (lead, from a local checkout, with the TARGET project's URL and secret key from
+  Infisical; never in CI or an agent session):
+  ```sh
+  SUPABASE_URL=https://<ref>.supabase.co SUPABASE_SECRET_KEY=... make restore-storage DIR=storage-restore
+  ```
+  It uploads every manifest entry to the same bucket and key, so `events.cover_path` and
+  `pages.logo_path` resolve again, and skips objects that already exist. Restored objects have no
+  `owner`: public reads and admin deletes work, but the original uploader can't delete them through
+  the app. Buckets and their policies come from the migrations, so restore the database first.
+- **Drill:** against local Supabase (`make db-start`): take a backup with
+  `SUPABASE_DB_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres SUPABASE_URL=http://127.0.0.1:54321`,
+  empty the buckets, restore with the local secret key, and compare object counts.
 
 ## Restore log
 

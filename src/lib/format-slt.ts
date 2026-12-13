@@ -1,6 +1,6 @@
 import { messages } from "@/lib/messages/en";
 
-const SLT_TIME_ZONE = "Asia/Colombo";
+export const SLT_TIME_ZONE = "Asia/Colombo";
 
 /** C-4: Format an ISO timestamp as "YYYY-MM-DD" in Sri Lanka time (Asia/Colombo). */
 export function formatSltDateKey(iso: string): string {

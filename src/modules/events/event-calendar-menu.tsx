@@ -1,4 +1,8 @@
+"use client";
+
+import { useState } from "react";
 import { messages } from "@/lib/messages/en";
+import { useDismissEventAction } from "./use-dismiss-event-action";
 
 export function EventCalendarMenu({
   title,
@@ -12,6 +16,22 @@ export function EventCalendarMenu({
   variant?: "card" | "detail";
 }) {
   const labels = messages.eventCard;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useDismissEventAction(menuOpen, () => setMenuOpen(false));
+
+  if (variant === "card") {
+    return (
+      <div ref={menuRef} className="event-action event-action--calendar" data-open={menuOpen} onKeyDown={(event) => { if (event.key === "Escape") { setMenuOpen(false); (event.currentTarget.querySelector(".event-action-trigger") as HTMLButtonElement | null)?.focus(); } }}>
+        <button type="button" className="event-action-trigger event-action-calendar" aria-expanded={menuOpen} aria-label={labels.calendarLabel(title)} onClick={() => setMenuOpen((open) => !open)}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18M12 13v5M9.5 15.5h5" /></svg>
+        </button>
+        <div className="event-action-tray">
+          <a href={icsPath} aria-label={labels.downloadCalendar} title={labels.downloadCalendar}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3" /></svg></a>
+          <a href={googleUrl} target="_blank" rel="noopener noreferrer" aria-label={labels.googleCalendar} title={labels.googleCalendar}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18M12 13v5M9.5 15.5h5" /></svg></a>
+        </div>
+      </div>
+    );
+  }
 
   const summaryClass =
     variant === "detail"

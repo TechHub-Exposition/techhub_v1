@@ -3,13 +3,17 @@
  * Public API of the module. Other modules and src/app import ONLY from "@/modules/pages".
  */
 export {
+  getPageFollowerCount,
   getPageManageInfo,
   getPageVerificationStatus,
   getPublicPage,
   getRestrictedPage,
+  listApprovedPages,
+  listFollowedPageIds,
   listMyPages,
   listMyPagesWithStatus,
   listPagesNeedingReconfirmation,
+  type DirectoryPage,
   type MyPage,
   type PageManageInfo,
   type PageMember,
@@ -19,6 +23,7 @@ export {
   type ReconfirmVerificationPage,
 } from "./queries";
 
+export { FollowButton } from "./follow-button";
 export { PageMembersManager } from "./page-members-manager";
 export { listPageSitemapRows, type PageSitemapRow } from "./sitemap-queries";
 export { cancelTransferAction, respondTransferAction, startTransferAction } from "./transfer-actions";

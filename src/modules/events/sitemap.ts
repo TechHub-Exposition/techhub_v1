@@ -13,9 +13,12 @@ export type SitemapEntry = {
   path: string;
   /** Last meaningful content change (ISO timestamp). Never the render time. */
   lastModified?: string | null;
+  /** Absolute URL of the cover image, listed as `<image:image>` (FR-SEO-19). */
+  imageUrl?: string | null;
 };
 
 const NS = "http://www.sitemaps.org/schemas/sitemap/0.9";
+const IMAGE_NS = "http://www.google.com/schemas/sitemap-image/1.1";
 
 export function escapeXml(text: string): string {
   return text
@@ -33,6 +36,11 @@ function lastmodTag(iso?: string | null): string {
   return Number.isNaN(date.getTime()) ? "" : `<lastmod>${date.toISOString()}</lastmod>`;
 }
 
+/** `<image:image>` for an https cover URL; anything else is left out. */
+function imageTag(url?: string | null): string {
+  return url && /^https:\/\//.test(url) ? `<image:image><image:loc>${escapeXml(url)}</image:loc></image:image>` : "";
+}
+
 function locTag(path: string): string {
   return `<loc>${escapeXml(PROD_ORIGIN + path)}</loc>`;
 }
@@ -40,9 +48,9 @@ function locTag(path: string): string {
 /** A child sitemap: one `<url>` per page. */
 export function buildUrlset(entries: SitemapEntry[]): string {
   const urls = entries
-    .map((e) => `<url>${locTag(e.path)}${lastmodTag(e.lastModified)}</url>`)
+    .map((e) => `<url>${locTag(e.path)}${lastmodTag(e.lastModified)}${imageTag(e.imageUrl)}</url>`)
     .join("");
-  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="${NS}">${urls}</urlset>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="${NS}" xmlns:image="${IMAGE_NS}">${urls}</urlset>`;
 }
 
 /** The index at /sitemap.xml: one `<sitemap>` per child sitemap. */
@@ -73,7 +81,7 @@ export function chunkEntries<T>(items: T[], size = MAX_URLS_PER_SITEMAP): T[][] 
 // ---- Event sitemaps --------------------------------------------------------------------------
 
 /** What the sitemap needs from one public event row. */
-export type EventSitemapRow = { slug: string; type: string; updatedAt: string };
+export type EventSitemapRow = { slug: string; type: string; updatedAt: string; imageUrl?: string | null };
 
 export type SitemapFile = { name: string; entries: SitemapEntry[] };
 
@@ -90,7 +98,7 @@ export function eventSitemapFiles(rows: EventSitemapRow[]): SitemapFile[] {
   const byType = new Map<string, SitemapEntry[]>();
   for (const row of rows) {
     const list = byType.get(row.type) ?? [];
-    list.push({ path: eventPath(row.slug), lastModified: row.updatedAt });
+    list.push({ path: eventPath(row.slug), lastModified: row.updatedAt, imageUrl: row.imageUrl });
     byType.set(row.type, list);
   }
   return [...byType.entries()]
