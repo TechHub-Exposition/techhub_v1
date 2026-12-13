@@ -386,7 +386,7 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
 
       {/* FR-CMT-1..11: Comments, only for the publicly live event */}
       {event.status === "approved" ? (
-        <CommentSection eventId={event.id} initialComments={event.comments} />
+        <div id="comments" className="event-comments-anchor"><CommentSection eventId={event.id} initialComments={event.comments} /></div>
       ) : null}
 
       {/* FR-EVT-5: Sticky mobile bottom bar at 360px width */}
