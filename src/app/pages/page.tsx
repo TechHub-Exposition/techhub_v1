@@ -6,18 +6,25 @@ import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
 import { FollowButton, listApprovedPages, listFollowedPageIds, PAGE_TYPES } from "@/modules/pages";
+import "./pages.css";
 
 const p = messages.pages;
 
-type PagesSearchParams = Promise<{ type?: string; city?: string }>;
+type PagesSearchParams = Promise<{ type?: string; city?: string; tab?: string }>;
+
+/** Directory URL with the current filters; unset values drop out. */
+function pagesHref(params: { type?: string; city?: string; tab?: string }): string {
+  const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]).toString();
+  return query ? `/pages?${query}` : "/pages";
+}
 
 export async function generateMetadata({
   searchParams,
 }: {
   searchParams: PagesSearchParams;
 }): Promise<Metadata> {
-  const { type = "", city = "" } = await searchParams;
-  const hasFilters = Boolean(type || city);
+  const { type = "", city = "", tab = "" } = await searchParams;
+  const hasFilters = Boolean(type || city || tab);
   return {
     title: p.directoryHeading,
     description: p.directoryIntro,
@@ -32,8 +39,9 @@ export default async function PagesDirectoryPage({
 }: {
   searchParams: PagesSearchParams;
 }) {
-  const { type = "", city = "" } = await searchParams;
-  const [{ pages, cities }, followedIds] = await Promise.all([
+  const { type = "", city = "", tab: tabParam = "" } = await searchParams;
+  const tab = tabParam === "following" ? "following" : "";
+  const [{ pages: allPages, cities }, followedIds] = await Promise.all([
     listApprovedPages({
       type: type || undefined,
       city: city || undefined,
@@ -41,84 +49,90 @@ export default async function PagesDirectoryPage({
     listFollowedPageIds(),
   ]);
   const followedSet = followedIds ? new Set(followedIds) : null;
+  const pages = tab === "following" ? allPages.filter((page) => followedSet?.has(page.id)) : allPages;
   const storageUrl = publicEnv().NEXT_PUBLIC_SUPABASE_URL;
+  const storagePublicUrl = (path: string) => `${storageUrl}/storage/v1/object/public/${path}`;
+  const tabs = [
+    { label: p.tabDiscover, href: pagesHref({ type, city }), current: tab === "" },
+    { label: p.tabFollowing, href: pagesHref({ type, city, tab: "following" }), current: tab === "following" },
+  ];
 
   return (
-    <div className="wrap flex flex-col gap-6 py-8">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-3xl font-bold text-fg">{p.directoryHeading}</h1>
-        <p className="text-fg-muted">{p.directoryIntro}</p>
+    <div className="wrap pages-dir">
+      <header className="pages-dir-head">
+        <div>
+          <h1>{p.directoryHeading}</h1>
+          <p>{p.directoryIntro}</p>
+        </div>
+        <Link href="/me/pages" prefetch={false} className="pages-dir-manage">{p.tabManaged}</Link>
       </header>
 
-      <form action="/pages" method="get" className="card flex flex-wrap items-end gap-4">
-        <label className="flex min-w-44 flex-col gap-1.5 text-sm">
-          {p.filterType}
-          <select name="type" defaultValue={type} className="input">
-            <option value="">{p.filterAny}</option>
-            {PAGE_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {p.types[t] ?? t}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex min-w-44 flex-col gap-1.5 text-sm">
-          {p.filterCity}
-          <select name="city" defaultValue={city} className="input">
-            <option value="">{p.filterAny}</option>
-            {cities.map((c) => (
-              <option key={c.slug} value={c.slug}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="flex gap-2">
-          <button type="submit" className="btn-solid">
-            {p.filterSubmit}
-          </button>
-          {(type || city) && (
-            <Link href="/pages" prefetch={false} className="btn-secondary">
-              {p.clearFilters}
-            </Link>
-          )}
-        </div>
-      </form>
+      <nav className="pages-dir-tabs" aria-label={p.tabsLabel}>
+        {tabs.map((t) => (
+          <Link key={t.label} href={t.href} prefetch={false} className="pages-dir-tab" aria-current={t.current ? "page" : undefined}>{t.label}</Link>
+        ))}
+      </nav>
 
-      {pages.length === 0 ? (
-        <div className="card">
-          <p className="text-fg-muted">{p.empty}</p>
-        </div>
+      <div className="pages-dir-filters">
+        <nav className="pages-dir-chips" aria-label={p.filterType}>
+          <Link href={pagesHref({ city, tab })} prefetch={false} className="pages-dir-chip" aria-current={type === "" ? "page" : undefined}>{p.allTypes}</Link>
+          {PAGE_TYPES.map((t) => (
+            <Link key={t} href={pagesHref({ type: t, city, tab })} prefetch={false} className="pages-dir-chip" aria-current={type === t ? "page" : undefined}>{p.types[t] ?? t}</Link>
+          ))}
+        </nav>
+        <form action="/pages" method="get" className="pages-dir-city">
+          {type && <input type="hidden" name="type" value={type} />}
+          {tab && <input type="hidden" name="tab" value={tab} />}
+          <label>
+            <span className="sr-only">{p.filterCity}</span>
+            <select name="city" defaultValue={city} className="input">
+              <option value="">{p.anyCity}</option>
+              {cities.map((c) => (
+                <option key={c.slug} value={c.slug}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className="pages-dir-city-go">{p.filterSubmit}</button>
+        </form>
+      </div>
+
+      {tab === "following" && followedSet === null ? (
+        <p className="pages-dir-empty">{p.followingLogin} <Link href={`/login?next=${encodeURIComponent("/pages?tab=following")}`}>{messages.auth.signIn}</Link></p>
+      ) : pages.length === 0 ? (
+        <p className="pages-dir-empty">
+          {tab === "following" ? p.followingEmpty : p.empty}{" "}
+          {(type || city) && <Link href={pagesHref({ tab })} prefetch={false}>{p.clearFilters}</Link>}
+        </p>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="pages-dir-grid">
           {pages.map((page) => (
-            <article key={page.id} className="card flex flex-col justify-between gap-4">
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-3">
-                  <Link href={`/p/${page.handle}`} prefetch={false} tabIndex={-1} aria-hidden="true">
-                    <Avatar src={page.logoPath ? `${storageUrl}/storage/v1/object/public/${page.logoPath}` : null} name={page.name} size={48} />
-                  </Link>
-                  <div className="flex min-w-0 flex-col">
-                    <Link
-                      href={`/p/${page.handle}`}
-                      prefetch={false}
-                      className="flex items-center gap-1.5 text-lg font-semibold text-fg hover:text-gold-200"
-                    >
-                      {page.name} <VerifiedBadge verified={page.verified} />
-                    </Link>
-                    <span className="text-xs text-fg-muted">
-                      {[p.types[page.type] ?? page.type, page.cityName].filter(Boolean).join(" · ")}
-                    </span>
-                  </div>
-                </div>
-                <p className="text-sm text-fg-muted">{page.description}</p>
+            <article key={page.id} className="page-card">
+              <div className="page-card-banner" aria-hidden="true">
+                {/* eslint-disable-next-line @next/next/no-img-element -- images.unoptimized; decorative */}
+                {page.bannerPath && <img src={storagePublicUrl(page.bannerPath)} alt="" width={600} height={150} loading="lazy" />}
               </div>
-              <FollowButton
-                pageId={page.id}
-                initialCount={page.followers}
-                initialLoggedIn={followedSet !== null}
-                initialFollowing={followedSet?.has(page.id) ?? false}
-              />
+              <div className="page-card-body">
+                <Link href={`/p/${page.handle}`} prefetch={false} tabIndex={-1} aria-hidden="true" className="page-card-logo">
+                  <Avatar src={page.logoPath ? storagePublicUrl(page.logoPath) : null} name={page.name} size={56} />
+                </Link>
+                <h2 className="page-card-name">
+                  <Link href={`/p/${page.handle}`} prefetch={false}>{page.name}</Link>
+                  <VerifiedBadge verified={page.verified} />
+                </h2>
+                <p className="page-card-meta">{[p.types[page.type] ?? page.type, page.cityName].filter(Boolean).join(" · ")}</p>
+                <p className="page-card-bio">{page.description}</p>
+                {page.upcoming > 0 && <p className="page-card-upcoming">{p.upcomingCount(page.upcoming)}</p>}
+                <div className="page-card-follow">
+                  <FollowButton
+                    pageId={page.id}
+                    initialCount={page.followers}
+                    initialLoggedIn={followedSet !== null}
+                    initialFollowing={followedSet?.has(page.id) ?? false}
+                  />
+                </div>
+              </div>
             </article>
           ))}
         </div>

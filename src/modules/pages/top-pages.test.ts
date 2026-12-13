@@ -3,7 +3,7 @@ import type { DirectoryPage } from "./queries";
 import { topPages } from "./top-pages";
 
 const page = (name: string, followers: number, verified = false): DirectoryPage => ({
-  id: name, handle: name, name, type: "community", description: "", city: null, cityName: null, verified, followers, logoPath: null,
+  id: name, handle: name, name, type: "community", description: "", city: null, cityName: null, verified, followers, logoPath: null, bannerPath: null, upcoming: 0,
 });
 
 describe("topPages", () => {
