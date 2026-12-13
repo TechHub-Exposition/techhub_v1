@@ -35,8 +35,8 @@ test.describe("event calendar and share (#18)", () => {
     const title = ((await page.getByRole("heading", { level: 1 }).textContent()) ?? "").trim();
     // Detail actions are icon buttons over the poster (#141); their names come from aria-label.
     // On a pointer device, hovering the button slides its tray over it (site-shell.css), so the
-    // test hovers like a mouse user; touch and keyboard users open it with the button.
-    await page.getByRole("button", { name: messages.eventCard.calendarLabel(title) }).first().hover();
+    // test hovers the action (button + tray) like a mouse user; touch and keyboard use the button.
+    await page.getByRole("button", { name: messages.eventCard.calendarLabel(title) }).first().locator("..").hover();
     await expect(page.getByRole("link", { name: messages.eventCard.downloadCalendar }).first()).toBeVisible();
     await expect(
       page.getByRole("link", { name: messages.eventCard.downloadCalendar }).first(),
@@ -45,7 +45,7 @@ test.describe("event calendar and share (#18)", () => {
       page.getByRole("link", { name: messages.eventCard.googleCalendar }).first(),
     ).toHaveAttribute("href", /^https:\/\/calendar\.google\.com\/calendar\/render\?/);
 
-    await page.getByRole("button", { name: messages.eventCard.shareLabel(title) }).first().hover();
+    await page.getByRole("button", { name: messages.eventCard.shareLabel(title) }).first().locator("..").hover();
     await expect(page.getByRole("button", { name: messages.eventCard.copyLink }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: messages.eventCard.shareWhatsapp }).first())
       .toHaveAttribute("href", new RegExp(`^https://wa\\.me/.*${encodeURIComponent(canonical)}`));
