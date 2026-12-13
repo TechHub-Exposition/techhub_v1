@@ -1,6 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
-import { CommentSection, ReportEventButton } from "@/modules/engagement";
+import { CommentSection, ReactionButtons, ReportEventButton } from "@/modules/engagement";
 import { publicEnv } from "@/lib/env";
 import { formatEventDateTimeSlt } from "@/lib/format-slt";
 import {
@@ -16,7 +15,7 @@ import { VerifiedBadge } from "@/lib/verified-badge";
 import { formatCalendarLocation, googleCalendarUrl } from "./calendar";
 import { EventCalendarMenu } from "./event-calendar-menu";
 import { EventShareMenu } from "./event-card-share";
-import { eventCardImage } from "./format";
+import { EventCover, coverUrlFor } from "./event-cover";
 import { eventDescriptionPreview } from "./description-preview";
 import { EventCountdown } from "./event-countdown";
 import { eventFacetLinks } from "./landing";
@@ -186,6 +185,12 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
             <VerifiedBadge verified={event.hostVerified} />
           </div>
         ) : null}
+        {/* FR-RX-1, FR-RX-2: Interested/Going, only for the publicly live event */}
+        {event.status === "approved" && !event.cancelledAt ? (
+          <div className="event-detail-reactions">
+            <ReactionButtons eventId={event.id} interestedCount={event.interestedCount} goingCount={event.goingCount} />
+          </div>
+        ) : null}
         <div className="event-detail-chips flex flex-wrap items-center gap-2 text-xs">
           <span className="rounded-full bg-gold-400/15 px-2.5 py-0.5 font-medium text-gold-200">
             {event.typeName}
@@ -204,7 +209,7 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
         </div>
         </div>
         <div className="event-detail-media">
-          <div className="event-detail-poster"><Image src={coverUrl ?? eventCardImage(event.slug)} alt={coverUrl ? `${event.title} · ${event.typeName}` : ""} width={600} height={600} unoptimized /></div>
+          <div className="event-detail-poster"><EventCover coverUrl={coverUrl} type={event.type} alt={coverUrl ? `${event.title} · ${event.typeName}` : ""} width={600} height={600} lazy={false} /></div>
           {event.status === "approved" && !event.cancelledAt && <div className="event-detail-media-actions">
             <EventShareMenu title={event.title} url={canonicalEventUrl} />
             {!ended && <EventCalendarMenu title={event.title} icsPath={eventIcsPath(event.slug)} googleUrl={calendarUrl} />}
@@ -421,7 +426,7 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
           <div className="event-sidebar-list">
             {related.map((item) => (
               <Link key={item.slug} href={`/e/${item.slug}`} className="event-sidebar-event">
-                <span className="event-sidebar-image"><Image src={item.coverPath ? `${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${item.coverPath}` : eventCardImage(item.slug)} alt="" width={96} height={96} unoptimized /></span>
+                <span className="event-sidebar-image"><EventCover coverUrl={coverUrlFor(env.NEXT_PUBLIC_SUPABASE_URL, item.coverPath)} type={item.type} width={96} height={96} /></span>
                 <span><strong>{item.title}</strong><small>{item.subtypeName ?? item.typeName}</small></span>
               </Link>
             ))}
