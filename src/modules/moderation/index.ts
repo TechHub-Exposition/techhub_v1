@@ -119,3 +119,8 @@ export {
   type VerificationMessageTemplate,
   type VerificationTarget,
 } from "./verification";
+
+// FR-SER-4: review of event series past-edition stories.
+export { listPendingSeriesStories, type SeriesStoryQueueItem } from "./series-queue";
+export { reviewSeriesStoryAction, type ReviewSeriesStoryInput } from "./series-actions";
+export { SeriesStoryQueue } from "./series-story-queue";
