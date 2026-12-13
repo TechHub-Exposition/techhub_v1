@@ -645,44 +645,39 @@ export async function adminTransferAction(input: AdminTransferInput): Promise<Ac
   const recipient = await getPublicProfile(parsed.data.toHandle);
   if (!recipient) return { ok: false, error: messages.errors.handleNotFound };
 
-  let targetId: string;
+  // Resolve the key to an id and its public path. The previous owner is read afterwards from the
+  // ownership_transfers row admin_transfer writes (admins can read it): pages.owner_id is not
+  // readable through the API by anyone, admins included (column grants, DR-12).
+  let target: { id: string; slug?: string; pageHandle?: string };
   if (parsed.data.targetType === "event") {
-    const { data } = await supabase.from("events").select("id, slug, submitted_by").eq("slug", key).maybeSingle();
+    const { data } = await supabase.from("events").select("id, slug").eq("slug", key).maybeSingle();
     if (!data) return { ok: false, error: messages.errors.notFound };
-    targetId = data.id;
-    const previousOwnerHandle = await handleForProfile(supabase, data.submitted_by);
-
-    const { error } = await supabase.rpc("admin_transfer", {
-      p_target_type: "event",
-      p_target_id: targetId,
-      p_to_user: recipient.id,
-      p_reason: parsed.data.reason,
-    });
-    if (error) return { ok: false, error: mapModerationError(error.message) };
-
-    revalidatePublishedEvent({
-      slug: data.slug,
-      profileHandles: [recipient.handle, previousOwnerHandle].filter((h): h is string => h !== null),
-    });
+    target = { id: data.id, slug: data.slug };
   } else {
-    const { data } = await supabase.from("pages").select("id, handle, owner_id").eq("handle", key.toLowerCase()).maybeSingle();
+    const { data } = await supabase.from("pages").select("id, handle").eq("handle", key.toLowerCase()).maybeSingle();
     if (!data) return { ok: false, error: messages.errors.notFound };
-    targetId = data.id;
-    const previousOwnerHandle = await handleForProfile(supabase, data.owner_id);
-
-    const { error } = await supabase.rpc("admin_transfer", {
-      p_target_type: "page",
-      p_target_id: targetId,
-      p_to_user: recipient.id,
-      p_reason: parsed.data.reason,
-    });
-    if (error) return { ok: false, error: mapModerationError(error.message) };
-
-    revalidatePublishedEvent({
-      pageHandle: data.handle,
-      profileHandles: [recipient.handle, previousOwnerHandle].filter((h): h is string => h !== null),
-    });
+    target = { id: data.id, pageHandle: data.handle };
   }
+
+  const { data: transferId, error } = await supabase.rpc("admin_transfer", {
+    p_target_type: parsed.data.targetType,
+    p_target_id: target.id,
+    p_to_user: recipient.id,
+    p_reason: parsed.data.reason,
+  });
+  if (error) return { ok: false, error: mapModerationError(error.message) };
+
+  const { data: transfer } = await supabase
+    .from("ownership_transfers")
+    .select("from_user")
+    .eq("id", transferId as string)
+    .maybeSingle();
+  const previousOwnerHandle = await handleForProfile(supabase, transfer?.from_user ?? null);
+
+  revalidatePublishedEvent({
+    ...(target.slug ? { slug: target.slug } : { pageHandle: target.pageHandle }),
+    profileHandles: [recipient.handle, previousOwnerHandle].filter((h): h is string => h !== null),
+  });
 
   return { ok: true };
 }

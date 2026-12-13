@@ -97,4 +97,36 @@ test.describe("ownership transfer", () => {
       await sql`delete from auth.users where id in (${admin.id}, ${owner.id}, ${recipient.id})`;
     }
   });
+
+  test("an admin moves a page to a new owner through the assisted transfer form (FR-SUB-12, FR-PAGE-4)", async ({ page, context }, testInfo) => {
+    const admin = await createLocalUser(sql, { prefix: "xfer-padmin" });
+    const owner = await createLocalUser(sql, { prefix: "xfer-powner" });
+    const recipient = await createLocalUser(sql, { prefix: "xfer-precip" });
+    await sql`insert into public.user_roles (user_id, role) values (${admin.id}, 'admin')`;
+    const handle = `e2e_xfer_${Date.now().toString(36)}`;
+    // No JWT here, so pages_before_insert keeps the owner/status we set (seed/import path).
+    const [pg] = await sql<{ id: string }[]>`
+      insert into public.pages (handle, name, type, description, status, owner_id, created_by)
+      values (${handle}, 'E2E Transfer Page', 'community', 'A page used to test assisted transfer.',
+        'approved', ${owner.id}, ${owner.id})
+      returning id`;
+    try {
+      await signInLocal(context, testInfo, admin);
+      await page.goto("/admin");
+      await page.getByLabel("Type", { exact: true }).selectOption("page");
+      await page.getByLabel("Page handle").fill(handle);
+      await page.getByLabel("New owner's handle").fill(recipient.handle);
+      await page.getByLabel("Reason (evidence)").fill("Committee handover confirmed by the club's official email.");
+      await page.getByRole("button", { name: "Transfer" }).click();
+      await expect(page.getByText("Transferred.")).toBeVisible();
+
+      const [audit] = await sql<{ from_user: string; to_user: string }[]>`
+        select from_user, to_user from public.ownership_transfers where target_id = ${pg.id} and assisted = true`;
+      expect(audit.from_user).toBe(owner.id);
+      expect(audit.to_user).toBe(recipient.id);
+    } finally {
+      await sql`delete from public.pages where id = ${pg.id}`;
+      await sql`delete from auth.users where id in (${admin.id}, ${owner.id}, ${recipient.id})`;
+    }
+  });
 });
