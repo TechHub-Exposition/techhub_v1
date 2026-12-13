@@ -4,9 +4,14 @@
  */
 export {
   getPageVerificationStatus,
+  getPublicPage,
+  getRestrictedPage,
   listMyPages,
+  listMyPagesWithStatus,
   listPagesNeedingReconfirmation,
   type MyPage,
+  type MyPageWithStatus,
+  type PageDetail,
   type PublicPageVerification,
   type ReconfirmVerificationPage,
 } from "./queries";
@@ -35,3 +40,16 @@ export {
 export { TransferControl } from "./transfer-control";
 export { TransferInbox } from "./transfer-inbox";
 export { TransferMovedList } from "./transfer-moved-list";
+
+// FR-PAGE-2 (#31): create a page.
+export { createPageAction } from "./actions";
+export {
+  createPageSchema,
+  PAGE_LINK_KEYS,
+  PAGE_TYPES,
+  type ActionResult as CreatePageActionResult,
+  type CreatePageInput,
+  type PageType,
+} from "./schemas";
+export { PageCreateForm } from "./page-create-form";
+export { PageDetailView } from "./page-detail-view";

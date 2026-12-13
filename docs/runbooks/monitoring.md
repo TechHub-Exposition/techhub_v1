@@ -18,7 +18,8 @@ GraphQL Analytics API from GitHub Actions instead.
 1. **Cloudflare token.** My Profile > API Tokens > Create Token > Create Custom Token.
    - Name: `techhub-analytics-read`
    - Permissions: **Account** / **Account Analytics** / **Read**. Nothing else.
-   - Account Resources: Include / the Techhub account.
+   - Account Resources: Include / the account that runs prod. Once prod is live that is Sasi's
+     account (`docs/setup-accounts.md` §8), not ours: the quota that matters is prod's.
    - No expiry is fine for a read-only analytics token; set one if you prefer and note it here.
 2. **GitHub environment `monitoring`** (Settings > Environments > New environment):
    - Secret `CF_ANALYTICS_TOKEN`: the token above.

@@ -9,7 +9,7 @@ SUPABASE := $(NPX) supabase
 
 .PHONY: help install hooks dev lint typecheck test test-e2e e2e-install check \
         db-start db-stop db-reset db-test db-lint db-diff db-types db-restore-test seed-import db-seed-dev cleanup-covers \
-        build build-worker preview deploy-dev deploy-prod worker-size bundle-scan cf-usage secret-scan cf-typegen clean
+        build build-worker preview deploy-dev deploy-prod prod-config-check cf-prod-resources release worker-size bundle-scan cf-usage secret-scan cf-typegen clean
 
 help: ## List targets
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -58,10 +58,28 @@ deploy-dev: ## Deploy the built Worker to DEV (techhub-dev, top level of wrangle
 
 deploy-prod: ## Deploy the built Worker to PRODUCTION (techhub, env.prod). CI on a v* tag only
 	@if [ "$$CI" != "true" ]; then echo "deploy-prod runs from the v* tag pipeline only (SEC-6, ENV-6)."; exit 1; fi
+	@$(MAKE) --no-print-directory prod-config-check
 	$(NPX) opennextjs-cloudflare deploy --env prod
+
+prod-config-check: ## Fail if prod can't deploy: no CLOUDFLARE_ACCOUNT_ID, or env.prod KV/D1 ids still TODO
+	@if [ -z "$$CLOUDFLARE_ACCOUNT_ID" ]; then echo "CLOUDFLARE_ACCOUNT_ID (the exposition.lk account) is not set."; exit 1; fi
+	@if grep -q 'TODO_PROD_' wrangler.jsonc; then echo "env.prod KV/D1 ids in wrangler.jsonc are still TODO. Run make cf-prod-resources (docs/setup-accounts.md)."; exit 1; fi
 
 worker-size: ## Fail if the Worker bundle nears the Workers Free 3 MiB gzip limit
 	@./scripts/worker-size-check.sh
+
+# Production release (docs/runbooks/release.md). Lead only. Tags the tip of main and pushes the tag;
+# deploy.yml then waits for the `production` environment approval, migrates prod and deploys.
+release: ## Tag main as vVERSION and push it (prod deploy): make release VERSION=0.1.0. Lead only
+	@./scripts/release.sh "$(VERSION)"
+
+# One-time: create the prod KV namespace and D1 database in the account that owns exposition.lk.
+# Run locally after `pnpm exec wrangler login` as a member of that account. Prints the ids to paste
+# into env.prod in wrangler.jsonc. Creating resources is not a deploy; the Worker still ships from CI.
+cf-prod-resources: ## Create prod KV + D1 in the exposition.lk account. Needs CLOUDFLARE_ACCOUNT_ID
+	@if [ -z "$$CLOUDFLARE_ACCOUNT_ID" ]; then echo "Set CLOUDFLARE_ACCOUNT_ID to the exposition.lk account id first (never ours)."; exit 1; fi
+	$(NPX) wrangler kv namespace create techhub-prod-opennext-cache --update-config=false
+	$(NPX) wrangler d1 create techhub-prod-tag-cache --location apac --update-config=false
 
 cf-typegen: ## Generate cloudflare-env.d.ts from wrangler.jsonc
 	pnpm run cf-typegen

@@ -80,7 +80,7 @@ modules), no long work inside a request, keep public pages ISR-cacheable (`expor
 | | Dev | Prod |
 |---|---|---|
 | Supabase | `techhub-dev`, ref `iwyeyeupaaclvgndlhaw` (Mumbai, PG 17) | `techhub-prod` |
-| Worker | `techhub-dev` at `https://techhub-dev.techhub-exposition.workers.dev`, built from `main` | `techhub` at `techhub.exposition.lk` (DNS pending), `v*` tag only |
+| Worker | `techhub-dev` at `https://techhub-dev.techhub-exposition.workers.dev`, built from `main`, our Cloudflare account | `techhub` at `techhub.exposition.lk`, `v*` tag only, in the Cloudflare account that owns `exposition.lk` (Sasi's; setup-accounts §8) |
 | Secrets | `.env.local`, values from the lead in person (not Infisical) | Infisical `prod`: lead and Oshan only |
 
 - **Merging does not migrate dev** until the `dev` GitHub environment has `SUPABASE_DB_URL`. A
@@ -88,8 +88,8 @@ modules), no long work inside a request, keep public pages ISR-cacheable (`expor
   coding agents never do (rule 10).
 - Auth: Google only for now (LinkedIn pending). Email provider off; "Allow new users to sign up"
   stays **on** or Google sign-ups break.
-- Cloudflare holds only public `NEXT_PUBLIC_*` build vars. KV cache allows 1,000 writes/day for
-  dev and prod together: keep ISR `revalidate` at 3600 or more.
+- Cloudflare holds only public `NEXT_PUBLIC_*` build vars. KV cache allows 1,000 writes/day per
+  account (dev shares ours, prod shares Sasi's): keep ISR `revalidate` at 3600 or more.
 - Admins are granted by SQL into `public.user_roles` (FR-ADM-9), never through the app.
 
 ## Conventions

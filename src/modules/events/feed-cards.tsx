@@ -7,23 +7,12 @@ import { formatCalendarLocation, googleCalendarUrl } from "./calendar";
 import { EventCalendarMenu } from "./event-calendar-menu";
 import { EventShareMenu } from "./event-card-share";
 import { landingPath } from "./landing";
-import { formatEventDay, formatEventTime } from "./format";
+import { eventCardImage, formatEventDay, formatEventTime } from "./format";
 import { eventIcsPath, eventPath } from "./paths";
 import type { EventCard } from "./queries";
 import { eventCanonicalUrl } from "./share";
 
 export type EventCardUrls = { storageUrl: string };
-
-const placeholderSymbols: Readonly<Partial<Record<string, string>>> = {
-  meetups: "◎",
-  workshops: "⌘",
-  hackathons: "</>",
-  conferences: "◈",
-  "career-fairs": "↗",
-  webinars: "◉",
-  networking: "∞",
-  exhibitions: "▦",
-};
 
 const dateBadge = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
@@ -35,7 +24,39 @@ function focusEventLink(link: HTMLAnchorElement | null) {
   link?.focus();
 }
 
-export function EventCardView({ event, urls, focusTitle }: { event: EventCard; urls: EventCardUrls; focusTitle?: boolean }) {
+function NotchedEventCard({ event, urls, focusTitle }: { event: EventCard; urls: EventCardUrls; focusTitle?: boolean }) {
+  const path = eventPath(event.slug);
+  const url = eventCanonicalUrl(event.slug);
+  const location = event.mode === "online" ? messages.home.online : event.city;
+  const labels = messages.eventCard;
+  const calendarUrl = googleCalendarUrl({ title: event.title, startsAt: event.startsAt, endsAt: event.endsAt, url, location: formatCalendarLocation({ mode: event.mode, city: event.city }) });
+  const price = event.priceLkr ? `LKR ${event.priceLkr.toLocaleString("en-LK")}` : messages.home.free;
+  return (
+    <article className="notched-event">
+      <div className="notched-event-visual">
+        <div className="notched-event-image">
+          <Image src={event.coverPath ? `${urls.storageUrl}/storage/v1/object/public/${event.coverPath}` : eventCardImage(event.slug)} alt="" width={640} height={480} unoptimized loading="lazy" className="notched-event-cover" />
+          <time dateTime={event.startsAt} className="notched-event-date">{dateBadge.format(new Date(event.startsAt))}</time>
+        </div>
+        <span className="notched-event-cut" aria-hidden="true" />
+        <span className="notched-event-fillet notched-event-fillet-top" aria-hidden="true" />
+        <span className="notched-event-fillet notched-event-fillet-left" aria-hidden="true" />
+        <Link href={path} prefetch={false} aria-label={event.title} className="notched-event-arrow"><span aria-hidden="true">↗</span></Link>
+      </div>
+      <div className="notched-event-content">
+        <h4><Link ref={focusTitle ? focusEventLink : undefined} href={path} prefetch={false}>{event.title}</Link></h4>
+        {event.summary && <p className="notched-event-summary">{event.summary}</p>}
+        <p className="notched-event-facts"><time dateTime={event.startsAt}><span className="notched-event-full-date">{formatEventDay(event.startsAt)}</span><span className="notched-event-short-date">{dateBadge.format(new Date(event.startsAt))}</span> · {formatEventTime(event.startsAt)}</time>{location && <span className="notched-event-location">{location}</span>}</p>
+        <div className="notched-event-host">{event.hostHref && event.hostName ? <Link href={event.hostHref} prefetch={false}>{event.hostName}</Link> : <span>{event.hostName ?? labels.unknownHost}</span>} <VerifiedBadge verified={event.hostVerified} /></div>
+        <div className="notched-event-tags"><span>{event.typeName}</span><span>{price}</span>{event.subtype && event.subtypeName && <Link href={landingPath({ type: event.type, subtype: event.subtype })} prefetch={false}>{event.subtypeName}</Link>}</div>
+        <div className="notched-event-actions"><EventShareMenu title={event.title} url={url} /><EventCalendarMenu title={event.title} icsPath={eventIcsPath(event.slug)} googleUrl={calendarUrl} /></div>
+      </div>
+    </article>
+  );
+}
+
+export function EventCardView({ event, urls, focusTitle, flip = false }: { event: EventCard; urls: EventCardUrls; focusTitle?: boolean; flip?: boolean }) {
+  if (flip) return <NotchedEventCard event={event} urls={urls} focusTitle={focusTitle} />;
   const path = eventPath(event.slug);
   const canonicalEventUrl = eventCanonicalUrl(event.slug);
   const location = event.mode === "online" ? messages.home.online : event.city;
@@ -49,13 +70,10 @@ export function EventCardView({ event, urls, focusTitle }: { event: EventCard; u
 
   return (
     <article className="event-card">
+      <div className="event-card-front">
       <div className="event-card-media">
-        <span aria-hidden="true" className="event-card-symbol">
-          {placeholderSymbols[event.type] ?? "◇"}
-        </span>
-        {event.coverPath ? (
           <Image
-            src={`${urls.storageUrl}/storage/v1/object/public/${event.coverPath}`}
+            src={event.coverPath ? `${urls.storageUrl}/storage/v1/object/public/${event.coverPath}` : eventCardImage(event.slug)}
             alt=""
             width={640}
             height={360}
@@ -64,7 +82,6 @@ export function EventCardView({ event, urls, focusTitle }: { event: EventCard; u
             fetchPriority="low"
             className="event-card-cover"
           />
-        ) : null}
         <time dateTime={event.startsAt} className="event-card-date">
           {dateBadge.format(new Date(event.startsAt))}
         </time>
@@ -84,8 +101,9 @@ export function EventCardView({ event, urls, focusTitle }: { event: EventCard; u
             {event.title}
           </Link>
         </h4>
+        {event.summary && <p className="event-card-summary">{event.summary}</p>}
         <div className="event-card-facts">
-          <time dateTime={event.startsAt}>{formatEventTime(event.startsAt)}</time>
+          <time dateTime={event.startsAt}>{formatEventDay(event.startsAt)} · {formatEventTime(event.startsAt)}</time>
           {location ? <span>{location}</span> : null}
         </div>
         <div className="event-card-host">
@@ -114,6 +132,7 @@ export function EventCardView({ event, urls, focusTitle }: { event: EventCard; u
           googleUrl={calendarUrl}
         />
       </div>
+      </div>
     </article>
   );
 }
@@ -123,11 +142,13 @@ export function FeedCards({
   previousStart,
   urls,
   focusSlug,
+  grouped = true,
 }: {
   events: EventCard[];
   previousStart?: string;
   urls: EventCardUrls;
   focusSlug?: string;
+  grouped?: boolean;
 }) {
   return events.map((event, index) => {
     const previous = events[index - 1]?.startsAt ?? previousStart;
@@ -135,8 +156,8 @@ export function FeedCards({
     const newDay = !previous || formatEventDay(previous) !== day;
     return (
       <Fragment key={event.slug}>
-        {newDay ? <h3 className="feed-day">{day}</h3> : null}
-        <EventCardView event={event} urls={urls} focusTitle={event.slug === focusSlug} />
+        {grouped && newDay ? <h3 className="feed-day">{day}</h3> : null}
+        <EventCardView event={event} urls={urls} focusTitle={event.slug === focusSlug} flip={!grouped} />
       </Fragment>
     );
   });

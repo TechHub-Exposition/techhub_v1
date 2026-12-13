@@ -3,7 +3,8 @@
 # v*.*.* tag -> production: migrations to techhub-prod, then `make deploy-prod`, which deploys
 #          wrangler.jsonc `env.prod` (Worker `techhub`) (SEC-6, NFR-MNT-1, ENV-6).
 # Prod runs in the "production" GitHub environment; give it required reviewers so a tag alone
-# can't ship. Each job skips cleanly until its environment's secrets exist.
+# can't ship. Its CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN belong to the account that owns the
+# exposition.lk zone, not ours (docs/setup-accounts.md, "Production in the exposition.lk account"). Each job skips cleanly until its environment's secrets exist.
 name: Deploy
 
 on:
@@ -22,6 +23,8 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      deployed: ${{ steps.prod.outcome == 'success' }}
     environment: ${{ startsWith(github.ref, 'refs/tags/') && 'production' || 'dev' }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -54,11 +57,38 @@ jobs:
           cache: pnpm
       - if: steps.gate.outputs.enabled == 'true'
         run: make install
+      # Before migrations, so a prod config gap (exposition.lk account id, KV/D1 ids) can't leave
+      # prod migrated but not deployed.
+      - name: Check prod Cloudflare config
+        if: steps.gate.outputs.enabled == 'true' && env.IS_PROD == 'true'
+        run: make prod-config-check
       - name: Apply migrations
         if: steps.gate.outputs.enabled == 'true'
         run: pnpm exec supabase db push --db-url "$SUPABASE_DB_URL" --yes
       - if: steps.gate.outputs.enabled == 'true' && env.IS_PROD == 'true'
         run: make build-worker && make bundle-scan && make worker-size
       - name: Deploy production
+        id: prod
         if: steps.gate.outputs.enabled == 'true' && env.IS_PROD == 'true'
         run: CI=true make deploy-prod
+
+  # A GitHub Release per production deploy, notes generated from the squash-merged PR titles since
+  # the previous tag (docs/runbooks/release.md). Only after prod actually deployed; a separate job
+  # so only this one holds `contents: write`.
+  release:
+    needs: deploy
+    if: startsWith(github.ref, 'refs/tags/') && needs.deploy.outputs.deployed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists."
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "$TAG"
+          fi

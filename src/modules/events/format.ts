@@ -1,4 +1,9 @@
 /** Event dates in Sri Lanka time (C-4, NFR-L10N-1), e.g. "Sat 12 Dec 2026, 6:00 pm". */
+export function eventCardImage(slug: string) {
+  const hash = Array.from(slug).reduce((value, char) => (value * 31 + char.charCodeAt(0)) >>> 0, 0);
+  return `/images/event-cards/event-${(hash % 8) + 1}.jpg`;
+}
+
 const dateTime = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
   day: "numeric",

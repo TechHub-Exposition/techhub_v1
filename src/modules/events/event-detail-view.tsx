@@ -16,9 +16,10 @@ import { VerifiedBadge } from "@/lib/verified-badge";
 import { formatCalendarLocation, googleCalendarUrl } from "./calendar";
 import { EventCalendarMenu } from "./event-calendar-menu";
 import { EventShareMenu } from "./event-card-share";
+import { eventCardImage } from "./format";
 import { eventFacetLinks } from "./landing";
 import { eventIcsPath } from "./paths";
-import type { EventDetail } from "./queries";
+import type { EventCard, EventDetail } from "./queries";
 import { SectionRender } from "./section-render";
 import { eventCanonicalUrl } from "./share";
 
@@ -47,12 +48,12 @@ function RegistrationButton({
 
   return (
     <span className="inline-flex items-center rounded-full border border-line-strong px-4 py-2 text-sm text-fg-muted">
-      {messages.eventDetail.freeNoRegistration}
+      {registrationMode === "none" ? messages.eventDetail.noRegistration : messages.eventDetail.registrationUnavailable}
     </span>
   );
 }
 
-export function EventDetailView({ event, ended = false }: { event: EventDetail; ended?: boolean }) {
+export function EventDetailView({ event, ended = false, related = [] }: { event: EventDetail; ended?: boolean; related?: EventCard[] }) {
   const env = publicEnv();
   const siteUrl = env.NEXT_PUBLIC_SITE_URL;
   const mapUrl =
@@ -128,34 +129,11 @@ export function EventDetailView({ event, ended = false }: { event: EventDetail; 
   });
 
   return (
-    <article className="mx-auto flex max-w-3xl flex-col gap-6 pb-24 md:pb-8">
+    <div className="event-detail-layout">
+    <article className="event-detail flex min-w-0 flex-col">
       {/* SEC-8 / FR-EVT-6 / FR-SEO-12: Event + BreadcrumbList JSON-LD with < escaped */}
       <script type="application/ld+json">{serializeJsonLd(eventJsonLd)}</script>
       <script type="application/ld+json">{serializeJsonLd(breadcrumbJsonLd)}</script>
-
-      {/* FR-SEO-12: Breadcrumbs Home › Type › Subtype › Event */}
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
-        <Link href="/" className="hover:text-fg">
-          {messages.eventDetail.breadcrumbHome}
-        </Link>
-        <span aria-hidden="true">›</span>
-        <Link href={`/events/${encodeURIComponent(event.type)}`} className="hover:text-fg">
-          {event.typeName}
-        </Link>
-        {event.subtype && event.subtypeName ? (
-          <>
-            <span aria-hidden="true">›</span>
-            <Link
-              href={`/events/${encodeURIComponent(event.type)}/${encodeURIComponent(event.subtype)}`}
-              className="hover:text-fg"
-            >
-              {event.subtypeName}
-            </Link>
-          </>
-        ) : null}
-        <span aria-hidden="true">›</span>
-        <span className="truncate text-fg">{event.title}</span>
-      </nav>
 
       {/* FR-EVT-4 / FR-EVT-6: Status banners */}
       {event.status === "pending" ? (
@@ -188,22 +166,12 @@ export function EventDetailView({ event, ended = false }: { event: EventDetail; 
         </p>
       ) : null}
 
-      {/* FR-EVT-1: Cover image */}
-      {coverUrl ? (
-        <div className="overflow-hidden rounded-xl border border-line">
-          <Image
-            src={coverUrl}
-            alt={event.title}
-            width={1200}
-            height={630}
-            unoptimized
-            className="h-56 w-full object-cover sm:h-72"
-          />
-        </div>
-      ) : null}
-
       {/* Header: type, subtype, topics, title, summary, host */}
-      <header className="card flex flex-col gap-4">
+      <header className="card event-detail-header">
+        <div className="event-detail-header-content flex min-w-0 flex-col gap-4">
+        <h1 className="text-3xl font-bold text-fg sm:text-4xl">{event.title}</h1>
+        <p className="text-base text-fg-muted">{event.summary}</p>
+
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="rounded-full bg-gold-400/15 px-2.5 py-0.5 font-medium text-gold-200">
             {event.typeName}
@@ -219,9 +187,6 @@ export function EventDetailView({ event, ended = false }: { event: EventDetail; 
             </span>
           ))}
         </div>
-
-        <h1 className="text-3xl font-bold text-fg sm:text-4xl">{event.title}</h1>
-        <p className="text-base text-fg-muted">{event.summary}</p>
 
         {event.hostName ? (
           <div className="flex flex-wrap items-center gap-2 text-sm text-fg">
@@ -269,30 +234,21 @@ export function EventDetailView({ event, ended = false }: { event: EventDetail; 
             <EventShareMenu title={event.title} url={canonicalEventUrl} variant="detail" />
           </div>
         ) : null}
+        </div>
+        <div className="event-detail-poster"><Image src={coverUrl ?? eventCardImage(event.slug)} alt={coverUrl ? event.title : ""} width={600} height={600} unoptimized /></div>
       </header>
 
-      {/* FR-SEO-13: facet chips link to the type, subtype, topic, city, institution and month pages */}
-      <nav aria-label={messages.landing.facetsHeading} className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-fg-muted">{messages.landing.facetsHeading}</span>
-        {eventFacetLinks(event).map((link) => (
-          <Link
-            key={link.path}
-            href={link.path}
-            className="rounded-full border border-line px-2.5 py-0.5 text-xs text-fg-muted hover:text-fg"
-          >
-            {link.name}
-          </Link>
-        ))}
-      </nav>
-
       {/* Core metadata grid (FR-EVT-1) */}
-      <section className="card grid gap-4 sm:grid-cols-2">
+      <section className="card event-detail-facts">
+        <h2>{messages.eventDetail.informationHeading}</h2>
+        <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <p className="text-xs uppercase tracking-wide text-fg-muted">
             {messages.eventDetail.startsLabel}
           </p>
           <p className="mt-1 text-sm text-fg">{formatEventDateTimeSlt(event.startsAt)}</p>
         </div>
+
         <div>
           <p className="text-xs uppercase tracking-wide text-fg-muted">
             {messages.eventDetail.endsLabel}
@@ -300,6 +256,10 @@ export function EventDetailView({ event, ended = false }: { event: EventDetail; 
           <p className="mt-1 text-sm text-fg">{formatEventDateTimeSlt(event.endsAt)}</p>
         </div>
 
+        <div>
+          <p className="text-xs uppercase tracking-wide text-fg-muted">{messages.eventDetail.formatLabel}</p>
+          <p className="mt-1 text-sm text-fg">{messages.eventDetail.formats[event.mode]}</p>
+        </div>
         <div>
           <p className="text-xs uppercase tracking-wide text-fg-muted">
             {event.mode === "online"
@@ -320,14 +280,14 @@ export function EventDetailView({ event, ended = false }: { event: EventDetail; 
               <p className="mt-1 text-sm text-fg-muted">{messages.eventDetail.onlineLinkPending}</p>
             )
           ) : (
-            <div className="mt-1 text-sm text-fg">
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-3 text-sm text-fg">
               <p>{[event.venueName, event.address, event.city].filter(Boolean).join(", ")}</p>
               {mapUrl ? (
                 <a
                   href={mapUrl}
                   target="_blank"
                   rel="noopener noreferrer nofollow ugc"
-                  className="mt-1 inline-block text-xs text-gold-400 underline hover:text-gold-200"
+                  className="inline-block text-xs text-gold-400 underline hover:text-gold-200"
                 >
                   {messages.eventDetail.viewMap}
                 </a>
@@ -336,14 +296,19 @@ export function EventDetailView({ event, ended = false }: { event: EventDetail; 
           )}
         </div>
 
+        {event.mode === "hybrid" && isSafeHttpsUrl(event.onlineUrl) ? (
+          <div>
+            <p className="text-xs uppercase tracking-wide text-fg-muted">{messages.eventDetail.onlineLabel}</p>
+            <a href={event.onlineUrl} target="_blank" rel="noopener noreferrer nofollow ugc" className="mt-1 inline-block text-sm text-gold-400 underline hover:text-gold-200">{messages.eventDetail.joinOnline}</a>
+          </div>
+        ) : null}
         <div>
           <p className="text-xs uppercase tracking-wide text-fg-muted">
             {messages.eventDetail.priceLabel}
           </p>
           <p className="mt-1 text-sm text-fg">
-            {event.priceLkr && event.priceLkr > 0
-              ? `LKR ${event.priceLkr.toLocaleString("en-LK")}`
-              : messages.eventDetail.freePrice}
+            {event.priceLkr === null ? messages.eventDetail.priceNotSet : event.priceLkr > 0
+              ? `LKR ${event.priceLkr.toLocaleString("en-LK")}` : messages.eventDetail.freePrice}
           </p>
         </div>
 
@@ -364,6 +329,7 @@ export function EventDetailView({ event, ended = false }: { event: EventDetail; 
             <p className="mt-1 text-sm text-fg">{event.institutionName}</p>
           </div>
         ) : null}
+        </div>
       </section>
 
       {/* Safe Markdown Description (SEC-8) */}
@@ -466,5 +432,37 @@ export function EventDetailView({ event, ended = false }: { event: EventDetail; 
         </div>
       ) : null}
     </article>
+    <aside className="event-detail-sidebar">
+      {!ended ? (
+        <section className="event-sidebar-panel event-sidebar-registration">
+          <h2>{messages.eventDetail.registrationHeading}</h2>
+          <p>{messages.eventDetail.formats[event.mode]}</p>
+          <p className="event-sidebar-registration-date">{formatEventDateTimeSlt(event.startsAt)}</p>
+          <RegistrationButton registrationMode={event.registrationMode} registrationUrl={event.registrationUrl} className="btn-solid w-full justify-center" />
+        </section>
+      ) : null}
+      <nav className="event-sidebar-panel" aria-label={messages.landing.facetsHeading}>
+        <h2>{messages.landing.facetsHeading}</h2>
+        <div className="event-sidebar-facets">
+          {eventFacetLinks(event).map((link) => (
+            <Link key={link.path} href={link.path}>{link.name}</Link>
+          ))}
+        </div>
+      </nav>
+      {related.length > 0 ? (
+        <section className="event-sidebar-panel" aria-labelledby="related-events-heading">
+          <h2 id="related-events-heading">{messages.eventDetail.relatedEventsHeading}</h2>
+          <div className="event-sidebar-list">
+            {related.map((item) => (
+              <Link key={item.slug} href={`/e/${item.slug}`} className="event-sidebar-event">
+                <span className="event-sidebar-image"><Image src={item.coverPath ? `${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${item.coverPath}` : eventCardImage(item.slug)} alt="" width={96} height={96} unoptimized /></span>
+                <span><strong>{item.title}</strong><small>{item.subtypeName ?? item.typeName}</small></span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+    </aside>
+    </div>
   );
 }

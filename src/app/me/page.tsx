@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { messages } from "@/lib/messages/en";
+import { SubmitBackground } from "../submit/submit-background";
+import "../submit/submit-background.css";
 import {
   getCurrentUser,
   getMyProfile,
@@ -25,14 +27,19 @@ export default async function MePage() {
   const isAdmin = await isCurrentUserAdmin();
 
   return (
-    <div className="flex flex-col gap-6">
+    <>
+    <SubmitBackground />
+    <div className="submit-page submit-content flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold text-fg" data-testid="me-name">
           {messages.profileForm.editTitle}
         </h1>
-        <nav className="flex flex-wrap gap-2">
+        <nav className="profile-actions flex flex-wrap gap-2">
           <Link href="/me/submissions" className="btn-secondary">
             {messages.me.mySubmissions}
+          </Link>
+          <Link href="/me/pages" className="btn-secondary">
+            {messages.me.myPages}
           </Link>
           <Link href={`/u/${profile.handle}`} className="btn-secondary">
             {messages.me.viewProfile}
@@ -59,5 +66,6 @@ export default async function MePage() {
         </Link>
       </section>
     </div>
+    </>
   );
 }
