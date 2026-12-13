@@ -3,8 +3,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { cache } from "react";
 import { canonicalUrl } from "@/lib/canonical";
 import { publicEnv } from "@/lib/env";
-import { getPageUpcomingCards, listPageHostedEvents } from "@/modules/events";
-import { FollowButton, getPageFollowerCount, getPublicPage, PageDetailView } from "@/modules/pages";
+import { getPageUpcomingCards, getPublicEventBySlug, listPageHostedEvents } from "@/modules/events";
+import { FollowButton, getPageFollowerCount, getPublicPage, listSeriesEditions, PageDetailView } from "@/modules/pages";
 
 export const revalidate = 3600;
 export function generateStaticParams() { return []; }
@@ -29,6 +29,13 @@ export default async function HostPage({ params }: PageProps<"/p/[handle]">) {
     getPageUpcomingCards(host.id),
     getPageFollowerCount(host.id),
   ]);
+  // FR-SER-1: a series page shows its past-edition stories and the next edition's core facts.
+  const series = host.type === "event_series"
+    ? {
+        editions: await listSeriesEditions(host.id),
+        nextEvent: upcomingCards[0] ? await getPublicEventBySlug(upcomingCards[0].slug) : null,
+      }
+    : undefined;
 
   return (
     <PageDetailView
@@ -37,6 +44,7 @@ export default async function HostPage({ params }: PageProps<"/p/[handle]">) {
       events={events}
       upcomingCards={upcomingCards}
       actions={<FollowButton pageId={host.id} initialCount={followerCount} />}
+      series={series}
     />
   );
 }

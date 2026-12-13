@@ -3,8 +3,10 @@ import { Avatar } from "@/lib/avatar";
 import { messages } from "@/lib/messages/en";
 import { getHostname, isSafeHttpsUrl } from "@/lib/safe-url";
 import { VerifiedBadge } from "@/lib/verified-badge";
-import { EventCardView, eventPath, formatEventDate, type EventCard, type listPageHostedEvents } from "@/modules/events";
+import { EventCardView, eventPath, formatEventDate, type EventCard, type EventDetail, type listPageHostedEvents } from "@/modules/events";
 import type { PageDetail } from "./queries";
+import type { SeriesEdition } from "./series-queries";
+import { SeriesNextEdition, SeriesStories, SeriesWebsiteButton } from "./series-view";
 import { PAGE_LINK_KEYS } from "./schemas";
 
 type PageHostedEvents = Awaited<ReturnType<typeof listPageHostedEvents>>;
@@ -23,6 +25,7 @@ export function PageDetailView({
   events,
   upcomingCards,
   actions,
+  series,
 }: {
   page: PageDetail;
   storageUrl: string;
@@ -31,6 +34,8 @@ export function PageDetailView({
   upcomingCards?: EventCard[];
   /** FR-PAGE-9: the public /p/[handle] passes the Follow button; the owner preview doesn't. */
   actions?: React.ReactNode;
+  /** FR-SER-1: event_series pages on /p/[handle] get the series layout. */
+  series?: { editions: SeriesEdition[]; nextEvent: EventDetail | null };
 }) {
   const labels = messages.hostEvents;
   const storagePublicUrl = (path: string) => `${storageUrl}/storage/v1/object/public/${path}`;
@@ -38,6 +43,10 @@ export function PageDetailView({
     { title: labels.upcoming, events: events.upcoming, empty: labels.emptyUpcoming },
     { title: labels.past, events: events.past, empty: labels.emptyPast },
   ];
+  const isSeries = Boolean(series) && page.type === "event_series";
+  const nextCard = isSeries ? (upcomingCards?.[0] ?? null) : null;
+  // The series layout shows the next edition on its own, so the grid lists the rest.
+  const otherUpcoming = isSeries ? upcomingCards?.slice(1) : upcomingCards;
   const links = PAGE_LINK_KEYS.map((key) => page.links?.[key]).filter(
     (url): url is string => isSafeHttpsUrl(url),
   );
@@ -73,9 +82,21 @@ export function PageDetailView({
               {["@" + page.handle, TYPE_LABEL[page.type], page.city_row?.name, page.institution?.name].filter(Boolean).join(" · ")}
             </p>
           </div>
-          {actions ? <div className="page-hero-actions">{actions}</div> : null}
+          {actions || isSeries ? (
+            <div className="page-hero-actions flex flex-wrap items-center gap-2">
+              {isSeries ? <SeriesWebsiteButton url={page.links?.website} /> : null}
+              {actions}
+            </div>
+          ) : null}
         </div>
       </header>
+
+      {isSeries && series ? (
+        <>
+          <SeriesNextEdition card={nextCard} event={series.nextEvent} storageUrl={storageUrl} />
+          <SeriesStories editions={series.editions} storageUrl={storageUrl} />
+        </>
+      ) : null}
 
       <section className="card flex flex-col gap-3">
         <h2 className="text-lg font-bold text-fg">{d.about}</h2>
@@ -96,12 +117,12 @@ export function PageDetailView({
         ) : null}
       </section>
 
-      {upcomingCards ? (
+      {otherUpcoming && !(isSeries && otherUpcoming.length === 0) ? (
         <section className="page-upcoming" aria-labelledby="page-upcoming-heading">
           <h2 id="page-upcoming-heading" className="text-xl font-bold text-fg">{labels.upcoming}</h2>
-          {upcomingCards.length ? (
+          {otherUpcoming.length ? (
             <div className="page-card-grid">
-              {upcomingCards.map((event) => <EventCardView key={event.slug} event={event} urls={{ storageUrl }} />)}
+              {otherUpcoming.map((event) => <EventCardView key={event.slug} event={event} urls={{ storageUrl }} />)}
             </div>
           ) : (
             <p className="mt-2 text-fg-muted">{labels.emptyUpcoming}</p>

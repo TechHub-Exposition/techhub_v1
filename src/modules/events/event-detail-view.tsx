@@ -59,7 +59,22 @@ function RegistrationButton({
   );
 }
 
-export function EventDetailView({ event, ended = false, related = [], hostAction = null }: { event: EventDetail; ended?: boolean; related?: EventCard[]; hostAction?: ReactNode }) {
+/** FR-SER-2: the series an event belongs to, when an event_series page hosts it. */
+export type EventSeriesLink = { name: string; handle: string; editions: number };
+
+export function EventDetailView({
+  event,
+  ended = false,
+  related = [],
+  hostAction = null,
+  series = null,
+}: {
+  event: EventDetail;
+  ended?: boolean;
+  related?: EventCard[];
+  hostAction?: ReactNode;
+  series?: EventSeriesLink | null;
+}) {
   const env = publicEnv();
   const headerCta = !ended && !event.cancelledAt && event.registrationMode === "url" && isSafeHttpsUrl(event.registrationUrl);
   const siteUrl = env.NEXT_PUBLIC_SITE_URL;
@@ -112,6 +127,7 @@ export function EventDetailView({ event, ended = false, related = [], hostAction
     hostPageUrl: event.hostIsPage && event.hostHandle ? `${siteUrl}/p/${event.hostHandle}` : null,
     performers: event.performers,
     sponsors: event.sponsors,
+    series: series ? { name: series.name, url: `${siteUrl}/p/${series.handle}` } : null,
     siteUrl,
   });
 
@@ -190,6 +206,11 @@ export function EventDetailView({ event, ended = false, related = [], hostAction
             </div>
             {hostAction ? <div className="event-detail-host-action">{hostAction}</div> : null}
           </div>
+        ) : null}
+        {series ? (
+          <Link href={`/p/${series.handle}`} className="event-detail-series">
+            {messages.series.partOf(series.name, series.editions)}
+          </Link>
         ) : null}
         <h1 className="text-3xl font-bold text-fg sm:text-4xl">{event.title}</h1>
         <p className="text-base text-fg-muted">{event.summary}</p>
