@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { canonicalUrl } from "@/lib/canonical";
 import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
-import { FollowButton, getPageFollowerCount } from "@/modules/pages";
+import { FollowButton, getPageFollowerCount, getSeriesLink } from "@/modules/pages";
 import {
   BrowseLinks,
   EventDetailView,
@@ -79,9 +79,11 @@ export default async function EventDetailPage({ params }: PageProps) {
   const hostAction = event.hostPageId ? (
     <FollowButton pageId={event.hostPageId} initialCount={await getPageFollowerCount(event.hostPageId)} />
   ) : null;
+  // FR-SER-2: "Part of {series} · N editions" and superEvent JSON-LD when a series page hosts it.
+  const series = event.hostPageId ? await getSeriesLink(event.hostPageId) : null;
   return (
     <>
-      <EventDetailView event={event} ended={ended} related={related} hostAction={hostAction} />
+      <EventDetailView event={event} ended={ended} related={related} hostAction={hostAction} series={series} />
       {/* FR-SEO-13: footer links to every indexable hub, so any event is two clicks from them. */}
       <div className="mx-auto mt-8 max-w-3xl">
         <BrowseLinks />

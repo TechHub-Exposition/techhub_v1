@@ -63,3 +63,17 @@ export {
 } from "./schemas";
 export { PageCreateForm } from "./page-create-form";
 export { PageDetailView } from "./page-detail-view";
+
+// FR-SER-1..3: event series pages and their past-edition stories.
+export {
+  getSeriesLink,
+  getSeriesManageInfo,
+  listSeriesEditions,
+  type ManagedSeriesEdition,
+  type SeriesEdition,
+  type SeriesLink,
+  type SeriesManageInfo,
+} from "./series-queries";
+export { deleteSeriesEditionAction, saveSeriesEditionAction } from "./series-actions";
+export { saveSeriesEditionSchema, type SaveSeriesEditionInput, type SeriesActionResult } from "./series-schemas";
+export { SeriesEditionsManager } from "./series-editions-manager";

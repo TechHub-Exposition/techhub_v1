@@ -1,10 +1,14 @@
 /**
- * FR-PAGE-2: a page's logo is cropped to a square, resized and re-encoded to webp in the browser
- * before upload, the same way event covers are (src/modules/events/cover-image.ts) - duplicated
- * rather than shared because lib holds no domain logic and cover-image.ts is events-only.
+ * FR-PAGE-2 / FR-SER-3: page logos (square) and past-edition covers (16:9) are cropped, resized and
+ * re-encoded to webp in the browser before upload, the same way event covers are
+ * (src/modules/events/cover-image.ts) - duplicated rather than shared because lib holds no domain
+ * logic and cover-image.ts is events-only.
  */
 
 export const LOGO_MAX_WIDTH = 512;
+/** FR-SER-3: past-edition covers follow the event cover rules (16:9, at most 1280 px wide). */
+export const EDITION_COVER_MAX_WIDTH = 1280;
+export const EDITION_COVER_ASPECT = 16 / 9;
 export const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 export const LOGO_MAX_INPUT_BYTES = 20 * 1024 * 1024;
 
@@ -25,19 +29,21 @@ export class LogoImageError extends Error {
   }
 }
 
-interface SquareCropRect {
+interface CropRect {
   sx: number;
   sy: number;
   sw: number;
   sh: number;
 }
 
-function squareCropRect(width: number, height: number): SquareCropRect {
+function cropRect(width: number, height: number, aspect: number): CropRect {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
     throw new LogoImageError("decode_failed");
   }
-  const side = Math.min(width, height);
-  return { sx: (width - side) / 2, sy: (height - side) / 2, sw: side, sh: side };
+  // Largest centred rectangle of the wanted aspect (width / height) that fits the image.
+  const sw = Math.min(width, height * aspect);
+  const sh = sw / aspect;
+  return { sx: (width - sw) / 2, sy: (height - sh) / 2, sw, sh };
 }
 
 async function decodeLogo(file: File): Promise<{
@@ -105,7 +111,7 @@ async function canvasToWebp(canvas: HTMLCanvasElement, ctx: CanvasRenderingConte
   return wasmCanvasToWebp(ctx, canvas.width, canvas.height, quality);
 }
 
-export async function processLogoImage(file: File): Promise<Blob> {
+async function processImage(file: File, aspect: number, maxWidth: number): Promise<Blob> {
   if (!ALLOWED_LOGO_TYPES.has(file.type)) {
     throw new LogoImageError("wrong_type");
   }
@@ -121,17 +127,18 @@ export async function processLogoImage(file: File): Promise<Blob> {
     if (!decoded.width || !decoded.height) {
       throw new LogoImageError("decode_failed");
     }
-    const crop = squareCropRect(decoded.width, decoded.height);
-    const side = Math.min(LOGO_MAX_WIDTH, Math.round(crop.sw));
+    const crop = cropRect(decoded.width, decoded.height, aspect);
+    const width = Math.max(1, Math.min(maxWidth, Math.round(crop.sw)));
+    const height = Math.max(1, Math.round(width / aspect));
 
     const canvas = document.createElement("canvas");
-    canvas.width = side;
-    canvas.height = side;
+    canvas.width = width;
+    canvas.height = height;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new LogoImageError("canvas_unavailable");
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(decoded.source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, side, side);
+    ctx.drawImage(decoded.source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, width, height);
 
     const qualities = [0.85, 0.75, 0.65];
     for (const q of qualities) {
@@ -142,4 +149,14 @@ export async function processLogoImage(file: File): Promise<Blob> {
   } finally {
     decoded.close();
   }
+}
+
+/** FR-PAGE-2: square page logo, at most 512 px. */
+export function processLogoImage(file: File): Promise<Blob> {
+  return processImage(file, 1, LOGO_MAX_WIDTH);
+}
+
+/** FR-SER-3: 16:9 past-edition cover, at most 1280 px wide; uploaded to the event-covers bucket. */
+export function processEditionCover(file: File): Promise<Blob> {
+  return processImage(file, EDITION_COVER_ASPECT, EDITION_COVER_MAX_WIDTH);
 }

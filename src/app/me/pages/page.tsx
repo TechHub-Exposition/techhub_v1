@@ -40,6 +40,11 @@ export default async function MyPagesPage() {
               <div className="flex items-center gap-2">
                 <span className={statusClass[p.status]}>{statusLabel[p.status]}</span>
                 {/* FR-PAGE-7: owners and page admins manage the team. */}
+                {p.type === "event_series" ? (
+                  <Link href={`/me/pages/${p.handle}/editions`} prefetch={false} className="btn-secondary">
+                    {messages.series.manage}
+                  </Link>
+                ) : null}
                 <Link href={`/me/pages/${p.handle}/members`} prefetch={false} className="btn-secondary">
                   {messages.hostEvents.manageMembers}
                 </Link>

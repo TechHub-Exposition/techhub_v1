@@ -35,6 +35,8 @@ export type EventJsonLdInput = {
   performers?: JsonLdPerson[];
   /** Sponsors (FR-SEO-4 `sponsor`). */
   sponsors?: JsonLdOrg[];
+  /** FR-SER-2: the event series this event is an edition of (`superEvent`). */
+  series?: { name: string; url: string } | null;
   siteUrl: string;
 };
 
@@ -145,6 +147,7 @@ export function buildEventJsonLd(event: EventJsonLdInput): Record<string, unknow
     organizer,
     performer: performers.length > 0 ? performers : undefined,
     sponsor: sponsors.length > 0 ? sponsors : undefined,
+    superEvent: event.series ? { "@type": "EventSeries", name: event.series.name, url: event.series.url } : undefined,
     maximumAttendeeCapacity: event.capacity ?? undefined,
     // Price 0 means free. A null price is shown as "Free" in the UI, so it is 0 here too.
     offers: compact({

@@ -145,6 +145,15 @@ describe("json-ld (FR-EVT-6, SEC-8)", () => {
     expect(text).not.toContain("http://acme");
   });
 
+  it("names the series as superEvent for an edition (FR-SER-2)", () => {
+    const ld = buildEventJsonLd({
+      ...baseEvent,
+      series: { name: "HackX", url: "https://techhub.exposition.lk/p/hackx" },
+    });
+    expect(ld.superEvent).toEqual({ "@type": "EventSeries", name: "HackX", url: "https://techhub.exposition.lk/p/hackx" });
+    expect(buildEventJsonLd(baseEvent).superEvent).toBeUndefined();
+  });
+
   it("includes offers, capacity, image, organizer, performers and sponsors", () => {
     const ld = buildEventJsonLd({
       ...baseEvent,

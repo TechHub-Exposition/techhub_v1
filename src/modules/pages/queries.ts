@@ -191,7 +191,7 @@ export type MyPageWithStatus = MyPage & { status: "pending" | "approved" | "reje
 /** FR-PAGE-2 (#31): the owner's own pages list on /me/pages, status included. */
 export async function listMyPagesWithStatus(): Promise<MyPageWithStatus[]> {
   const supabase = await createUserClient();
-  const { data, error } = await supabase.rpc("my_pages").select("id, handle, name, status");
+  const { data, error } = await supabase.rpc("my_pages").select("id, handle, name, type, status");
   if (error || !data) return [];
   return (Array.isArray(data) ? data : [data]) as MyPageWithStatus[];
 }
