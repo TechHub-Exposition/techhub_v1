@@ -1,0 +1,32 @@
+.login-page {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  width: 100%;
+  margin-inline: auto;
+  min-height: min(34rem, 65vh);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem 5rem;
+  text-align: center;
+}
+
+.login-page h1 {
+  color: var(--color-fg);
+  font-size: clamp(2.3rem, 5vw, 4rem);
+  font-weight: 700;
+  letter-spacing: -.04em;
+  line-height: 1.08;
+}
+
+.login-heading-brand { display: inline-block; font-size: 1em; vertical-align: baseline; }
+.login-intro { margin-top: 1.25rem; color: var(--color-fg-muted); }
+.login-page .login-form { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 1.5rem; }
+.login-form button { gap: .7rem; }
+.login-form img { flex: none; }
+
+@media (width < 40rem) {
+  .login-page { min-height: 60vh; padding: 3rem 0 4rem; }
+  .login-page .login-form { width: min(100%, 22rem); flex-direction: column; }
+}

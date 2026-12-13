@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/supabase/server", () => ({ createUserClient: vi.fn() }));
 
 import { createUserClient } from "@/lib/supabase/server";
-import { followPageAction, getMyFollowAction, unfollowPageAction } from "./actions";
+import { followPageAction, getMyFollowAction, unfollowPageAction } from "./follow-actions";
 
 const PAGE_ID = "11111111-1111-4111-8111-111111111111";
 

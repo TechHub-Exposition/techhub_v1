@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { messages } from "@/lib/messages/en";
-import { EditEventBySlug, EventQueue, listPendingEvents } from "@/modules/moderation";
+import { AdminTransferForm, EditEventBySlug, EventQueue, listPendingEvents } from "@/modules/moderation";
 
 export const metadata: Metadata = { title: messages.admin.navTitle, robots: { index: false } };
 
@@ -13,6 +13,7 @@ export default async function AdminEventsPage() {
   return (
     <div className="flex flex-col gap-4">
       <EditEventBySlug />
+      <AdminTransferForm />
       {!result.ok && <p className="text-sm text-danger">{result.error}</p>}
       <EventQueue items={items} />
     </div>

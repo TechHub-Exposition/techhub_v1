@@ -6,7 +6,7 @@ import { startTransition, useEffect, useState } from "react";
 import { messages } from "@/lib/messages/en";
 import { safeNextPath } from "@/lib/safe-next";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-import { followPageAction, getMyFollowAction, unfollowPageAction } from "./actions";
+import { followPageAction, getMyFollowAction, unfollowPageAction } from "./follow-actions";
 
 const p = messages.pages;
 

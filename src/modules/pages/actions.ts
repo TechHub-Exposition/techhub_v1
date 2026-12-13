@@ -1,76 +1,59 @@
 "use server";
-
-import { z } from "zod";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import { messages } from "@/lib/messages/en";
 import { createUserClient } from "@/lib/supabase/server";
+import { createPageSchema, PAGE_LINK_KEYS, type ActionResult, type CreatePageInput } from "./schemas";
 
-const pageFollowSchema = z.object({ pageId: z.uuid() });
+function mapPageError(rawMessage: string | undefined): string {
+  const msg = rawMessage ?? "";
+  if (msg) console.error("page action failed", msg);
+  if (msg.includes("reserved_handle")) return messages.errors.reservedHandle;
+  if (msg.includes("duplicate key") || msg.includes("pages_handle_key")) return messages.errors.handleTaken;
+  if (msg.includes("rate_limited")) return messages.errors.rateLimited;
+  if (msg.includes("forbidden")) return messages.errors.forbidden;
+  if (msg.includes("row-level security")) return messages.errors.forbidden;
+  return messages.errors.generic;
+}
 
-type FollowActionResult =
-  | { ok: true; following: boolean }
-  | { ok: false; error: string };
+/* ------------------------------------------------------------------ */
+/*  Create page (FR-PAGE-2)                                           */
+/* ------------------------------------------------------------------ */
 
-export async function getMyFollowAction(input: { pageId: string }): Promise<FollowActionResult> {
-  const parsed = pageFollowSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+export async function createPageAction(
+  input: CreatePageInput,
+): Promise<ActionResult<{ handle: string; status: string }>> {
+  const parsed = createPageSchema.safeParse(input);
+  if (!parsed.success) {
+    const path = parsed.error.issues[0]?.path[0];
+    return { ok: false, error: messages.errors.invalidInput, ...(typeof path === "string" ? { field: path } : {}) };
+  }
+
+  const { turnstileToken, links, contact_email, city, ...fields } = parsed.data;
+  if (!(await verifyTurnstileToken(turnstileToken))) {
+    return { ok: false, error: messages.errors.turnstileFailed };
+  }
 
   const supabase = await createUserClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
-  const userId = claims?.claims?.sub;
-  if (authError || !userId) return { ok: true, following: false };
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const cleanLinks = Object.fromEntries(
+    PAGE_LINK_KEYS.map((key) => [key, links?.[key]]).filter(([, v]) => Boolean(v)),
+  );
 
   const { data, error } = await supabase
-    .from("page_follows")
-    .select("page_id")
-    .eq("page_id", parsed.data.pageId)
-    .eq("user_id", userId)
-    .maybeSingle();
+    .from("pages")
+    .insert({
+      ...fields,
+      links: cleanLinks,
+      contact_email: contact_email || null,
+      city: city || null,
+    })
+    .select("handle, status")
+    .single();
+  if (error) return { ok: false, error: mapPageError(error.message) };
 
-  if (error) {
-    console.error("getMyFollowAction failed", error.message);
-    return { ok: false, error: messages.errors.generic };
-  }
-  return { ok: true, following: Boolean(data) };
-}
-
-export async function followPageAction(input: { pageId: string }): Promise<FollowActionResult> {
-  const parsed = pageFollowSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
-
-  const supabase = await createUserClient();
-  const { data: claims, error: authError } = await supabase.auth.getClaims();
-  const userId = claims?.claims?.sub;
-  if (authError || !userId) return { ok: false, error: messages.errors.authRequired };
-
-  const { error } = await supabase
-    .from("page_follows")
-    .insert({ page_id: parsed.data.pageId });
-
-  if (error && error.code !== "23505") {
-    console.error("followPageAction failed", error.message);
-    return { ok: false, error: messages.errors.generic };
-  }
-  return { ok: true, following: true };
-}
-
-export async function unfollowPageAction(input: { pageId: string }): Promise<FollowActionResult> {
-  const parsed = pageFollowSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
-
-  const supabase = await createUserClient();
-  const { data: claims, error: authError } = await supabase.auth.getClaims();
-  const userId = claims?.claims?.sub;
-  if (authError || !userId) return { ok: false, error: messages.errors.authRequired };
-
-  const { error } = await supabase
-    .from("page_follows")
-    .delete()
-    .eq("page_id", parsed.data.pageId)
-    .eq("user_id", userId);
-
-  if (error) {
-    console.error("unfollowPageAction failed", error.message);
-    return { ok: false, error: messages.errors.generic };
-  }
-  return { ok: true, following: false };
+  return { ok: true, handle: data.handle, status: data.status };
 }
