@@ -1,18 +1,17 @@
 import { OG_SIZE, socialMetadata } from "@/lib/seo-meta";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import Image from "next/image";
 import localFont from "next/font/local";
 import { messages } from "@/lib/messages/en";
 import { AuthProvider, AuthStatus, LoginRequiredLink } from "@/modules/identity";
 import { InstitutionBadge } from "@/modules/institutions";
 import { SafeMarkdown } from "@/lib/safe-markdown";
 import { LegalDialogLink } from "./legal-dialog-link";
-import { SiteNavigation } from "./site-navigation";
+import { NavIcon, SiteRail, SiteTabBar } from "./site-navigation";
 import "./globals.css";
 import "./site-shell.css";
 import "./discovery.css";
-import "./sidebar-navigation.css";
+import "./app-shell.css";
 
 const satoshi = localFont({
   src: "./fonts/satoshi-variable.woff2",
@@ -51,19 +50,23 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <a className="site-skip-link" href="#main-content">{messages.accessibility.skipToContent}</a>
         <AuthProvider>
-          <header className="site-header">
-            <SiteNavigation
-              brand={<>
-                <span className="site-brand-logo"><Image src="/images/techhub-wordmark.webp" alt={messages.brand.name} width={480} height={74} /></span>
-                <InstitutionBadge />
-              </>}
-              submit={
-                <LoginRequiredLink href="/submit" className="nav-link">
-                  {messages.nav.submit}
-                </LoginRequiredLink>
-              }
-              actions={<AuthStatus />}
+          <header className="app-header">
+            <SiteRail
+              homeBadge={<InstitutionBadge />}
+              submit={<LoginRequiredLink href="/submit" className="app-rail-submit-link"><NavIcon name="submit" /><span className="app-rail-label">{messages.nav.submit}</span></LoginRequiredLink>}
+              profile={<LoginRequiredLink href="/me" className="app-rail-link"><NavIcon name="profile" /><span className="app-rail-label">{messages.nav.profile}</span></LoginRequiredLink>}
             />
+            <div className="app-topbar">
+              <Link href="/" className="app-topbar-brand" aria-label={`${messages.brand.name} ${messages.brand.parent}`}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- images.unoptimized; static wordmark */}
+                <img src="/images/techhub-wordmark.webp" alt="" width={480} height={114} className="app-topbar-logo" />
+              </Link>
+              <form action="/search" method="get" role="search" className="app-search">
+                <NavIcon name="search" className="app-search-icon" />
+                <input type="search" name="q" placeholder={messages.nav.searchPlaceholder} aria-label={messages.nav.siteSearch} className="app-search-input" />
+              </form>
+              <div className="app-topbar-actions"><AuthStatus /></div>
+            </div>
           </header>
           <main id="main-content" className="site-main" tabIndex={-1}>{children}</main>
           {/* FR-LEGAL-1, FR-LEGAL-2 */}
@@ -89,6 +92,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             </div>
             <div className="site-wrap site-footer-wordmark" aria-hidden="true"><span>{messages.brand.name.slice(0, 4)}</span><strong>{messages.brand.name.slice(4)}</strong></div>
           </footer>
+          <SiteTabBar
+            submit={<LoginRequiredLink href="/submit" className="app-tab-submit-link"><NavIcon name="submit" /><span>{messages.nav.submitShort}</span></LoginRequiredLink>}
+            profile={<LoginRequiredLink href="/me"><NavIcon name="profile" /><span>{messages.nav.profile}</span></LoginRequiredLink>}
+          />
         </AuthProvider>
       </body>
     </html>

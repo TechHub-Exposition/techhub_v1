@@ -48,10 +48,10 @@ test.describe("session cache safety (SEC-14)", () => {
 
       // 1. Logged-in admin visits /, /e/<slug>, and /me/submissions.
       await page.goto("/");
-      await expect(page.locator("header a[href='/me']")).toBeVisible();
+      await expect(page.getByRole("banner").getByRole("link", { name: messages.me.viewProfile })).toBeVisible();
 
       await page.goto(`/e/${event.slug}`);
-      await expect(page.locator("header a[href='/me']")).toBeVisible();
+      await expect(page.getByRole("banner").getByRole("link", { name: messages.me.viewProfile })).toBeVisible();
 
       // Prove the admin state is real, so the "no admin controls" checks below can fail.
       await page.goto("/me");
@@ -60,7 +60,7 @@ test.describe("session cache safety (SEC-14)", () => {
       await page.goto("/me/submissions");
       await expect(page).toHaveURL(/\/me\/submissions$/);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(page.locator("header a[href='/me']")).toBeVisible();
+      await expect(page.getByRole("banner").getByRole("link", { name: messages.me.viewProfile })).toBeVisible();
 
       // 2. Fresh logged-out browser context visits the same public routes.
       const anonContext = await browser.newContext();
@@ -94,7 +94,8 @@ test.describe("session cache safety (SEC-14)", () => {
               .getByRole("link", { name: messages.auth.signIn, exact: true }),
           ).toBeVisible();
           await expect(anonPage.locator("header a[href='/me']")).toHaveCount(0);
-          await expect(anonPage.locator("header img")).toHaveCount(0);
+          // The wordmark is the only image allowed in the header for a logged-out visitor (no avatar).
+          await expect(anonPage.locator("header img:not(.app-brand-logo, .app-topbar-logo)")).toHaveCount(0);
           await expect(anonPage.locator("a[href^='/admin']")).toHaveCount(0);
 
           const bodyText = await anonPage.locator("body").innerText();

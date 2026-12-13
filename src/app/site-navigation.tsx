@@ -2,15 +2,24 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { messages } from "@/lib/messages/en";
 
-function NavIcon({ name }: { name: "home" | "about" | "events" | "submit" }) {
-  return <svg className="site-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    {name === "home" ? <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /><path d="M9 21v-7h6v7" /></> : name === "about" ? <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></> : name === "events" ? <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M8 3v4M16 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01" /></> : <path d="M12 5v14M5 12h14" />}
-  </svg>;
+type IconName = "home" | "search" | "pages" | "submit" | "profile";
+
+const ICONS: Record<IconName, ReactNode> = {
+  home: <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /><path d="M9 21v-7h6v7" /></>,
+  search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
+  pages: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 13h8M8 16h5" /></>,
+  submit: <path d="M12 5v14M5 12h14" />,
+  profile: <><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></>,
+};
+
+export function NavIcon({ name, className = "app-nav-icon" }: { name: IconName; className?: string }) {
+  return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONS[name]}</svg>;
 }
 
+// Line icons per event type (24x24); the links go to the crawlable type landing pages (UI spec §3).
 const eventTypes = [
   { slug: "meetups", label: messages.nav.eventTypes.meetups, path: "M4 5h16v11H8l-4 3z M8 9h8M8 12h5" },
   { slug: "workshops", label: messages.nav.eventTypes.workshops, path: "M3 7h18v12H3z M8 7V5h8v2 M8 12h8M12 9v6" },
@@ -22,80 +31,67 @@ const eventTypes = [
   { slug: "exhibitions", label: messages.nav.eventTypes.exhibitions, path: "M4 5h16v14H4z M7 16l4-4 3 3 2-2 3 3 M9 9h.01" },
 ] as const;
 
-export function SiteNavigation({ brand, submit, actions }: { brand: ReactNode; submit: ReactNode; actions: ReactNode }) {
+type Section = "home" | "search" | "pages" | "profile" | null;
+
+function sectionFor(pathname: string): Section {
+  if (pathname === "/") return "home";
+  if (pathname === "/search") return "search";
+  if (pathname === "/pages" || pathname.startsWith("/p/")) return "pages";
+  if (pathname === "/me" || pathname.startsWith("/me/") || pathname.startsWith("/u/")) return "profile";
+  return null;
+}
+
+/**
+ * Desktop/tablet left rail (UI spec §3): labelled at >= 1024px, icon-only on tablets. Hidden on
+ * phones, where the bottom tab bar takes over. Login-gated links (Submit, Profile) are rendered by
+ * the layout so they can use identity's login sheet.
+ */
+export function SiteRail({ submit, profile, homeBadge }: { submit: ReactNode; profile: ReactNode; homeBadge?: ReactNode }) {
   const pathname = usePathname();
-  const [openOn, setOpenOn] = useState<string | null>(null);
-  const [active, setActive] = useState<string | null>(null);
-  const toggle = useRef<HTMLButtonElement>(null);
-  const open = openOn === pathname;
-  if (openOn !== null && !open) setOpenOn(null);
-
-  useEffect(() => {
-    const syncActive = () => {
-      const { pathname: path, search, hash } = window.location;
-      const type = new URLSearchParams(search).get("type");
-      if ((path === "/feed" || path === "/search") && type && eventTypes.some((item) => item.slug === type)) setActive(type);
-      else if (path === "/" && hash === "#about") setActive("about");
-      else if (path === "/" && hash === "#upcoming") setActive("events");
-      else setActive(path === "/" ? "home" : null);
-    };
-    syncActive();
-    window.addEventListener("popstate", syncActive);
-    window.addEventListener("hashchange", syncActive);
-    return () => { window.removeEventListener("popstate", syncActive); window.removeEventListener("hashchange", syncActive); };
-  }, [pathname]);
-
+  const section = sectionFor(pathname);
+  const current = (name: Section) => (section === name ? "page" : undefined);
   return (
-    <nav
-      className="site-header-inner"
-      aria-label={messages.nav.main}
-      onKeyDown={(event) => {
-        if (!open || event.defaultPrevented || event.key !== "Escape") return;
-        event.preventDefault();
-        setOpenOn(null);
-        toggle.current?.focus();
-      }}
-    >
-      <Link href="/" className="site-brand" onNavigate={() => setOpenOn(null)}>
-        <span className="site-brand-initial" aria-hidden="true">T<span>H</span></span>
-        <span className="site-brand-full">{brand}</span>
+    <nav className="app-rail" aria-label={messages.nav.main}>
+      <Link href="/" className="app-brand" aria-label={`${messages.brand.name} ${messages.brand.parent}`}>
+        <span className="app-brand-mark" aria-hidden="true">T<span>H</span></span>
+        {/* eslint-disable-next-line @next/next/no-img-element -- images.unoptimized; static wordmark */}
+        <img src="/images/techhub-wordmark.webp" alt="" width={480} height={114} className="app-brand-logo" />
       </Link>
-      <button
-        type="button"
-        className="site-menu-toggle"
-        ref={toggle}
-        aria-expanded={open}
-        aria-controls="site-menu"
-        aria-label={open ? messages.nav.closeMenu : messages.nav.openMenu}
-        onClick={() => setOpenOn(open ? null : pathname)}
-      >
-        <span aria-hidden="true" className="site-menu-symbol">+</span>
-      </button>
-      <button type="button" className="site-menu-backdrop" data-open={open} aria-label={messages.nav.closeMenu} tabIndex={open ? 0 : -1} onClick={() => { setOpenOn(null); toggle.current?.focus(); }} />
-      <div id="site-menu" className="site-menu" data-open={open}>
-        <div className="site-discovery-links">
-          <div className="site-submit-link"><NavIcon name="submit" />{submit}</div>
-          <Link className="nav-link" href="/" aria-current={active === "home" ? "page" : undefined}
-            onNavigate={() => { setActive("home"); setOpenOn(null); }}>
-            <NavIcon name="home" /><span className="site-nav-label">{messages.nav.home}</span>
+      <div className="app-rail-submit">{submit}</div>
+      <Link className="app-rail-link" href="/" aria-current={current("home")} title={messages.nav.home}>
+        <NavIcon name="home" /><span className="app-rail-label">{messages.nav.home}</span>{homeBadge}
+      </Link>
+      <Link className="app-rail-link" href="/search" prefetch={false} aria-current={current("search")} title={messages.nav.searchShort}>
+        <NavIcon name="search" /><span className="app-rail-label">{messages.nav.searchShort}</span>
+      </Link>
+      <Link className="app-rail-link" href="/pages" prefetch={false} aria-current={current("pages")} title={messages.nav.pages}>
+        <NavIcon name="pages" /><span className="app-rail-label">{messages.nav.pages}</span>
+      </Link>
+      <div className="app-rail-link-slot" data-current={section === "profile" || undefined}>{profile}</div>
+      <p className="app-rail-heading app-rail-label">{messages.nav.eventTypesHeading}</p>
+      <div className="app-rail-types">
+        {eventTypes.map((type) => (
+          <Link key={type.slug} className="app-rail-link app-rail-type" href={`/events/${type.slug}`} prefetch={false} aria-current={pathname.startsWith(`/events/${type.slug}`) ? "page" : undefined} title={type.label}>
+            <svg className="app-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={type.path} /></svg>
+            <span className="app-rail-label">{type.label}</span>
           </Link>
-          <Link className="nav-link" href="/#about" aria-current={active === "about" ? "location" : undefined} onNavigate={() => { setActive("about"); setOpenOn(null); }}>
-            <NavIcon name="about" /><span className="site-nav-label">{messages.nav.about}</span>
-          </Link>
-          <Link className="nav-link" href="/#upcoming" aria-current={active === "events" ? "location" : undefined} onNavigate={() => { setActive("events"); setOpenOn(null); }}>
-            <NavIcon name="events" /><span className="site-nav-label">{messages.nav.events}</span>
-          </Link>
-          <div className="site-event-types" role="group" aria-label={messages.nav.events}>
-          {eventTypes.map((type) => (
-            <Link key={type.slug} className="nav-link" href={`/feed?type=${type.slug}#upcoming`} prefetch={false} aria-current={active === type.slug ? "page" : undefined} onNavigate={() => { setActive(type.slug); setOpenOn(null); }}>
-              <svg className="site-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={type.path} /></svg>
-              <span className="site-nav-label">{type.label}</span>
-            </Link>
-          ))}
-          </div>
-        </div>
-        <div className="site-header-actions">{actions}</div>
+        ))}
       </div>
+    </nav>
+  );
+}
+
+/** Phone bottom tab bar (UI spec §3): Home, Search, Submit (centre), Pages, Profile. */
+export function SiteTabBar({ submit, profile }: { submit: ReactNode; profile: ReactNode }) {
+  const pathname = usePathname();
+  const section = sectionFor(pathname);
+  return (
+    <nav className="app-tabbar" aria-label={messages.nav.quick}>
+      <Link className="app-tab" href="/" aria-current={section === "home" ? "page" : undefined}><NavIcon name="home" /><span>{messages.nav.home}</span></Link>
+      <Link className="app-tab" href="/search" prefetch={false} aria-current={section === "search" ? "page" : undefined}><NavIcon name="search" /><span>{messages.nav.searchShort}</span></Link>
+      <div className="app-tab app-tab-submit">{submit}</div>
+      <Link className="app-tab" href="/pages" prefetch={false} aria-current={section === "pages" ? "page" : undefined}><NavIcon name="pages" /><span>{messages.nav.pages}</span></Link>
+      <div className="app-tab app-tab-slot" data-current={section === "profile" || undefined}>{profile}</div>
     </nav>
   );
 }
