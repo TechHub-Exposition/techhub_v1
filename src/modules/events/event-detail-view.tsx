@@ -391,7 +391,7 @@ export function EventDetailView({ event, ended = false, related = [] }: { event:
 
       {/* FR-EVT-5: Sticky mobile bottom bar at 360px width */}
       {!ended ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-overlay p-3 backdrop-blur-md md:hidden">
+        <div className="event-mobile-register fixed inset-x-0 bottom-0 z-40 border-t border-line bg-overlay p-3 backdrop-blur-md md:hidden">
           <div className="mx-auto flex max-w-3xl items-center justify-center">
             <RegistrationButton
               registrationMode={event.registrationMode}
