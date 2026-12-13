@@ -21,6 +21,7 @@ export type MyProfile = {
   /** The caller's latest open "Other, request it" name (FR-INST-3), shown until an admin decides. */
   pendingInstitution: string | null;
   showGoing: boolean;
+  showInterested: boolean;
 };
 
 export type Option = { slug: string; name: string };
@@ -37,7 +38,7 @@ export async function getMyProfile(userId: string): Promise<MyProfile | null> {
       .maybeSingle(),
     supabase
       .from("profile_private")
-      .select("city, interests, institution_id, show_institution, show_going")
+      .select("city, interests, institution_id, show_institution, show_going, show_interested")
       .eq("user_id", userId)
       .maybeSingle(),
     supabase
@@ -69,6 +70,7 @@ export async function getMyProfile(userId: string): Promise<MyProfile | null> {
     showInstitution: pp?.show_institution ?? false,
     pendingInstitution: req?.name ?? null,
     showGoing: pp?.show_going ?? false,
+    showInterested: pp?.show_interested ?? false,
   };
 }
 

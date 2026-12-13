@@ -122,6 +122,7 @@ export const profileFormSchema = z.object({
   institutionRequest: institutionRequestName,
   showInstitution: checkbox,
   showGoing: checkbox,
+  showInterested: checkbox,
 }).transform(institutionResult);
 export type ProfileFormInput = z.output<typeof profileFormSchema>;
 
@@ -159,6 +160,7 @@ export function profileFormFields(form: FormData) {
     institutionRequest: text("institutionRequest"),
     showInstitution: form.get("showInstitution") === "on" ? "on" : null,
     showGoing: form.get("showGoing") === "on" ? "on" : null,
+    showInterested: form.get("showInterested") === "on" ? "on" : null,
   };
 }
 

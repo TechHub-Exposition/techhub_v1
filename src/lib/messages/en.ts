@@ -80,6 +80,7 @@ export const messages = {
     links: { linkedin: "LinkedIn", github: "GitHub", website: "Website" },
     institution: "Institution",
     going: "Going to",
+    interested: "Interested in",
     comments: "Recent comments",
     commentOn: "on",
   },
@@ -828,6 +829,8 @@ export const messages = {
     interestsHelp: "Optional, never shown to anyone. Powers the \"For you\" filter on the home feed.",
     showGoing: "Show events I'm going to",
     showGoingHelp: "Off by default. When on, your profile lists upcoming events you marked Going.",
+    showInterested: "Show events I'm interested in",
+    showInterestedHelp: "Off by default. When on, your profile lists upcoming events you marked Interested.",
     // FR-INST-3, FR-INST-4 (purpose text is the SRS wording; the privacy policy must say the same).
     institution: "Institution",
     institutionHelp:

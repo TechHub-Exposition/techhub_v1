@@ -111,6 +111,14 @@ export default async function ProfilePage({ params }: PageProps<"/u/[handle]">) 
         />
       )}
 
+      {profile.interested && profile.interested.length > 0 && (
+        <EventList
+          title={messages.profile.interested}
+          events={profile.interested}
+          testId="profile-interested"
+        />
+      )}
+
       {profile.recentComments.length > 0 && (
         <section id="profile-comments" className="flex flex-col gap-3" data-testid="profile-comments">
           <h2 className="text-xl font-bold text-fg">{messages.profile.comments}</h2>
