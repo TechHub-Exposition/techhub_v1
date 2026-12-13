@@ -6,11 +6,11 @@ import { adminTransferAction } from "./actions";
 const m = messages.admin;
 
 /**
- * FR-SUB-12 (#32): assisted transfer when the owner is unreachable. Target type picks whether
- * the key below is an event slug or a page handle; private.admin_transfer requires a reason.
+ * FR-SUB-12 (#32): assisted transfer of an event when the owner is unreachable;
+ * public.admin_transfer requires a reason. Pages are reassigned on Admin → Pages
+ * (AdminPageOwnerForm, FR-PAGE-12), where the admin picks which owner to replace.
  */
 export function AdminTransferForm() {
-  const [targetType, setTargetType] = useState<"event" | "page">("event");
   const [targetKey, setTargetKey] = useState("");
   const [toHandle, setToHandle] = useState("");
   const [reason, setReason] = useState("");
@@ -23,7 +23,7 @@ export function AdminTransferForm() {
     setError(null);
     setDone(false);
     startTransition(async () => {
-      const result = await adminTransferAction({ targetType, targetKey: targetKey.trim(), toHandle: toHandle.trim(), reason });
+      const result = await adminTransferAction({ targetType: "event", targetKey: targetKey.trim(), toHandle: toHandle.trim(), reason });
       setBusy(false);
       if (!result.ok) {
         setError(result.error);
@@ -45,26 +45,13 @@ export function AdminTransferForm() {
       }}
     >
       <h2 className="text-lg font-semibold text-fg">{m.assistedTransferHeading}</h2>
-      <p className="text-sm text-fg-muted">{m.assistedTransferHelp}</p>
+      <p className="text-sm text-fg-muted">
+        {m.assistedTransferHelp} {m.assistedTransferPagesNote}
+      </p>
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-semibold text-fg" htmlFor="admin-transfer-type">
-            {m.transferTargetTypeLabel}
-          </label>
-          <select
-            id="admin-transfer-type"
-            className="input"
-            value={targetType}
-            onChange={(e) => setTargetType(e.target.value as "event" | "page")}
-            disabled={busy}
-          >
-            <option value="event">{m.eventsTab}</option>
-            <option value="page">{m.pagesTab}</option>
-          </select>
-        </div>
-        <div className="flex flex-col gap-1.5">
           <label className="text-sm font-semibold text-fg" htmlFor="admin-transfer-key">
-            {targetType === "event" ? m.transferTargetEventLabel : m.transferTargetPageLabel}
+            {m.transferTargetEventLabel}
           </label>
           <input
             id="admin-transfer-key"

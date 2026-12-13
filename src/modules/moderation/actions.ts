@@ -4,7 +4,14 @@ import { messages } from "@/lib/messages/en";
 import { createUserClient } from "@/lib/supabase/server";
 import { revalidatePublishedEvent } from "@/modules/events";
 import { getPublicProfile } from "@/modules/identity";
-import { adminTransferSchema, type AdminTransferInput } from "./transfer";
+import {
+  adminFindPageSchema,
+  adminReassignPageOwnerSchema,
+  adminTransferSchema,
+  type AdminFindPageInput,
+  type AdminReassignPageOwnerInput,
+  type AdminTransferInput,
+} from "./transfer";
 import {
   buildVerificationMessage,
   setVerifiedSchema,
@@ -67,6 +74,8 @@ function mapModerationError(rawMessage: string | undefined): string {
   if (msg.includes("not_approved")) return messages.errors.notApproved;
   if (msg.includes("not_found")) return messages.errors.notFound;
   if (msg.includes("nothing_to_revert")) return messages.admin.nothingToRevert;
+  if (msg.includes("not_owner")) return messages.admin.reassignNotOwner;
+  if (msg.includes("invalid_recipient")) return messages.admin.reassignAlreadyOwner;
   if (msg.includes("reason_required") || msg.includes("invalid_target_type")) {
     return messages.errors.invalidInput;
   }
@@ -679,6 +688,90 @@ export async function adminTransferAction(input: AdminTransferInput): Promise<Ac
     profileHandles: [recipient.handle, previousOwnerHandle].filter((h): h is string => h !== null),
   });
 
+  return { ok: true };
+}
+
+export type AdminPageOwners = {
+  id: string;
+  handle: string;
+  name: string;
+  members: { userId: string; handle: string | null; displayName: string | null; role: "owner" | "admin" }[];
+};
+
+/**
+ * FR-PAGE-12: load a page and its members by handle so an admin can pick the owner to replace.
+ * pages_read and list_page_members both allow site admins, so this needs no extra grant.
+ */
+export async function adminFindPageOwnersAction(
+  input: AdminFindPageInput,
+): Promise<ActionResult<{ page: AdminPageOwners }>> {
+  const parsed = adminFindPageSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const handle = parsed.data.handle.replace(/^@/, "").toLowerCase();
+  const { data: page } = await supabase.from("pages").select("id, handle, name").eq("handle", handle).maybeSingle();
+  if (!page) return { ok: false, error: messages.errors.notFound };
+
+  const { data: members, error } = await supabase.rpc("list_page_members", { p_page_id: page.id });
+  if (error || !Array.isArray(members)) return { ok: false, error: mapModerationError(error?.message) };
+
+  return {
+    ok: true,
+    page: {
+      id: page.id,
+      handle: page.handle,
+      name: page.name,
+      members: members.map((row) => ({
+        userId: row.user_id,
+        handle: row.handle,
+        displayName: row.display_name,
+        role: row.role === "owner" ? "owner" : "admin",
+      })),
+    },
+  };
+}
+
+/**
+ * FR-PAGE-12: replace one named owner of a page when a committee left without handing over.
+ * public.admin_reassign_page_owner checks admin, that fromUserId is an owner and the reason, adds the
+ * new owner before removing the old one, clears verification and writes audit_log.
+ */
+export async function adminReassignPageOwnerAction(input: AdminReassignPageOwnerInput): Promise<ActionResult> {
+  const parsed = adminReassignPageOwnerSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const recipient = await getPublicProfile(parsed.data.toHandle);
+  if (!recipient) return { ok: false, error: messages.errors.handleNotFound };
+
+  const { error } = await supabase.rpc("admin_reassign_page_owner", {
+    p_page_id: parsed.data.pageId,
+    p_from_user: parsed.data.fromUserId,
+    p_to_user: recipient.id,
+    p_reason: parsed.data.reason,
+  });
+  if (error) return { ok: false, error: mapModerationError(error.message) };
+
+  const [{ data: page }, previousOwnerHandle] = await Promise.all([
+    supabase.from("pages").select("handle").eq("id", parsed.data.pageId).maybeSingle(),
+    handleForProfile(supabase, parsed.data.fromUserId),
+  ]);
+  revalidatePublishedEvent({
+    pageHandle: page?.handle,
+    profileHandles: [recipient.handle, previousOwnerHandle].filter((h): h is string => h !== null),
+  });
+  revalidatePath("/admin/pages");
   return { ok: true };
 }
 

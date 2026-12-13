@@ -3,6 +3,8 @@
  * Public API of the module. Other modules and src/app import ONLY from "@/modules/moderation".
  */
 export {
+  adminFindPageOwnersAction,
+  adminReassignPageOwnerAction,
   adminTransferAction,
   approveEventAction,
   approvePageAction,
@@ -22,6 +24,7 @@ export {
   unpublishAllAction,
   unpublishEventAction,
   type ActionResult,
+  type AdminPageOwners,
   type PublishedWithoutReviewRow,
 } from "./actions";
 export {
@@ -51,8 +54,16 @@ export {
 } from "./queue";
 export { EventQueue } from "./event-queue";
 export { EditEventBySlug } from "./edit-by-slug";
-export { adminTransferSchema, type AdminTransferInput } from "./transfer";
+export {
+  adminFindPageSchema,
+  adminReassignPageOwnerSchema,
+  adminTransferSchema,
+  type AdminFindPageInput,
+  type AdminReassignPageOwnerInput,
+  type AdminTransferInput,
+} from "./transfer";
 export { AdminTransferForm } from "./admin-transfer-form";
+export { AdminPageOwnerForm } from "./admin-page-owner-form";
 export { PageQueue } from "./page-queue";
 export { UnreviewedQueue } from "./unreviewed-queue";
 export { TaxonomyAdmin } from "./taxonomy-admin";
