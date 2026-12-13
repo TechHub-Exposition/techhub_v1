@@ -30,7 +30,8 @@ for (const { path, policy } of cases) {
     const value = csps[0].value;
     expect(value).toContain("frame-ancestors 'none'");
     if (policy === "nonce") {
-      expect(value).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
+      // The theme script in <head> is allowed by hash (src/lib/theme.ts).
+      expect(value).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'sha256-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
       expect(value).not.toContain("'unsafe-inline' https://challenges");
     } else {
       expect(value).toContain("script-src 'self' 'unsafe-inline'");
