@@ -274,9 +274,9 @@ select is(
 );
 
 -- list_orphaned_covers (NFR-COST-3): page-logos is now in the allowlist too ---------------------
-select set_config('request.jwt.claims', '', true);  -- auth.uid() null: pages_before_insert leaves owner_id as given
+select set_config('request.jwt.claims', '', true);  -- auth.uid() null: seed/import path
 
-insert into public.pages (handle, name, type, description, owner_id, logo_path) values
+insert into public.pages (handle, name, type, description, created_by, logo_path) values
   ('alices_page', 'Alice''s Page', 'community', 'A page owned by Alice, with a current logo.',
    '10000000-0000-4000-8000-000000000002',
    'page-logos/aaaaaaaa-0000-4000-8000-000000000013/bbbbbbbb-0000-4000-8000-000000000013.webp');

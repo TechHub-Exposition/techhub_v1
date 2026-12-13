@@ -23,20 +23,20 @@ update public.profiles set handle = 'nimali', verified = true, role = 'organiser
 update public.profiles set handle = 'kasun', role = 'student' where id = '00000000-0000-4000-a000-000000000003';
 insert into public.user_roles (user_id, role) values ('00000000-0000-4000-a000-000000000001', 'admin');
 
-insert into public.pages (id, handle, name, type, description, city, status, owner_id, verified,
+insert into public.pages (id, handle, name, type, description, city, status, verified,
                           created_by, approved_at, institution_id, links)
 values
   ('00000000-0000-4000-b000-000000000001', 'colombo_devs', 'Colombo Developers', 'community',
    'A monthly meetup for software developers in Colombo.', 'colombo', 'approved',
-   '00000000-0000-4000-a000-000000000002', true, '00000000-0000-4000-a000-000000000002', now(), null,
+   true, '00000000-0000-4000-a000-000000000002', now(), null,
    '{"website": "https://example.com/colombo-devs"}'),
   ('00000000-0000-4000-b000-000000000002', 'uom_cs_club', 'UoM Computer Society', 'university_club',
    'Student computing society.', 'moratuwa', 'approved',
-   '00000000-0000-4000-a000-000000000003', false, '00000000-0000-4000-a000-000000000003', now(),
+   false, '00000000-0000-4000-a000-000000000003', now(),
    (select id from public.institutions where slug = 'university-of-moratuwa'), '{}'),
   ('00000000-0000-4000-b000-000000000003', 'pending_page', 'Pending Page', 'company',
    'Waiting for admin review.', 'kandy', 'pending',
-   '00000000-0000-4000-a000-000000000003', false, '00000000-0000-4000-a000-000000000003', null, null, '{}');
+   false, '00000000-0000-4000-a000-000000000003', null, null, '{}');
 
 insert into public.events (id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at,
   mode, venue_name, address, city, online_url, registration_mode, registration_url, price_lkr, capacity, tags,

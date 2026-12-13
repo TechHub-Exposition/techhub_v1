@@ -646,8 +646,8 @@ export async function adminTransferAction(input: AdminTransferInput): Promise<Ac
   if (!recipient) return { ok: false, error: messages.errors.handleNotFound };
 
   // Resolve the key to an id and its public path. The previous owner is read afterwards from the
-  // ownership_transfers row admin_transfer writes (admins can read it): pages.owner_id is not
-  // readable through the API by anyone, admins included (column grants, DR-12).
+  // ownership_transfers row admin_transfer writes (admins can read it): page ownership lives in
+  // page_members (FR-PAGE-7), which this action doesn't need to read.
   let target: { id: string; slug?: string; pageHandle?: string };
   if (parsed.data.targetType === "event") {
     const { data } = await supabase.from("events").select("id, slug").eq("slug", key).maybeSingle();

@@ -104,11 +104,12 @@ test.describe("ownership transfer", () => {
     const recipient = await createLocalUser(sql, { prefix: "xfer-precip" });
     await sql`insert into public.user_roles (user_id, role) values (${admin.id}, 'admin')`;
     const handle = `e2e_xfer_${Date.now().toString(36)}`;
-    // No JWT here, so pages_before_insert keeps the owner/status we set (seed/import path).
+    // No JWT here, so pages_before_insert keeps the status we set (seed/import path) and
+    // pages_after_insert makes created_by the page's owner in page_members (FR-PAGE-7).
     const [pg] = await sql<{ id: string }[]>`
-      insert into public.pages (handle, name, type, description, status, owner_id, created_by)
+      insert into public.pages (handle, name, type, description, status, created_by)
       values (${handle}, 'E2E Transfer Page', 'community', 'A page used to test assisted transfer.',
-        'approved', ${owner.id}, ${owner.id})
+        'approved', ${owner.id})
       returning id`;
     try {
       await signInLocal(context, testInfo, admin);

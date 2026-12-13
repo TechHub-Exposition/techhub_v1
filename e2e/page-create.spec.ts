@@ -52,10 +52,12 @@ test.describe("page creation", () => {
 
       await expect(page.getByText("Submitted - usually reviewed within 24 hours.")).toBeVisible({ timeout: 10000 });
 
-      const [created] = await sql<{ id: string; status: string; owner_id: string }[]>`
-        select id, status, owner_id from public.pages where handle = ${handle}`;
+      const [created] = await sql<{ id: string; status: string; owner: string | null }[]>`
+        select p.id, p.status,
+          (select m.user_id from public.page_members m where m.page_id = p.id and m.role = 'owner') as owner
+        from public.pages p where p.handle = ${handle}`;
       expect(created.status).toBe("pending");
-      expect(created.owner_id).toBe(user.id);
+      expect(created.owner).toBe(user.id);
 
       // The owner can preview their pending page.
       await page.goto(`/me/pages/${handle}`);

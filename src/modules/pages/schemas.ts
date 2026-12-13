@@ -15,7 +15,7 @@ const httpsUrlOrEmpty = z
   .or(z.literal(""))
   .refine((v) => !v || isSafeHttpsUrl(v), "must be a full https:// link");
 
-/** Fields a page creator may set. Never `status`, `owner_id`, `verified`, `institution_id` (P0 rule 6). */
+/** Fields a page creator may set. Never `status`, `created_by`, `verified`, `institution_id` (P0 rule 6). */
 export const createPageSchema = z.object({
   turnstileToken: z.string().min(1),
   name: z.string().trim().min(2, "must be 2 to 80 characters").max(80, "must be 2 to 80 characters"),

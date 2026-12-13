@@ -37,7 +37,13 @@ export default async function MyPagesPage() {
               <Link href={p.status === "approved" ? `/p/${p.handle}` : `/me/pages/${p.handle}`} prefetch={false} className="font-semibold text-fg">
                 {p.name}
               </Link>
-              <span className={statusClass[p.status]}>{statusLabel[p.status]}</span>
+              <div className="flex items-center gap-2">
+                <span className={statusClass[p.status]}>{statusLabel[p.status]}</span>
+                {/* FR-PAGE-7: owners and page admins manage the team. */}
+                <Link href={`/me/pages/${p.handle}/members`} prefetch={false} className="btn-secondary">
+                  {messages.hostEvents.manageMembers}
+                </Link>
+              </div>
             </li>
           ))}
         </ul>

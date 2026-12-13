@@ -12,8 +12,8 @@ type PageProps = {
 
 /**
  * FR-PAGE-1: dynamic authenticated route for the page's owner and admins to view it while
- * pending or rejected, keeping /p/[handle] cookie-less (RLS already scopes this to owner_id and
- * is_admin() - see pages_read in 20261201040000_pages.sql).
+ * pending or rejected, keeping /p/[handle] cookie-less (RLS already scopes this to page members
+ * and is_admin() - see pages_read in 20261211000000_page_members_roles.sql).
  */
 export default async function RestrictedPagePreview({ params }: PageProps) {
   const { handle } = await params;

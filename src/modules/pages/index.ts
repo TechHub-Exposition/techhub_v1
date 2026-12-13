@@ -4,6 +4,7 @@
  */
 export {
   getPageFollowerCount,
+  getPageManageInfo,
   getPageVerificationStatus,
   getPublicPage,
   getRestrictedPage,
@@ -14,6 +15,8 @@ export {
   listPagesNeedingReconfirmation,
   type DirectoryPage,
   type MyPage,
+  type PageManageInfo,
+  type PageMember,
   type MyPageWithStatus,
   type PageDetail,
   type PublicPageVerification,
@@ -21,6 +24,7 @@ export {
 } from "./queries";
 
 export { FollowButton } from "./follow-button";
+export { PageMembersManager } from "./page-members-manager";
 export { listPageSitemapRows, type PageSitemapRow } from "./sitemap-queries";
 export { cancelTransferAction, respondTransferAction, startTransferAction } from "./transfer-actions";
 export {

@@ -9,7 +9,7 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('10000000-0000-4000-8000-000000000002', 'alice@test.local', '{"full_name": "Alice"}'),
   ('10000000-0000-4000-8000-000000000003', 'bob@test.local', '{"full_name": "Bob"}');
 insert into public.user_roles (user_id, role) values ('10000000-0000-4000-8000-000000000001', 'admin');
-insert into public.pages (id, handle, name, type, description, status, owner_id, approved_at, logo_path) values
+insert into public.pages (id, handle, name, type, description, status, created_by, approved_at, logo_path) values
   ('20000000-0000-4000-8000-000000000001', 'bob_club', 'Bob Club', 'university_club', 'Approved page of bob.',
    'approved', '10000000-0000-4000-8000-000000000003', now(),
    'page-logos/10000000-0000-4000-8000-000000000003/50000000-0000-4000-8000-000000000001.webp');
@@ -40,7 +40,9 @@ select lives_ok($$ insert into public.pages (handle, name, type, description)
 select throws_ok($$ insert into public.pages (handle, name, type, description)
                     values ('alice_three', 'Alice Three', 'community', 'Third page this week.') $$,
   'P0001', 'rate_limited', 'the third page in a week fails (FR-PAGE-2)');
-select throws_ok($$ select owner_id from public.pages $$, '42501', null, 'owner_id is not readable through the API');
+select throws_ok($$ insert into public.page_members (page_id, user_id, role)
+                    values ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002', 'admin') $$,
+  '42501', null, 'non-owner cannot insert directly into page_members');
 update public.pages set name = 'Hijacked' where handle = 'bob_club';
 reset role;
 select is((select name from public.pages where handle = 'bob_club'), 'Bob Club', 'a non-owner cannot update a page');
@@ -59,8 +61,8 @@ select throws_ok($$ update public.pages set institution_id = (select id from pub
   '42501', null, 'owner cannot set institution_id (FR-PAGE-3)');
 select throws_ok($$ update public.pages set verified = true where handle = 'bob_club' $$,
   '42501', null, 'owner cannot set verified (FR-VER-1)');
-select throws_ok($$ update public.pages set owner_id = '10000000-0000-4000-8000-000000000002' where handle = 'bob_club' $$,
-  '42501', null, 'owner cannot set owner_id (FR-PAGE-4)');
+select throws_ok($$ update public.page_members set role = 'owner' where page_id = '20000000-0000-4000-8000-000000000001' $$,
+  '42501', null, 'owner cannot directly update page_members (FR-PAGE-7)');
 update public.pages set description = 'A clearer description.' where handle = 'bob_club';
 select is((select status from public.pages where handle = 'bob_club'), 'approved', 'a description edit stays approved');
 update public.pages set logo_path = 'page-logos/10000000-0000-4000-8000-000000000003/50000000-0000-4000-8000-000000000002.webp'
@@ -117,6 +119,8 @@ select is((select rejection_reason from public.page_review r join public.pages p
            where p.handle = 'alice_two'), 'Duplicate of alice_hub', 'the owner reads the rejection reason');
 select is((select count(*) from public.page_review where page_id = '20000000-0000-4000-8000-000000000001')::int, 0,
   'another user cannot read page_review');
+select is((select count(*) from public.page_members where page_id = '20000000-0000-4000-8000-000000000001')::int, 0,
+  'page_members is not readable by non-members');
 -- follows (T2)
 select lives_ok($$ insert into public.page_follows (page_id) values ('20000000-0000-4000-8000-000000000001') $$,
   'user follows an approved page');
@@ -128,7 +132,6 @@ reset role;
 select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
 set local role authenticated;
 select is((select count(*) from public.page_follows)::int, 0, 'follow lists are private (FR-PAGE-9)');
-select is((select count(*) from public.page_members)::int, 0, 'page_members is not readable by non-members');
 select throws_ok($$ insert into public.page_members (page_id, user_id, role)
                     values ('20000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000003', 'owner') $$,
   '42501', null, 'page_members has no direct writes (FR-PAGE-7)');

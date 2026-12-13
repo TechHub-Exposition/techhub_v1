@@ -129,7 +129,7 @@ export async function respondTransferAction(input: RespondTransferInput): Promis
 /* ------------------------------------------------------------------ */
 
 /**
- * Best-effort cache refresh after an accepted transfer moves submitted_by/owner_id: the old and
+ * Best-effort cache refresh after an accepted transfer moves submitted_by or the page's owner row: the old and
  * new owner's /u/[handle] pages, and (for an event) its own /e/[slug] page, or (for a page) its
  * /p/[handle] page, all show who hosts it now.
  */
