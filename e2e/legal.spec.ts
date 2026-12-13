@@ -31,6 +31,17 @@ test.describe("legal pages", () => {
     await expect(footer.getByRole("link", { name: messages.legal.footerContact })).toHaveAttribute("href", "/contact");
   });
 
+  // #151: the footer dialogs load their markdown in the browser, so it is not in the page HTML.
+  test("the footer privacy dialog loads its text on open, not in the page HTML", async ({ page, request }) => {
+    const html = await (await request.get("/")).text();
+    expect(html).not.toContain("Data we collect");
+
+    await page.goto("/");
+    await page.locator("footer").getByRole("link", { name: messages.legal.footerPrivacy }).click();
+    const dialog = page.getByRole("dialog", { name: messages.legal.footerPrivacy });
+    await expect(dialog.getByRole("heading", { name: "Data we collect" })).toBeVisible();
+  });
+
   test("the contact page links a mailto address", async ({ page }) => {
     await page.goto("/contact");
     await expect(page.getByRole("link", { name: messages.legal.contactEmail })).toHaveAttribute(

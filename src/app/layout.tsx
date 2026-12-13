@@ -5,7 +5,6 @@ import localFont from "next/font/local";
 import { messages } from "@/lib/messages/en";
 import { AuthProvider, AuthStatus, LoginRequiredLink } from "@/modules/identity";
 import { InstitutionBadge } from "@/modules/institutions";
-import { SafeMarkdown } from "@/lib/safe-markdown";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { LegalDialogLink } from "./legal-dialog-link";
 import { NavIcon, SiteRail, SiteTabBar } from "./site-navigation";
@@ -92,9 +91,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </nav>
               <nav aria-label={messages.nav.legal}>
                 <p className="site-footer-label">{messages.nav.legal}</p>
-                <LegalDialogLink href="/privacy" title={messages.legal.footerPrivacy}><SafeMarkdown content={messages.legal.privacyMd} /></LegalDialogLink>
-                <LegalDialogLink href="/terms" title={messages.legal.footerTerms}><SafeMarkdown content={messages.legal.termsMd} /></LegalDialogLink>
-                <LegalDialogLink href="/guidelines" title={messages.legal.footerGuidelines}><SafeMarkdown content={messages.legal.guidelinesMd} /></LegalDialogLink>
+                <LegalDialogLink href="/privacy" title={messages.legal.footerPrivacy} doc="privacy" />
+                <LegalDialogLink href="/terms" title={messages.legal.footerTerms} doc="terms" />
+                <LegalDialogLink href="/guidelines" title={messages.legal.footerGuidelines} doc="guidelines" />
                 <Link href="/contact">{messages.legal.footerContact}</Link>
               </nav>
             </div>
