@@ -1,5 +1,8 @@
 # Releases (NFR-MNT-1, ENV-6)
 
+The first production bring-up (`v0.1.0`) and the T1 launch (`v1.0.0`) follow
+`docs/runbooks/production-launch.md`. This file covers every release.
+
 Production deploys only from a `vX.Y.Z` tag on `main`. There are no release branches: `main` is what
 dev runs, and a tag says "this commit of `main` goes to production".
 

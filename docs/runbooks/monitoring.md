@@ -37,9 +37,9 @@ Locally (read-only, same token): `CF_ANALYTICS_TOKEN=... CF_ACCOUNT_ID=... make 
 
 ### Uptime check on `/`
 
-Prod answers only on `techhub.exposition.lk` (`workers_dev` is off for `env.prod`), and the dev
-Worker sits behind Cloudflare Access, which answers 200 with a login page even when the app is
-down. So the monitor goes on prod once the first `v*` release is live and DNS resolves.
+Prod answers only on `techhub.exposition.lk` (`workers_dev` is off for `env.prod`). Dev is not
+watched: it is not production, and once Cloudflare Access is enabled (deferred, setup-accounts §6)
+it answers 200 with a login page even when the app is down. So the monitor goes on prod once the first `v*` release is live and DNS resolves.
 
 1. Sign up at uptimerobot.com (Free plan: 50 monitors, 5-minute checks, commercial use allowed).
 2. My Settings > Alert Contacts: add each teammate's email and confirm the verification mail.

@@ -26,9 +26,11 @@ unless `NEXT_PUBLIC_SITE_URL` is the production origin **and** `INDEXNOW_KEY` is
 To turn it on in production (lead / Oshan, because it touches Worker config):
 
 1. Generate a key: 32 hex characters, e.g. `openssl rand -hex 16`.
-2. Add `INDEXNOW_KEY=<key>` as a plain variable on the production Worker (it is public by design;
-   it is served at `https://techhub.exposition.lk/<key>.txt`, which `next.config.ts` rewrites to
-   `src/app/indexnow/[key]/route.ts`). Add the same value as a build var if the platform needs it.
+2. Add `"INDEXNOW_KEY": "<key>"` to `env.prod.vars` in `wrangler.jsonc` by PR (it is public by
+   design; it is served at `https://techhub.exposition.lk/<key>.txt`, which `next.config.ts`
+   rewrites to `src/app/indexnow/[key]/route.ts`). Not in the Cloudflare dashboard: each
+   `wrangler deploy` replaces the Worker's plain-text variables with the config's, so a
+   dashboard-only variable is lost on the next release. Production launch guide step A4.
 3. Check `curl https://techhub.exposition.lk/<key>.txt` returns the key, then publish a test event
    and look for the `[indexnow]` log line.
 

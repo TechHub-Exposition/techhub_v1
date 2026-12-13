@@ -122,7 +122,7 @@ If login fails, look at Supabase > Logs > Auth:
 
 ## 7. Prod, at the first release
 
-After `techhub.exposition.lk` and `/privacy` are live (setup-accounts §8):
+After `techhub.exposition.lk` and `/privacy` are live (`docs/runbooks/production-launch.md` C3):
 
 1. Prod app: set the privacy policy URL, add the single prod callback (step 4), verify (step 2).
 2. Prod Supabase: enable LinkedIn (OIDC) with the prod app's values (step 5).
