@@ -27,6 +27,13 @@ export type EventCard = EventSummary & {
   priceLkr: number | null;
   coverPath: string | null;
   hostHref: string | null;
+  /** Social signals on feed cards (UI spec §4). Optional: not every card query loads them. */
+  id?: string;
+  hostLogoPath?: string | null;
+  hostAvatarUrl?: string | null;
+  interestedCount?: number;
+  goingCount?: number;
+  commentCount?: number;
 };
 
 export type EventRouteStatus = "ok" | "gone" | "not_found";
@@ -161,9 +168,11 @@ export type RawCardRow = {
 };
 
 type RawFeedCardRow = RawCardRow & {
+  id: string;
   summary: string;
-  host_page: (NonNullable<RawCardRow["host_page"]> & { handle: string }) | null;
-  submitter: (NonNullable<RawCardRow["submitter"]> & { handle: string | null }) | null;
+  host_page: (NonNullable<RawCardRow["host_page"]> & { handle: string; logo_path: string | null }) | null;
+  submitter: (NonNullable<RawCardRow["submitter"]> & { handle: string | null; avatar_url: string | null }) | null;
+  comments: { id: string }[] | null;
   ends_at: string;
   type: string;
   subtype: string | null;
@@ -422,21 +431,63 @@ function mapDetailRow(
 export const EVENT_CARD_SELECT =
   "slug, title, starts_at, auto_approved, host_page:pages(name, verified), submitter:profiles!events_submitted_by_fkey(display_name, verified)";
 
-const FEED_CARD_SELECT = "slug, title, summary, starts_at, auto_approved, host_page:pages(handle, name, verified), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified), ends_at, type, subtype, tags, city, mode, price_lkr, cover_path, event_type:event_types(name), event_subtype:event_subtypes!events_subtype_fk(name), event_city:cities(name)";
+const FEED_CARD_SELECT = "id, slug, title, summary, starts_at, auto_approved, host_page:pages(handle, name, verified, logo_path), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified, avatar_url), ends_at, type, subtype, tags, city, mode, price_lkr, cover_path, event_type:event_types(name), event_subtype:event_subtypes!events_subtype_fk(name), event_city:cities(name), comments(id)";
+/** Cards show "99+" past this; keeps the embedded comment ids small. */
+const CARD_COMMENT_CAP = 100;
+
+
+/** FR-RX-3: public counts for a page of cards through the aggregate RPC, never the reactions table. */
+async function loadReactionCounts(ids: string[]): Promise<Map<string, { interested: number; going: number }>> {
+  const counts = new Map<string, { interested: number; going: number }>();
+  if (!ids.length) return counts;
+  const { data, error } = await createPublicClient().rpc("event_reaction_counts", { p_event_ids: ids });
+  if (error) {
+    console.error("event_reaction_counts failed:", error.message);
+    return counts;
+  }
+  for (const row of (data ?? []) as { event_id: string; interested: number; going: number }[]) {
+    counts.set(row.event_id, { interested: Number(row.interested), going: Number(row.going) });
+  }
+  return counts;
+}
+
+function mapFeedCardRow(row: RawFeedCardRow, counts: Map<string, { interested: number; going: number }>): EventCard {
+  const c = counts.get(row.id);
+  return {
+    ...mapCardRow(row),
+    id: row.id,
+    summary: row.summary,
+    endsAt: row.ends_at,
+    type: row.type,
+    typeName: row.event_type?.name ?? row.type,
+    subtype: row.subtype,
+    subtypeName: row.event_subtype?.name ?? row.subtype,
+    tags: row.tags ?? [],
+    city: row.event_city?.name ?? row.city,
+    mode: row.mode,
+    priceLkr: row.price_lkr,
+    coverPath: row.cover_path,
+    hostHref: row.host_page?.handle ? `/p/${row.host_page.handle}` : row.submitter?.handle ? `/u/${row.submitter.handle}` : null,
+    hostLogoPath: row.host_page ? row.host_page.logo_path : null,
+    hostAvatarUrl: row.host_page ? null : row.submitter?.avatar_url ?? null,
+    interestedCount: c?.interested ?? 0,
+    goingCount: c?.going ?? 0,
+    commentCount: row.comments?.length ?? 0,
+  };
+}
 
 export async function getSearchFeedCards(slugs: string[]): Promise<EventCard[]> {
   if (!slugs.length) return [];
-  const { data, error } = await createPublicClient().from("events").select(FEED_CARD_SELECT).in("slug", slugs).eq("status", "approved").is("removed_at", null);
+  const { data, error } = await createPublicClient().from("events").select(FEED_CARD_SELECT).in("slug", slugs).eq("status", "approved").is("removed_at", null)
+    // Visible comments only, capped per event (embedded-resource filters apply per parent row).
+    .eq("comments.hidden", false).limit(CARD_COMMENT_CAP, { referencedTable: "comments" });
   if (error) throw new Error(error.message);
   const rows = (data ?? []) as unknown as RawFeedCardRow[];
+  const counts = await loadReactionCounts(rows.map((row) => row.id));
   const bySlug = new Map(rows.map((row) => [row.slug, row]));
   return slugs.flatMap((slug) => {
     const row = bySlug.get(slug);
-    if (!row) return [];
-    return [{ ...mapCardRow(row), summary: row.summary, endsAt: row.ends_at, type: row.type,
-      typeName: row.event_type?.name ?? row.type, subtype: row.subtype, subtypeName: row.event_subtype?.name ?? row.subtype, tags: row.tags ?? [],
-      city: row.event_city?.name ?? row.city, mode: row.mode, priceLkr: row.price_lkr, coverPath: row.cover_path,
-      hostHref: row.host_page?.handle ? `/p/${row.host_page.handle}` : row.submitter?.handle ? `/u/${row.submitter.handle}` : null }];
+    return row ? [mapFeedCardRow(row, counts)] : [];
   });
 }
 
@@ -493,6 +544,8 @@ export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCu
     let query = createPublicClient()
       .from("events")
       .select(FEED_CARD_SELECT)
+      .eq("comments.hidden", false)
+      .limit(CARD_COMMENT_CAP, { referencedTable: "comments" })
       .eq("status", "approved")
       .is("cancelled_at", null)
       .is("removed_at", null)
@@ -522,22 +575,9 @@ export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCu
     }
 
     const rows = (data ?? []) as unknown as RawFeedCardRow[];
-    const events: EventCard[] = rows.slice(0, FEED_PAGE_SIZE).map((row) => ({
-      ...mapCardRow(row),
-      summary: row.summary,
-      endsAt: row.ends_at,
-      type: row.type,
-      typeName: row.event_type?.name ?? row.type,
-      subtype: row.subtype,
-      subtypeName: row.event_subtype?.name ?? row.subtype,
-      tags: row.tags ?? [],
-      city: row.event_city?.name ?? row.city,
-      mode: row.mode,
-      priceLkr: row.price_lkr,
-      coverPath: row.cover_path,
-      hostHref: row.host_page?.handle ? `/p/${row.host_page.handle}`
-        : row.submitter?.handle ? `/u/${row.submitter.handle}` : null,
-    }));
+    const pageRows = rows.slice(0, FEED_PAGE_SIZE);
+    const counts = await loadReactionCounts(pageRows.map((row) => row.id));
+    const events: EventCard[] = pageRows.map((row) => mapFeedCardRow(row, counts));
     const last = events.at(-1);
     return {
       events,
@@ -551,6 +591,37 @@ export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCu
     if (process.env.NEXT_PHASE === "phase-production-build") {
       return { events: [], nextCursor: undefined, followingState: undefined };
     }
+    throw err;
+  }
+}
+
+const HOME_ROWS_LIMIT = 120;
+
+/**
+ * Home rows (ISR, cookie-free): the next HOME_ROWS_LIMIT upcoming events with card signals, for
+ * the "this week" row and one row per event type.
+ */
+export async function getHomeRowEvents(): Promise<EventCard[]> {
+  try {
+    const { data, error } = await createPublicClient()
+      .from("events")
+      .select(FEED_CARD_SELECT)
+      .eq("comments.hidden", false)
+      .limit(CARD_COMMENT_CAP, { referencedTable: "comments" })
+      .eq("status", "approved")
+      .is("cancelled_at", null)
+      .is("removed_at", null)
+      .gt("ends_at", new Date().toISOString())
+      .order("starts_at", { ascending: true })
+      .order("slug", { ascending: true })
+      .limit(HOME_ROWS_LIMIT);
+    if (error) throw new Error(error.message);
+    const rows = (data ?? []) as unknown as RawFeedCardRow[];
+    const counts = await loadReactionCounts(rows.map((row) => row.id));
+    return rows.map((row) => mapFeedCardRow(row, counts));
+  } catch (err) {
+    console.error("getHomeRowEvents failed:", err);
+    if (process.env.NEXT_PHASE === "phase-production-build") return [];
     throw err;
   }
 }

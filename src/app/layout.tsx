@@ -12,6 +12,7 @@ import "./globals.css";
 import "./site-shell.css";
 import "./discovery.css";
 import "./app-shell.css";
+import "./social-feed.css";
 
 const satoshi = localFont({
   src: "./fonts/satoshi-variable.woff2",

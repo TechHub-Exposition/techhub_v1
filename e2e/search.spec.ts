@@ -22,7 +22,7 @@ test("public search renders a shareable filter and links to the institution page
 test("users can combine filters, revisit a copied URL, and reset their search", async ({ page, request }) => {
   test.setTimeout(90_000);
   // The redesigned feed shows a filter sidebar on the desktop viewport.
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/search", { waitUntil: "domcontentloaded" });
   await page.getByRole("searchbox", { name: "Search events" }).fill("");
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/\/search\?q=#upcoming$/, { timeout: 20_000 });

@@ -27,10 +27,11 @@ describe("listUpcomingEvents (FR-VER-1)", () => {
     gt: vi.fn().mockReturnThis(),
     or: vi.fn().mockReturnThis(),
     order: vi.fn().mockReturnThis(),
-    limit: vi.fn().mockImplementation(() => ({
-      data: mockRows,
-      error: null,
-    })),
+    // The comment embed's per-event cap ({ referencedTable }) keeps chaining; the page limit ends it.
+    limit: vi.fn().mockImplementation(function (this: unknown, _n: number, opts?: { referencedTable?: string }) {
+      return opts?.referencedTable ? this : { data: mockRows, error: null };
+    }),
+    rpc: vi.fn().mockResolvedValue({ data: [], error: null }),
   };
 
   it("correctly maps hostVerified for page-hosted events", async () => {
