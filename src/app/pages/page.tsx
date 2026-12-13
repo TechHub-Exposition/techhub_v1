@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Avatar } from "@/lib/avatar";
 import { canonicalUrl } from "@/lib/canonical";
+import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
 import { FollowButton, listApprovedPages, listFollowedPageIds, PAGE_TYPES } from "@/modules/pages";
@@ -39,6 +41,7 @@ export default async function PagesDirectoryPage({
     listFollowedPageIds(),
   ]);
   const followedSet = followedIds ? new Set(followedIds) : null;
+  const storageUrl = publicEnv().NEXT_PUBLIC_SUPABASE_URL;
 
   return (
     <div className="wrap flex flex-col gap-6 py-8">
@@ -91,17 +94,22 @@ export default async function PagesDirectoryPage({
           {pages.map((page) => (
             <article key={page.id} className="card flex flex-col justify-between gap-4">
               <div className="flex flex-col gap-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Link
-                    href={`/p/${page.handle}`}
-                    prefetch={false}
-                    className="flex items-center gap-1.5 text-lg font-semibold text-fg hover:text-gold-200"
-                  >
-                    {page.name} <VerifiedBadge verified={page.verified} />
+                <div className="flex items-center gap-3">
+                  <Link href={`/p/${page.handle}`} prefetch={false} tabIndex={-1} aria-hidden="true">
+                    <Avatar src={page.logoPath ? `${storageUrl}/storage/v1/object/public/${page.logoPath}` : null} name={page.name} size={48} />
                   </Link>
-                  <span className="text-xs text-fg-muted">
-                    {[p.types[page.type] ?? page.type, page.cityName].filter(Boolean).join(" · ")}
-                  </span>
+                  <div className="flex min-w-0 flex-col">
+                    <Link
+                      href={`/p/${page.handle}`}
+                      prefetch={false}
+                      className="flex items-center gap-1.5 text-lg font-semibold text-fg hover:text-gold-200"
+                    >
+                      {page.name} <VerifiedBadge verified={page.verified} />
+                    </Link>
+                    <span className="text-xs text-fg-muted">
+                      {[p.types[page.type] ?? page.type, page.cityName].filter(Boolean).join(" · ")}
+                    </span>
+                  </div>
                 </div>
                 <p className="text-sm text-fg-muted">{page.description}</p>
               </div>
