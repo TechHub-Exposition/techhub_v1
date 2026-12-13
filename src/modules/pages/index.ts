@@ -10,6 +10,7 @@ export {
   getRestrictedPage,
   listApprovedPages,
   listFollowedPageIds,
+  listMyApprovedPages,
   listMyPages,
   listMyPagesWithStatus,
   listPagesNeedingReconfirmation,
@@ -24,6 +25,7 @@ export {
 } from "./queries";
 
 export { FollowButton } from "./follow-button";
+export { PageSubmitEventLink } from "./page-submit-event-link";
 export { PagesToFollow } from "./pages-to-follow";
 export { PageMembersManager } from "./page-members-manager";
 export { listPageSitemapRows, type PageSitemapRow } from "./sitemap-queries";

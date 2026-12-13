@@ -32,6 +32,12 @@ select ok(has_column_privilege('anon', 'public.events', 'photo_album_url', 'SELE
 select ok(not has_column_privilege('anon', 'public.events', 'photo_album_url', 'UPDATE'),
   'anon cannot update photo_album_url');
 
+-- FR-ORG-3: users submit only under a page they manage; bob's inserts default to his page.
+insert into public.pages (id, handle, name, type, description, status, created_by, approved_at) values
+  ('21000000-0000-4000-8000-000000000001', 'bob_album_page', 'Bob Album Page', 'community', 'Bob''s page.',
+   'approved', '11000000-0000-4000-8000-000000000003', now());
+alter table public.events alter column host_page_id set default '21000000-0000-4000-8000-000000000001';
+
 -- As bob (unverified) ---------------------------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub": "11000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
 set local role authenticated;

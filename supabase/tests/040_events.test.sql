@@ -45,6 +45,9 @@ insert into public.events (id, type, subtype, topics, title, summary, descriptio
    '10000000-0000-4000-8000-000000000003', now());
 
 -- Insert as a user ----------------------------------------------------------------------------
+-- FR-ORG-3: users submit only under a page they manage, so bob's inserts below default to his page
+-- (this test's transaction rolls the default back). Host-less submissions are tested explicitly.
+alter table public.events alter column host_page_id set default '20000000-0000-4000-8000-000000000002';
 select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000003", "role": "authenticated"}', true);
 set local role authenticated;
 
@@ -54,6 +57,11 @@ select lives_ok($$
   values ('meetups', '{web}', 'Bob New Meetup', 'A brand new meetup submitted by bob.', now() + interval '3 days',
     now() + interval '3 days 2 hours', 'in_person', 'Hall', 'colombo', 'url', 'https://example.com/r') $$,
   'user can submit an event');
+select throws_ok($$
+  insert into public.events (type, topics, title, summary, starts_at, ends_at, mode, registration_mode, host_page_id)
+  values ('meetups', '{web}', 'Bob Just Me', 'A host-less event from a non-admin.', now() + interval '3 days',
+    now() + interval '3 days 2 hours', 'online', 'none', null) $$,
+  '42501', 'host_page_required', 'a non-admin cannot submit a host-less event (FR-ORG-3)');
 select is((select status from public.events where title = 'Bob New Meetup'), 'pending',
   'a user submission is pending (FR-SUB-3)');
 select is((select submitted_by from public.events where title = 'Bob New Meetup'),
@@ -171,6 +179,7 @@ select throws_ok($$
 select is((select count(*) from public.events where title like 'Bob%' and status = 'pending')::int, 3,
   'owner sees their pending events');
 reset role;
+alter table public.events alter column host_page_id drop default;
 select set_config('request.jwt.claims', '{"role": "anon"}', true);
 set local role anon;
 select is((select count(*) from public.events where status <> 'approved')::int, 0,
@@ -297,15 +306,16 @@ select is((select summary from public.events where id = '30000000-0000-4000-8000
 -- Trusted publishing (FR-VER-2)
 select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000002", "role": "authenticated"}', true);
 set local role authenticated;
-insert into public.events (type, topics, title, summary, starts_at, ends_at, mode, registration_mode)
-values ('meetups', '{web}', 'Alice Just Me', 'A verified account posting as just me.', now() + interval '4 days',
-  now() + interval '4 days 1 hour', 'online', 'none');
+-- FR-ORG-3: "Just me" events are admin-only now, even for a verified account.
+select throws_ok($$
+  insert into public.events (type, topics, title, summary, starts_at, ends_at, mode, registration_mode)
+  values ('meetups', '{web}', 'Alice Just Me', 'A verified account posting as just me.', now() + interval '4 days',
+    now() + interval '4 days 1 hour', 'online', 'none') $$,
+  '42501', 'host_page_required', 'a verified account cannot post a host-less event');
 insert into public.events (type, topics, title, summary, starts_at, ends_at, mode, registration_mode, host_page_id)
 values ('meetups', '{web}', 'Alice On Her Page', 'A verified page owner posting on the page.', now() + interval '4 days',
   now() + interval '4 days 1 hour', 'online', 'none', '20000000-0000-4000-8000-000000000001');
 reset role;
-select is((select status || '/' || auto_approved from public.events where title = 'Alice Just Me'), 'approved/true',
-  'a verified account''s event publishes immediately');
 select is((select status || '/' || auto_approved from public.events where title = 'Alice On Her Page'), 'approved/true',
   'a verified page owner''s event publishes immediately');
 select is((select count(*) from public.audit_log a join public.events e on e.id::text = a.target_id
@@ -346,7 +356,7 @@ insert into public.events (type, topics, title, summary, starts_at, ends_at, mod
 values ('meetups', '{web}', 'Admin Created', 'An event the admin creates directly.', now() + interval '4 days',
   now() + interval '4 days 1 hour', 'online', 'none');
 select is((select status from public.events where title = 'Admin Created'), 'approved', 'admin-created events are approved');
-select ok(exists (select 1 from public.published_without_review() where title = 'Alice Just Me' and trusted),
+select ok(exists (select 1 from public.published_without_review() where title = 'Alice On Her Page' and trusted),
   'the auto-published event is listed, flagged verified (FR-ADM-11)');
 select throws_ok($$ select public.unpublish_event('30000000-0000-4000-8000-000000000003', '') $$,
   '22023', 'reason_required', 'unpublish needs a reason');

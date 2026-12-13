@@ -9,6 +9,8 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('10000000-0000-4000-8000-000000000002', 'alice@test.local', '{"full_name": "Alice"}'),
   ('10000000-0000-4000-8000-000000000003', 'bob@test.local', '{"full_name": "Bob"}');
 insert into public.user_roles (user_id, role) values ('10000000-0000-4000-8000-000000000001', 'admin');
+-- FR-ORG-3: only organisers (and admins) create pages. Non-organisers are tested in 094.
+insert into public.user_roles (user_id, role) values ('10000000-0000-4000-8000-000000000002', 'organiser');
 insert into public.pages (id, handle, name, type, description, status, created_by, approved_at, logo_path) values
   ('20000000-0000-4000-8000-000000000001', 'bob_club', 'Bob Club', 'university_club', 'Approved page of bob.',
    'approved', '10000000-0000-4000-8000-000000000003', now(),

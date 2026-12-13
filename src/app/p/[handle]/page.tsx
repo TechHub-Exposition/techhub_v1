@@ -4,7 +4,7 @@ import { cache } from "react";
 import { canonicalUrl } from "@/lib/canonical";
 import { publicEnv } from "@/lib/env";
 import { getPageUpcomingCards, getPublicEventBySlug, listPageHostedEvents } from "@/modules/events";
-import { FollowButton, getPageFollowerCount, getPublicPage, listSeriesEditions, PageDetailView } from "@/modules/pages";
+import { FollowButton, getPageFollowerCount, PageSubmitEventLink, getPublicPage, listSeriesEditions, PageDetailView } from "@/modules/pages";
 
 export const revalidate = 3600;
 export function generateStaticParams() { return []; }
@@ -43,7 +43,13 @@ export default async function HostPage({ params }: PageProps<"/p/[handle]">) {
       storageUrl={publicEnv().NEXT_PUBLIC_SUPABASE_URL}
       events={events}
       upcomingCards={upcomingCards}
-      actions={<FollowButton pageId={host.id} initialCount={followerCount} />}
+      actions={
+        <div className="flex flex-wrap items-center gap-3">
+          <FollowButton pageId={host.id} initialCount={followerCount} />
+          {/* FR-ORG-3: owners and page admins only; checked in the browser, the page stays cached. */}
+          <PageSubmitEventLink pageId={host.id} handle={host.handle} />
+        </div>
+      }
       series={series}
     />
   );

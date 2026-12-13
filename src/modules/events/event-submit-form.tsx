@@ -118,12 +118,21 @@ const initialState: FormState = {
 export function EventSubmitForm({
   lookups,
   userId,
+  allowJustMe = false,
+  initialPageId,
 }: {
   lookups: SubmitFormLookups;
   userId: string;
+  /** FR-ORG-3: only Techhub admins may post an event with no host page. */
+  allowJustMe?: boolean;
+  /** Preselects the host page (from /submit?page=<handle>). */
+  initialPageId?: string;
 }) {
   const router = useRouter();
-  const [form, setForm] = useState<FormState>(initialState);
+  const [form, setForm] = useState<FormState>(() => ({
+    ...initialState,
+    host: initialPageId ?? (allowJustMe ? "me" : (lookups.myPages[0]?.id ?? "me")),
+  }));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -550,7 +559,7 @@ export function EventSubmitForm({
       {lookups.myPages.length > 0 && (
         <Field id="host" label={f.hostLabel}>
           <select id="host" className="input" value={form.host} onChange={(e) => set("host", e.target.value)}>
-            <option value="me">{f.hostJustMe}</option>
+            {allowJustMe && <option value="me">{f.hostJustMe}</option>}
             {lookups.myPages.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}

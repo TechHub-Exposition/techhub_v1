@@ -138,6 +138,17 @@ export async function listMyPages(): Promise<MyPage[]> {
   return (Array.isArray(data) ? data : [data]) as MyPage[];
 }
 
+/** FR-ORG-3: approved pages the caller is a member of: the only pages they can post events under. */
+export async function listMyApprovedPages(): Promise<MyPage[]> {
+  const supabase = await createUserClient();
+  const { data, error } = await supabase
+    .rpc("my_pages")
+    .select("id, handle, name, type")
+    .eq("status", "approved");
+  if (error || !data) return [];
+  return (Array.isArray(data) ? data : [data]) as MyPage[];
+}
+
 export type PageMember = {
   user_id: string;
   handle: string | null;
