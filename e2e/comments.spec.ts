@@ -73,6 +73,21 @@ test.describe("comments", () => {
     expect(rows[1].parent_id).not.toBeNull();
   });
 
+  test("signing in restores a draft without publishing it", async ({ page, context }) => {
+    const owner = await newUser("cmt-owner");
+    const user = await newUser("cmt-return");
+    const event = await newApprovedEvent("E2E Comment Return", owner.id);
+    await page.goto(`/e/${event.slug}`);
+    const composer = page.getByTestId("composer");
+    await composer.locator("textarea").fill("Keep this as a draft");
+    await composer.getByRole("button").click();
+    await expect(page.getByTestId("login-sheet")).toBeVisible();
+    await signInLocal(context, test.info(), user);
+    await page.reload();
+    await expect(composer.locator("textarea")).toHaveValue("Keep this as a draft");
+    expect(await sql`select 1 from public.comments where event_id = ${event.id}`).toHaveLength(0);
+  });
+
   test("the author can delete their own comment", async ({ page, context }) => {
     const submitter = await newUser("cmt-sub2");
     const commenter = await newUser("cmt-two");

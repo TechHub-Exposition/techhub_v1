@@ -17,9 +17,10 @@ export const PENDING_KEY = "techhub:pending-action";
 export const PENDING_TTL_MS = 15 * 60 * 1000;
 
 const pendingActionSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("follow"), pageId: z.uuid() }),
   z.object({
     kind: z.literal("reaction"),
-    eventId: z.uuid(),
+    eventId: z.guid(),
     reaction: z.enum(["interested", "going"]),
   }),
   z.object({
@@ -41,6 +42,7 @@ const storedSchema = z.object({
 /** What the caller may do with an action it takes back. */
 export type PendingReplay =
   | { mode: "replay"; action: Extract<PendingAction, { kind: "reaction" }> }
+  | { mode: "follow"; action: Extract<PendingAction, { kind: "follow" }> }
   | { mode: "restore-draft"; action: Extract<PendingAction, { kind: "comment-draft" }> };
 
 type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -80,6 +82,7 @@ export function takePendingAction(
   path: string,
   eventId: string,
   now = Date.now(),
+  kind?: PendingAction["kind"],
 ): PendingReplay | null {
   let raw: string | null;
   try {
@@ -106,7 +109,10 @@ export function takePendingAction(
     return null;
   }
   const { action } = stored.data;
-  if (action.eventId !== eventId) return null;
+  if (kind && action.kind !== kind) return null;
+  const target = action.kind === "follow" ? action.pageId : action.eventId;
+  if (target !== eventId) return null;
   clearPendingAction(storage);
+  if (action.kind === "follow") return { mode: "follow", action };
   return action.kind === "reaction" ? { mode: "replay", action } : { mode: "restore-draft", action };
 }

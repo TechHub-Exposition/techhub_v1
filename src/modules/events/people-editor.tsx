@@ -133,6 +133,7 @@ export function PeopleEditor({
                   id={`person-consent-${i}`}
                   type="checkbox"
                   className="shrink-0"
+                  required={Boolean(p.name.trim())}
                   checked={p.consent}
                   onChange={(e) => updatePerson(i, { consent: e.target.checked })}
                 />

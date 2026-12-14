@@ -31,6 +31,13 @@ describe("pending action (FR-AUTH-4)", () => {
     s = new MemoryStorage();
   });
 
+  it("preserves a reaction for a seeded event across login", () => {
+    const eventId = "00000000-0000-4000-c000-000000000011";
+    const action = { ...going, eventId };
+    expect(savePendingAction(s, action, "/", 1000)).toBe(true);
+    expect(takePendingAction(s, "/", eventId, 2000, "reaction")).toEqual({ mode: "replay", action });
+  });
+
   it("replays a reaction once, on the page it came from", () => {
     savePendingAction(s, going, "/e/meetup#comments", 1000);
     expect(takePendingAction(s, "/e/meetup", EVENT, 2000)).toEqual({ mode: "replay", action: going });
@@ -40,6 +47,17 @@ describe("pending action (FR-AUTH-4)", () => {
   it("never replays a comment: it only restores the draft", () => {
     savePendingAction(s, draft, "/e/meetup", 1000);
     expect(takePendingAction(s, "/e/meetup", EVENT, 2000)).toEqual({ mode: "restore-draft", action: draft });
+  });
+
+  it("keeps drafts for the composer and follows only the requested page once", () => {
+    savePendingAction(s, draft, "/e/meetup", 1000);
+    expect(takePendingAction(s, "/e/meetup", EVENT, 2000, "reaction")).toBeNull();
+    expect(takePendingAction(s, "/e/meetup", EVENT, 2000, "comment-draft")?.mode).toBe("restore-draft");
+    const action = { kind: "follow", pageId: EVENT } as const;
+    savePendingAction(s, action, "/pages", 1000);
+    expect(takePendingAction(s, "/pages", OTHER, 2000, "follow")).toBeNull();
+    expect(takePendingAction(s, "/pages", EVENT, 2000, "follow")).toEqual({ mode: "follow", action });
+    expect(takePendingAction(s, "/pages", EVENT, 2000, "follow")).toBeNull();
   });
 
   it("drops an action from another page or after the TTL", () => {

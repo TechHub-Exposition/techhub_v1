@@ -288,7 +288,7 @@ test.describe("admin panel", () => {
       const submit = page.getByRole("button", { name: "Submit event" });
       await expect(submit).toBeEnabled({ timeout: 15000 });
       await submit.click();
-      await expect(page.getByText("Published - your event is live.")).toBeVisible({ timeout: 10000 });
+      await expect(page.getByText("Your event is live")).toBeVisible({ timeout: 10000 });
 
       const [event] = await sql<{ status: string; submitted_by: string; auto_approved: boolean }[]>`
         select status, submitted_by, auto_approved from public.events where title = 'E2E Admin-Created Meetup'`;

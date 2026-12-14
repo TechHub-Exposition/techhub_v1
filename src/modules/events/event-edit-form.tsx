@@ -1,8 +1,10 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { startTransition, useState, type ReactNode } from "react";
+import { explainEventError } from "./event-form-error";
 import { messages } from "@/lib/messages/en";
 import { cancelEventAction, editEventAction } from "./actions";
+import type { LookupOption } from "./submit-queries";
 import type { EventDetail } from "./queries";
 import { fromSltInputValue, toSltInputValue } from "./slt-datetime";
 import { PeopleEditor } from "./people-editor";
@@ -125,12 +127,13 @@ function initialState(event: EventDetail): FormState {
 }
 
 /** FR-SUB-8, -9 (#30): the owner's edit form and cancel button. */
-export function EventEditForm({ event }: { event: EventDetail }) {
+export function EventEditForm({ event, cities }: { event: EventDetail; cities: LookupOption[] }) {
   const router = useRouter();
   const [form, setForm] = useState<FormState>(() => initialState(event));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [cancelError, setCancelError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [cancelled, setCancelled] = useState(Boolean(event.cancelledAt));
 
@@ -139,6 +142,8 @@ export function EventEditForm({ event }: { event: EventDetail }) {
   }
 
   function save() {
+    if (pending || cancelling || cancelled) return;
+    setCancelError(null);
     setPending(true);
     setError(null);
     setNotice(null);
@@ -214,12 +219,15 @@ export function EventEditForm({ event }: { event: EventDetail }) {
         starts_at: startsAt,
         ends_at: endsAt,
         mode: form.mode,
-        venue_name: form.venue_name,
-        address: form.address,
-        city: form.city,
-        online_url: form.online_url,
+        // Omit already-hidden fields on unrelated edits. Clear them when changing format.
+        ...(form.mode !== "online"
+          ? { venue_name: form.venue_name, address: form.address, city: form.city }
+          : event.mode !== "online" ? { venue_name: "", address: "", city: "" } : {}),
+        ...(form.mode !== "in_person"
+          ? { online_url: form.online_url }
+          : event.mode !== "in_person" ? { online_url: "" } : {}),
         registration_mode: form.registration_mode,
-        registration_url: form.registration_url,
+        registration_url: form.registration_mode === "url" ? form.registration_url : "",
         photo_album_url: form.photo_album_url,
         price_lkr: form.price_lkr === "" ? null : Number(form.price_lkr),
         capacity: form.capacity === "" ? null : Number(form.capacity),
@@ -233,26 +241,34 @@ export function EventEditForm({ event }: { event: EventDetail }) {
         orgs,
         prizes,
         faqs,
-      });
+      }).catch(() => ({ ok: false as const, error: messages.eventValidation.retry }));
       setPending(false);
       if (!result.ok) {
-        setError(result.error);
+        setError(explainEventError(result));
         return;
       }
-      setNotice(result.publishedWithoutReview ? f.saved : f.reReviewNotice);
+      // Before first approval the database can change the slug on a title/date edit.
+      // Refreshing the old URL would open a missing page.
+      if (result.slug !== event.slug) {
+        router.replace("/me/submissions");
+        return;
+      }
+      setNotice(result.status === "pending" ? f.reReviewNotice : f.saved);
       router.refresh();
     });
   }
 
   function cancelEvent() {
-    if (!window.confirm(f.cancelConfirm)) return;
+    if (pending || cancelling || cancelled || !window.confirm(f.cancelConfirm)) return;
+    setNotice(null);
+    setCancelError(null);
     setCancelling(true);
     setError(null);
     startTransition(async () => {
-      const result = await cancelEventAction({ eventId: event.id });
+      const result = await cancelEventAction({ eventId: event.id }).catch(() => null);
       setCancelling(false);
-      if (!result.ok) {
-        setError(result.error);
+      if (!result?.ok) {
+        setCancelError(result?.error ?? messages.errors.generic);
         return;
       }
       setCancelled(true);
@@ -263,7 +279,7 @@ export function EventEditForm({ event }: { event: EventDetail }) {
   return (
     <div className="flex flex-col gap-6">
       <form
-        className="card flex flex-col gap-5"
+        className="card event-form flex flex-col gap-5"
         onSubmit={(e) => {
           e.preventDefault();
           save();
@@ -274,6 +290,7 @@ export function EventEditForm({ event }: { event: EventDetail }) {
             id="title"
             className="input"
             value={form.title}
+            minLength={5}
             maxLength={120}
             required
             onChange={(e) => set("title", e.target.value)}
@@ -284,6 +301,7 @@ export function EventEditForm({ event }: { event: EventDetail }) {
             id="summary"
             className="input min-h-20"
             value={form.summary}
+            minLength={20}
             maxLength={300}
             required
             onChange={(e) => set("summary", e.target.value)}
@@ -336,7 +354,7 @@ export function EventEditForm({ event }: { event: EventDetail }) {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field id="venue_name" label={f.venueName}>
               <input
-                id="venue_name"
+                id="venue_name" required
                 className="input"
                 value={form.venue_name}
                 maxLength={120}
@@ -344,7 +362,13 @@ export function EventEditForm({ event }: { event: EventDetail }) {
               />
             </Field>
             <Field id="city" label={f.city} help={f.cityHelp}>
-              <input id="city" className="input" value={form.city} onChange={(e) => set("city", e.target.value)} />
+              <select id="city" required className="input" value={form.city} onChange={(e) => set("city", e.target.value)}>
+                <option value="">—</option>
+                {event.city && !cities.some((city) => city.slug === event.city) && (
+                  <option value={event.city}>{event.city}</option>
+                )}
+                {cities.map((city) => <option key={city.slug} value={city.slug}>{city.name}</option>)}
+              </select>
             </Field>
             <Field id="address" label={f.address}>
               <input
@@ -361,7 +385,7 @@ export function EventEditForm({ event }: { event: EventDetail }) {
           <Field id="online_url" label={f.onlineUrl}>
             <input
               id="online_url"
-              type="url"
+              type="url" pattern="https://.+"
               className="input"
               value={form.online_url}
               onChange={(e) => set("online_url", e.target.value)}
@@ -382,8 +406,8 @@ export function EventEditForm({ event }: { event: EventDetail }) {
         {form.registration_mode === "url" && (
           <Field id="registration_url" label={f.registrationUrl}>
             <input
-              id="registration_url"
-              type="url"
+              id="registration_url" required
+              type="url" pattern="https://.+"
               className="input"
               value={form.registration_url}
               onChange={(e) => set("registration_url", e.target.value)}
@@ -393,7 +417,7 @@ export function EventEditForm({ event }: { event: EventDetail }) {
         <Field id="photo_album_url" label={f.photoAlbumUrl}>
           <input
             id="photo_album_url"
-            type="url"
+            type="url" pattern="https://.+"
             className="input"
             value={form.photo_album_url}
             onChange={(e) => set("photo_album_url", e.target.value)}
@@ -482,7 +506,7 @@ export function EventEditForm({ event }: { event: EventDetail }) {
           </p>
         )}
 
-        <button type="submit" className="btn-primary self-start" disabled={pending}>
+        <button type="submit" className="btn-primary self-start" disabled={pending || cancelling || cancelled}>
           {pending ? f.saving : f.save}
         </button>
       </form>
@@ -491,11 +515,12 @@ export function EventEditForm({ event }: { event: EventDetail }) {
         <section className="card flex flex-col gap-3 border-danger/40">
           <h2 className="eyebrow text-danger">{f.dangerZone}</h2>
           {cancelled ? (
-            <p className="text-sm text-fg-muted">{f.cancelledNotice}</p>
+            <p role="status" className="text-sm text-fg-muted">{f.cancelledNotice}</p>
           ) : (
             <>
+              {cancelError && <p role="alert" className="text-sm text-danger">{cancelError}</p>}
               <p className="text-sm text-fg-muted">{f.cancelHelp}</p>
-              <button type="button" className="btn-danger self-start" disabled={cancelling} onClick={cancelEvent}>
+              <button type="button" className="btn-danger self-start" disabled={cancelling || pending} onClick={cancelEvent}>
                 {cancelling ? f.cancelling : f.cancelEvent}
               </button>
             </>

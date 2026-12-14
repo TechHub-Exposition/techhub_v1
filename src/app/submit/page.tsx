@@ -12,14 +12,17 @@ export const metadata: Metadata = { title: messages.submit.heading, robots: { in
 // Events are posted under a page the caller manages; only admins may post with no page. An account
 // with neither sees a notice instead of the form. The insert trigger and RLS enforce the same rule.
 export default async function SubmitPage({ searchParams }: PageProps<"/submit">) {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login?next=/submit");
-
-  const [lookups, rights, sp] = await Promise.all([getSubmitFormLookups(), getPublishingRights(), searchParams]);
-  const canSubmit = rights.isAdmin || lookups.myPages.length > 0;
+  const [user, sp] = await Promise.all([getCurrentUser(), searchParams]);
   const pageHandle = typeof sp.page === "string" ? sp.page.toLowerCase() : undefined;
+  if (!user) {
+    const target = pageHandle ? `/submit?page=${encodeURIComponent(pageHandle)}` : "/submit";
+    redirect(`/login?next=${encodeURIComponent(target)}`);
+  }
+
+  const [lookups, rights] = await Promise.all([getSubmitFormLookups(), getPublishingRights()]);
+  const canSubmit = rights.isAdmin || lookups.myPages.length > 0;
   const initialPageId = lookups.myPages.find((p) => p.handle === pageHandle)?.id;
-  const request = canSubmit ? null : await getMyOrganiserRequest();
+  const request = canSubmit || rights.isOrganiser || lookups.pageReview ? null : await getMyOrganiserRequest();
 
   return (
     <>
@@ -33,7 +36,7 @@ export default async function SubmitPage({ searchParams }: PageProps<"/submit">)
         {canSubmit ? (
           <EventSubmitForm lookups={lookups} userId={user.id} allowJustMe={rights.isAdmin} initialPageId={initialPageId} />
         ) : (
-          <PublishingNotice kind="event" request={request} />
+          <PublishingNotice kind="event" request={request} canCreate={rights.isOrganiser} pageReview={lookups.pageReview} />
         )}
       </div>
     </div>

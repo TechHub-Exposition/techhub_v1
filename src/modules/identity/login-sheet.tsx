@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { messages } from "@/lib/messages/en";
@@ -9,37 +9,24 @@ import {
   clearPendingAction,
   savePendingAction,
   takePendingAction,
-  type PendingAction,
   type PendingReplay,
 } from "./pending-action";
 
-/**
- * Client-side session state for cached public pages (NFR-PERF-3, SEC-14): the server HTML is the
- * same for every visitor, and this fills in who is logged in after hydration. Display only: it
- * makes no access decisions (RLS and Server Actions do).
- *
- * `undefined` while loading, `null` when logged out.
- */
-export type ClientUser = { id: string; name: string | null; avatarUrl: string | null } | null | undefined;
+import { AuthContext, useAuth, type ClientUser, type LoginIntent, type LoginSheetRequest } from "@/lib/auth-context";
+export { useAuth, type ClientUser, type LoginSheetRequest } from "@/lib/auth-context";
 
-export type LoginSheetRequest = {
-  /** Where to land after login. Defaults to the current page. Always passed through safeNextPath. */
-  next?: string;
-  /**
-   * FR-AUTH-4: what the user tried, handed back after login on the `next` page through
-   * usePendingAction. A reaction is replayed; a comment only comes back as a draft. Set it from
-   * the user's own click only, never from URL parameters (threat model E).
-   */
-  action?: PendingAction;
+// Some browsers block even reading the sessionStorage property. Keep that access
+// inside the pending-action helpers' try/catch blocks.
+const intentStorage = {
+  getItem: (key: string) => window.sessionStorage.getItem(key),
+  setItem: (key: string, value: string) => window.sessionStorage.setItem(key, value),
+  removeItem: (key: string) => window.sessionStorage.removeItem(key),
 };
 
-type AuthContextValue = {
-  user: ClientUser;
-  /** FR-AUTH-3: open the login sheet instead of navigating away. */
-  openLoginSheet: (request?: LoginSheetRequest) => void;
-};
-
-const AuthContext = createContext<AuthContextValue | null>(null);
+function takeAction(id: string, kind: LoginIntent["kind"]) {
+  const path = window.location.pathname + window.location.search;
+  return takePendingAction(intentStorage, path, id, Date.now(), kind)?.action ?? null;
+}
 
 function currentPath(): string {
   return window.location.pathname + window.location.search + window.location.hash;
@@ -47,6 +34,7 @@ function currentPath(): string {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<ClientUser>(undefined);
+  const [intent, setIntent] = useState<LoginIntent["kind"]>();
   const [next, setNext] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
@@ -82,8 +70,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const openLoginSheet = useCallback((request?: LoginSheetRequest) => {
     openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const target = safeNextPath(request?.next ?? currentPath());
-    if (request?.action) savePendingAction(window.sessionStorage, request.action, target);
-    else clearPendingAction(window.sessionStorage);
+    clearPendingAction(intentStorage);
+    const action = request?.action;
+    setIntent(action && savePendingAction(intentStorage, action, target) ? action.kind : undefined);
     setNext(target);
   }, []);
 
@@ -95,12 +84,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const onClose = useCallback(() => {
     // Closed without logging in: forget the action, so it can't fire on a later login.
-    clearPendingAction(window.sessionStorage);
+    clearPendingAction(intentStorage);
     setNext(null);
     openerRef.current?.focus();
   }, []);
 
-  const value = useMemo(() => ({ user, openLoginSheet }), [user, openLoginSheet]);
+  const value = useMemo(() => ({ user, openLoginSheet, takeAction }), [user, openLoginSheet]);
 
   return (
     <AuthContext.Provider value={value}>
@@ -122,7 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             <h2 id="login-sheet-title" className="text-xl font-bold text-fg">
               {messages.auth.sheetTitle}
             </h2>
-            <p className="mt-1 text-sm text-fg-muted">{messages.auth.sheetBody}</p>
+            <p className="mt-1 text-sm text-fg-muted">{intent ? messages.auth.intentHelp[intent] : messages.auth.sheetBody}</p>
           </div>
           {next !== null && <LoginForm next={next} />}
           {/* Last in DOM order so showModal() focuses "Continue with Google" first. */}
@@ -138,12 +127,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       </dialog>
     </AuthContext.Provider>
   );
-}
-
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>");
-  return ctx;
 }
 
 /**
@@ -193,7 +176,7 @@ export function usePendingAction(eventId: string, onTake: (replay: PendingReplay
   });
   useEffect(() => {
     if (!user) return;
-    const replay = takePendingAction(window.sessionStorage, window.location.pathname + window.location.search, eventId);
+    const replay = takePendingAction(intentStorage, window.location.pathname + window.location.search, eventId);
     if (replay) onTakeRef.current(replay);
   }, [user, eventId]);
 }

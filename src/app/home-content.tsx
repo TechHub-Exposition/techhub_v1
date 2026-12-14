@@ -19,15 +19,14 @@ export async function HomeContent({ feed }: { feed?: Parameters<typeof UpcomingF
         <UpcomingFeed {...feed} />
       ) : (
         <>
-          <h1 className="sr-only">{messages.home.headline}</h1>
           <HomeSocialFeed
             top={<InstitutionFeedSection />}
             aside={
               <>
                 <PagesToFollow />
                 <section className="home-panel home-panel-about" aria-labelledby="home-about-heading">
-                  <h2 id="home-about-heading">{messages.home.aboutHeading}</h2>
-                  <p>{messages.home.introStrip} <Link href="/about">{messages.home.whatIsTechhub}</Link></p>
+                  <h2 id="home-about-heading"><Link href="/about">{messages.home.whatIsTechhub}</Link></h2>
+                  <p>{messages.home.introStrip}</p>
                 </section>
               </>
             }

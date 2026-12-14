@@ -18,10 +18,10 @@ const WEEK_LIMIT = 5;
 const monthDay = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "Asia/Colombo" });
 const dayOfMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", timeZone: "Asia/Colombo" });
 
-/** Feed tabs: "For you" is this page; the rest are /feed filters (Following needs login there). */
+/** Feed tabs: "Upcoming" is this page; the rest are /feed filters (Following needs login there). */
 function FeedTabs() {
   const tabs: { label: string; href: string; current?: boolean }[] = [
-    { label: L.tabForYou, href: "/", current: true },
+    { label: L.tabUpcoming, href: "/", current: true },
     { label: L.tabFollowing, href: feedHref({ following: "1" }) },
     { label: L.thisWeek, href: feedHref({ date: "this-week" }) },
     { label: L.free, href: feedHref({ price: "free" }) },
@@ -36,23 +36,22 @@ function FeedTabs() {
   );
 }
 
-/** Stand-in for a post composer: events are the only posts, so it opens the submit form. */
 function SubmitPrompt() {
   return (
-    <div className="home-compose">
+    <LoginRequiredLink href="/submit" className="home-compose">
       <span className="home-compose-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
       </span>
-      <LoginRequiredLink href="/submit" className="home-compose-field">{L.composePrompt}</LoginRequiredLink>
-      <LoginRequiredLink href="/submit" className="home-compose-btn">{L.composeAction}</LoginRequiredLink>
-    </div>
+      <span className="home-compose-prompt">{L.composePrompt}</span>
+      <span className="home-compose-btn">{L.composeAction}</span>
+    </LoginRequiredLink>
   );
 }
 
 function ThisWeekPanel({ events }: { events: EventCard[] }) {
   // Late in the week the window can be empty: show what's next instead of an empty panel.
   const thisWeek = thisWeekEvents(events);
-  const week = (thisWeek.length ? thisWeek : events).slice(0, WEEK_LIMIT);
+  const week = (thisWeek.length ? thisWeek : events.filter((event) => !event.ongoing)).slice(0, WEEK_LIMIT);
   if (week.length === 0) return null;
   return (
     <section className="home-panel" aria-labelledby="home-week-heading">
@@ -88,8 +87,11 @@ export async function HomeSocialFeed({ top, aside }: { top?: ReactNode; aside?: 
   return (
     <div className="home-social">
       <div className="home-social-main">
-        <FeedTabs />
-        <SubmitPrompt />
+        <header className="home-social-heading">
+          <h1>{L.headline}</h1>
+          <FeedTabs />
+        </header>
+        <div className="home-compose-inline"><SubmitPrompt /></div>
         {top}
         <section id="upcoming" className="home-posts" aria-labelledby="home-posts-heading">
           <h2 id="home-posts-heading" className="sr-only">{L.upcoming}</h2>
@@ -101,6 +103,7 @@ export async function HomeSocialFeed({ top, aside }: { top?: ReactNode; aside?: 
       </div>
       <aside className="home-social-aside" aria-label={L.asideLabel}>
         <ThisWeekPanel events={events} />
+        <SubmitPrompt />
         {aside}
       </aside>
     </div>

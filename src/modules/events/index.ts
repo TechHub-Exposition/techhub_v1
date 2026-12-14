@@ -51,7 +51,7 @@ export {
   type ScheduleItemInput,
   type ActionResult,
 } from "./schemas";
-export { getSubmitFormLookups, type SubmitFormLookups, type EventTypeOption } from "./submit-queries";
+export { getSubmitFormLookups, listEventCities, type SubmitFormLookups, type EventTypeOption } from "./submit-queries";
 export { EventSubmitForm } from "./event-submit-form";
 export {
   EVENT_CSV_COLUMNS,

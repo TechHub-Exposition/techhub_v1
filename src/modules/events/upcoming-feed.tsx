@@ -7,7 +7,7 @@ import { FeedCards } from "./feed-cards";
 import { FeedContinuation } from "./feed-continuation";
 import { feedHref, type FeedCursor, type FeedFilters } from "./feed-params";
 import { getSearchFeedCards, getUpcomingFeed } from "./queries";
-import { loadEventSearchOptions, searchPublicEvents } from "./search-queries";
+import { loadEventSearchOptions, searchPublicEvents, type EventSearchOptions } from "./search-queries";
 import { eventSearchHref, type EventSearch } from "./search-params";
 import { WeekendRail } from "./weekend-rail";
 
@@ -25,6 +25,45 @@ const chips = [
   { label: labels.conference, filters: { type: "conferences" } },
 ] satisfies { label: string; filters: FeedFilters }[];
 
+function quickFilters(filters: FeedFilters) {
+  return chips.map((chip) => {
+    const selected = Object.entries(chip.filters).every(([key, value]) => filters[key as keyof FeedFilters] === value);
+    const next = { ...filters, ...chip.filters };
+    if (selected) {
+      for (const key of Object.keys(chip.filters)) delete next[key as keyof FeedFilters];
+    }
+    if ("type" in chip.filters) delete next.subtype;
+    return { id: chip.label, label: chip.label, selected, href: feedHref(next) };
+  });
+}
+
+function searchFilters(search: EventSearch, options: EventSearchOptions | null) {
+  const active = [];
+  const names = {
+    type: options?.types, subtype: options?.subtypes.filter((item) => item.type === search.type),
+    topic: options?.topics, city: options?.cities, institution: options?.institutions,
+  };
+  for (const key of ["date", "mode", "price", "type", "subtype", "topic", "city", "institution", "past"] as const) {
+    const value = search[key];
+    if (!value) continue;
+    const next = { ...search, after: undefined, afterId: undefined };
+    delete next[key];
+    if (key === "type") delete next.subtype;
+    if (key === "date") {
+      delete next.from;
+      delete next.to;
+    }
+    let label: string = value;
+    if (key === "mode" && search.mode) label = messages.search.modes[search.mode];
+    else if (key === "date" && search.date) label = messages.search.dates[search.date];
+    else if (key === "price") label = labels.free;
+    else if (key === "past") label = messages.search.past;
+    else if (key in names) label = names[key as keyof typeof names]?.find((item) => item.slug === value)?.name ?? value;
+    active.push({ id: key, label, selected: true, href: eventSearchHref(next) });
+  }
+  return active;
+}
+
 export async function UpcomingFeed({
   filters = {},
   cursor,
@@ -40,7 +79,6 @@ export async function UpcomingFeed({
   search?: EventSearch;
   invalidSearch?: boolean;
 }) {
-  const { type } = filters;
   const [feedPage, searchOptions] = await Promise.all([
     search || invalidSearch ? Promise.resolve(null) : initialPage ?? getUpcomingFeed(filters, cursor),
     loadEventSearchOptions(),
@@ -52,31 +90,25 @@ export async function UpcomingFeed({
   const currentHref = feedHref(filters);
   const env = publicEnv();
   const urls = { storageUrl: env.NEXT_PUBLIC_SUPABASE_URL };
-  const visibleChips: { label: string; filters: FeedFilters }[] = [{ label: labels.allEvents, filters: {} }, ...chips];
+  const visibleChips = search ? searchFilters(search, searchOptions) : quickFilters(filters).sort((a, b) => Number(b.selected) - Number(a.selected));
 
   return (
     <section id="upcoming" aria-labelledby="feed-heading" className="discovery discovery-feed wrap">
       <header className="feed-heading">
-        <h2 id="feed-heading">{labels.upcoming}</h2>
+        <h2 id="feed-heading">{search ? messages.search.heading : labels.upcoming}</h2>
+        {events.length > 0 && <span>{labels.shownEvents(events.length, Boolean(nextCursor || searchResult?.next))}</span>}
       </header>
-      <FeedDisplay key={search ? eventSearchHref(search) : currentHref} options={searchOptions} search={search} filters={filters}>
-      {!type && <nav aria-label={labels.filters} className="feed-filters">
-        {visibleChips.map((chip) => {
-          const href = feedHref(chip.filters);
-          const active = href === currentHref;
-          const target = active ? "/" : href;
-          return (
-            <Link
-              key={href}
-              href={target} scroll={false}
-              prefetch={false}
-              aria-current={active ? "true" : undefined}
-              className="feed-filter"
-            >
-              {chip.label}
-            </Link>
-          );
-        })}
+      <FeedDisplay options={searchOptions} search={search} filters={filters}>
+      {visibleChips.length > 0 && <nav aria-label={labels.filters} className="feed-filters">
+        <Link href={search ? eventSearchHref({ q: search.q }) : "/"} className="feed-filter" prefetch={false}>
+          {search ? messages.search.clear : labels.allEvents}
+        </Link>
+        {visibleChips.map((chip) => (
+          <Link key={chip.id} href={chip.href} scroll={false} prefetch={false}
+            aria-current={chip.selected ? "true" : undefined} className="feed-filter">
+            {chip.label}{chip.selected && <span aria-hidden="true">×</span>}
+          </Link>
+        ))}
       </nav>}
       {searchResult?.landing && <Link href={searchResult.landing} prefetch={false} className="font-medium text-gold-200 underline">{messages.search.landing}</Link>}
       <div className={showWeekend ? "feed-layout feed-layout-with-rail" : "feed-layout"} role="region" aria-label={messages.search.results}>
@@ -108,7 +140,7 @@ export async function UpcomingFeed({
               <p>{labels.followingEmpty}</p>
               <Link href="/pages" prefetch={false}>{labels.browsePages}</Link>
             </div>
-          ) : search && !searchResult ? <p role="status">{messages.search.unavailable}</p> : <EmptyEvents filtered={Boolean(search) || currentHref !== "/"} href="/#upcoming" />
+          ) : search && !searchResult ? <p role="status">{messages.search.unavailable}</p> : <EmptyEvents filtered={Boolean(search) || currentHref !== "/"} href={search ? "/search" : "/#upcoming"} />
         )}
         {showWeekend && <WeekendRail />}
       </div>

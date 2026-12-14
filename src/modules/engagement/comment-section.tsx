@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { startTransition, useEffect, useMemo, useState } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/lib/auth-context";
 import { Avatar } from "@/lib/avatar";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { formatEventDateTimeSlt, formatRelativeTime } from "@/lib/format-slt";
@@ -18,18 +19,13 @@ import { COMMENT_REPORT_REASONS, type CommentReportReason } from "./reports";
 const m = messages.comments;
 const VISIBLE_WHEN_LOGGED_OUT = 3;
 
-/**
- * FR-CMT-1..11: comments on the event detail page. Checks the session itself rather than
- * identity's shared AuthProvider/pending-action replay (see report-button.tsx: a "use client"
- * file outside identity that imports its barrel pulls in identity's server-only files too, and
- * Next refuses to build), and refetches public.list_comments() after any mutation rather than
- * trying to keep a fully accurate local cache of hidden/organiser/admin state.
- */
 export function CommentSection({ eventId, initialComments }: { eventId: string; initialComments: CommentRow[] }) {
   const [comments, setComments] = useState(initialComments);
-  const [loggedIn, setLoggedIn] = useState<boolean | undefined>(undefined);
-  const [myId, setMyId] = useState<string | null>(null);
-  const [canModerate, setCanModerate] = useState(false);
+  const { user } = useAuth();
+  const loggedIn = user === undefined ? undefined : Boolean(user);
+  const myId = user?.id ?? null;
+  const [moderator, setModerator] = useState<{ userId: string; eventId: string } | null>(null);
+  const canModerate = moderator?.userId === myId && moderator?.eventId === eventId;
 
   useEffect(() => {
     let cancelled = false;
@@ -38,21 +34,15 @@ export function CommentSection({ eventId, initialComments }: { eventId: string; 
     supabase.rpc("list_comments", { p_event_id: eventId }).then(({ data }) => {
       if (!cancelled && data) setComments((data as RawListCommentsRow[]).map(mapCommentRow));
     });
-    supabase.auth.getClaims().then(({ data }) => {
-      if (cancelled) return;
-      const sub = data?.claims?.sub ?? null;
-      setLoggedIn(!!sub);
-      setMyId(sub);
-      if (sub) {
-        supabase.rpc("can_moderate_event_comments", { p_event_id: eventId }).then(({ data: can }) => {
-          if (!cancelled) setCanModerate(can === true);
-        });
-      }
-    });
+    if (myId) {
+      supabase.rpc("can_moderate_event_comments", { p_event_id: eventId }).then(({ data }) => {
+        if (!cancelled) setModerator(data === true ? { userId: myId, eventId } : null);
+      });
+    }
     return () => {
       cancelled = true;
     };
-  }, [eventId]);
+  }, [eventId, myId]);
 
   async function refresh() {
     const { data } = await createBrowserSupabase().rpc("list_comments", { p_event_id: eventId });
@@ -66,11 +56,9 @@ export function CommentSection({ eventId, initialComments }: { eventId: string; 
   return (
     <section className="card flex flex-col gap-4">
       <h2 className="text-lg font-semibold text-fg">{m.sectionHeading}</h2>
-      {loggedIn ? (
-        <Composer eventId={eventId} parentId={null} onPosted={refresh} />
-      ) : loggedIn === false ? (
-        <LoginLink />
-      ) : null}
+      {loggedIn !== undefined && (
+        <Composer eventId={eventId} parentId={null} onPosted={refresh} guest={!loggedIn} />
+      )}
       <ul className="flex flex-col gap-4">
         {visibleTopLevel.map((c) => (
           <li key={c.id} className="flex flex-col gap-3">
@@ -116,16 +104,6 @@ function loginHref() {
   return `/login?next=${encodeURIComponent(target)}`;
 }
 
-// Rendered only once loggedIn === false, which the parent only sets from an effect after mount,
-// so by the time either of these renders, this is already running client-side - window exists.
-function LoginLink() {
-  return (
-    <Link href={loginHref()} className="nav-link text-sm text-gold-400 underline hover:text-gold-200">
-      {m.loginToCommentPrompt}
-    </Link>
-  );
-}
-
 function LoginLinkInline({ total }: { total: number }) {
   return (
     <Link href={loginHref()} className="underline hover:text-gold-200">
@@ -139,17 +117,35 @@ function Composer({
   parentId,
   onPosted,
   onCancel,
+  guest = false,
 }: {
+  guest?: boolean;
   eventId: string;
   parentId: string | null;
   onPosted: () => void;
   onCancel?: () => void;
 }) {
   const [body, setBody] = useState("");
+  const { openLoginSheet, takeAction } = useAuth();
+  const restoreDraft = useCallback((input: HTMLTextAreaElement | null) => {
+    if (!input || guest || parentId) return;
+    const draft = takeAction(eventId, "comment-draft");
+    if (draft?.kind === "comment-draft") {
+      setBody(draft.body);
+      input.focus();
+    }
+  }, [guest, parentId, eventId, takeAction]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function submit() {
+    if (guest) {
+      openLoginSheet({
+        next: window.location.pathname + window.location.search + "#comments",
+        action: body.trim() ? { kind: "comment-draft", eventId, parentId, body } : undefined,
+      });
+      return;
+    }
     if (!body.trim()) return;
     setPending(true);
     setError(null);
@@ -170,6 +166,8 @@ function Composer({
     <div className="flex flex-col gap-2" data-testid={parentId ? "reply-composer" : "composer"}>
       {error ? <p className="text-sm text-danger">{error}</p> : null}
       <textarea
+        ref={restoreDraft}
+        aria-label={parentId ? m.replyPlaceholder : m.composerPlaceholder}
         className="input"
         rows={parentId ? 2 : 3}
         maxLength={2000}
@@ -184,8 +182,8 @@ function Composer({
             {m.cancel}
           </button>
         ) : null}
-        <button type="button" className="btn-solid" onClick={submit} disabled={pending || !body.trim()}>
-          {pending ? m.posting : m.post}
+        <button type="button" className="btn-solid" onClick={submit} disabled={pending || (!guest && !body.trim())}>
+          {guest ? m.loginToCommentPrompt : pending ? m.posting : m.post}
         </button>
       </div>
     </div>
