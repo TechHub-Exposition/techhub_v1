@@ -416,11 +416,11 @@ All true before tagging:
 
 - [ ] B4 smoke test passes on the commit you are about to tag (check dev too).
 - [ ] At least one admin can approve events and pages in prod (C1); C2 content is in.
-- [ ] Legal copy reviewed by the lead: `/privacy`, `/terms`, `/guidelines` (NFR-PRIV-4, #38).
-- [ ] `privacy@exposition.lk` delivers (A9).
+- [x] Legal copy reviewed by the lead: `/privacy`, `/terms`, `/guidelines` (NFR-PRIV-4, #38).
+- [x] `privacy@exposition.lk` delivers (A9).
 - [ ] Backups green for 3 consecutive days (NFR-REL-1) and the restore drill logged (C8).
 - [ ] UptimeRobot and the quota alert are live (A10, C6); status emails send (C10).
-- [ ] LinkedIn works in prod, or you decide to launch Google-only and say so (C3).
+- [x] LinkedIn works in prod, or you decide to launch Google-only and say so (C3).
 - [ ] Workers Logs in Sasi's account: `exceededCpu` (1102) rate since `v0.1.0` is one you accept
       (Workers Free decision, 2026-12-13).
 
