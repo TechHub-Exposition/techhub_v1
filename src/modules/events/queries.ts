@@ -16,6 +16,7 @@ export type EventSummary = {
 
 export type EventCard = EventSummary & {
   summary?: string;
+  ongoing?: boolean;
   endsAt: string;
   type: string;
   typeName: string;
@@ -462,10 +463,12 @@ async function loadReactionCounts(ids: string[]): Promise<Map<string, { interest
 
 function mapFeedCardRow(row: RawFeedCardRow, counts: Map<string, { interested: number; going: number }>): EventCard {
   const c = counts.get(row.id);
+  const now = Date.now();
   return {
     ...mapCardRow(row),
     id: row.id,
     summary: row.summary,
+    ongoing: Date.parse(row.starts_at) < now && now < Date.parse(row.ends_at),
     endsAt: row.ends_at,
     type: row.type,
     typeName: row.event_type?.name ?? row.type,
@@ -562,9 +565,9 @@ export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCu
 
     if (followedIds) query = query.in("host_page_id", followedIds);
 
-    if (filters.date === "this-week") query = query.lt("starts_at", sriLankaWeekEnd(now));
+    if (filters.date === "this-week") query = query.gte("starts_at", nowIso).lt("starts_at", sriLankaWeekEnd(now));
     if (weekend) query = query.lt("starts_at", weekend.end);
-    if (filters.price === "free") query = query.or("price_lkr.is.null,price_lkr.eq.0");
+    if (filters.price === "free") query = query.eq("price_lkr", 0);
     if (filters.city) query = query.eq("city", filters.city);
     if (filters.mode === "online") query = query.in("mode", ["online", "hybrid"]);
     if (filters.type) query = query.eq("type", filters.type);

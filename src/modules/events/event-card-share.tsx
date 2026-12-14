@@ -12,7 +12,7 @@ export function EventShareMenu({
 }: {
   title: string;
   url: string;
-  variant?: "card" | "detail";
+  variant?: "card" | "detail" | "feed";
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useDismissEventAction(menuOpen, () => setMenuOpen(false));
@@ -49,9 +49,14 @@ export function EventShareMenu({
     }
   }
 
-  if (variant === "card") {
+  if (variant !== "detail") {
     return (
-      <div ref={menuRef} className="event-action" data-open={menuOpen} onKeyDown={(event) => { if (event.key === "Escape") { setMenuOpen(false); (event.currentTarget.querySelector(".event-action-trigger") as HTMLButtonElement | null)?.focus(); } }}>
+      <div ref={menuRef} className={variant === "feed" ? "event-action event-action--feed" : "event-action"} data-open={menuOpen} onKeyDown={(event) => {
+        if (event.key === "Escape" && menuOpen) {
+          setMenuOpen(false);
+          triggerRef.current?.focus();
+        }
+      }}>
         <button ref={triggerRef} type="button" className="event-action-trigger" aria-expanded={menuOpen} aria-label={labels.shareLabel(title)} onClick={onShareClick}>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4" /></svg>
         </button>
@@ -67,15 +72,9 @@ export function EventShareMenu({
     );
   }
 
-  const triggerClass =
-    variant === "detail"
-      ? "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line-strong px-4 py-2 text-sm font-medium text-fg-soft transition hover:border-line-gold hover:text-gold-200"
-      : "inline-flex min-h-11 cursor-pointer items-center rounded-md px-3 text-sm text-gold-200 hover:bg-gold-400/10";
+  const triggerClass = "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line-strong px-4 py-2 text-sm font-medium text-fg-soft transition hover:border-line-gold hover:text-gold-200";
 
-  const menuClass =
-    variant === "detail"
-      ? "mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface-2 p-2"
-      : "flex flex-wrap items-center gap-1 px-1 pb-1";
+  const menuClass = "mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface-2 p-2";
 
   const itemClass =
     "inline-flex min-h-11 cursor-pointer items-center rounded px-2 text-sm text-fg-soft hover:underline";

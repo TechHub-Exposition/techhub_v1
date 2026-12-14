@@ -60,7 +60,7 @@ test.describe("event edit and cancel", () => {
       await page.getByLabel("Title").fill("E2E Edit Event Title Edit, Updated");
       await page.getByRole("button", { name: "Save changes" }).click();
       await expect(
-        page.getByText("This change will send the event back for review before it's public again."),
+        page.getByText("Changes saved. Your event is awaiting review and will be public once approved."),
       ).toBeVisible();
 
       const [row] = await sql<{ status: string }[]>`select status from public.events where id = ${event.id}`;

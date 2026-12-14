@@ -73,6 +73,9 @@ export default async function MySubmissionsPage() {
                 <p className="meta-mono">
                   {formatEventDate(s.startsAt)} · {messages.submissions.submitted} {formatEventDate(s.submittedAt)}
                 </p>
+                {s.status === "pending" && (
+                  <p className="text-sm text-fg-muted">{messages.submissions.awaitingReview}</p>
+                )}
                 {s.reason && (
                   <p className="text-sm text-fg-body" data-testid="submission-reason">
                     <span className="font-semibold text-fg">{messages.submissions.reason}:</span> {s.reason}
@@ -81,7 +84,7 @@ export default async function MySubmissionsPage() {
                 <div className="flex flex-wrap items-center gap-4">
                   {(s.status === "pending" || s.status === "approved" || s.status === "rejected") && (
                     <Link href={eventEditPath(s.slug)} prefetch={false} className="nav-link self-start !px-0">
-                      {messages.submissions.edit}
+                      {s.status === "rejected" ? messages.submissions.revise : messages.submissions.edit}
                     </Link>
                   )}
                   {s.status !== "removed" && (

@@ -42,11 +42,14 @@ test.describe("event submission form", () => {
       await page.getByLabel("Starts").fill("2026-12-22T18:00");
       await page.getByLabel("Ends").fill("2026-12-22T20:00");
       await page.getByLabel("Format").selectOption("online");
+      await page.getByLabel("Registration", { exact: true }).selectOption("url");
+      await page.getByLabel("Registration link").fill("https://example.com/registration");
       await page.getByLabel("Registration", { exact: true }).selectOption("none");
       await page.getByRole("checkbox", { name: "AI & Machine Learning" }).check();
 
       await page.getByRole("button", { name: "Add a person" }).click();
       await page.getByLabel("Name").fill("Nimali Perera");
+      await page.getByLabel(messages.submit.personConsent).check();
 
       // The Turnstile widget calls back on its own with the always-passes test site key; wait for
       // the submit button to stop being disabled instead of racing a fixed timeout.
@@ -54,8 +57,9 @@ test.describe("event submission form", () => {
       await expect(submit).toBeEnabled({ timeout: 15000 });
       await submit.click();
 
-      await expect(page.getByText("Submitted - usually reviewed within 24 hours.")).toBeVisible({ timeout: 10000 });
+      await expect(page.getByText("Submitted for review")).toBeVisible({ timeout: 10000 });
 
+      await expect(page.getByRole("link", { name: "Preview event" })).toHaveAttribute("href", /^\/me\/events\//);
       const [event] = await sql<{ id: string; status: string; title: string }[]>`
         select id, status, title from public.events where title = 'E2E Submitted Meetup'`;
       expect(event.status).toBe("pending");
@@ -74,6 +78,26 @@ test.describe("event submission form", () => {
       await cleanup`delete from public.pages where handle = ${pageHandle}`;
       await cleanup`delete from auth.users where id = ${user.id}`;
       await cleanup.end();
+    }
+  });
+
+  test("an approved organiser goes to page creation, then sees page review progress", async ({ page, context }, testInfo) => {
+    const user = await createLocalUser(sql, { prefix: "evt-organiser" });
+    const handle = `e2e_${user.id.slice(0, 8)}`;
+    try {
+      await sql`insert into public.user_roles (user_id, role) values (${user.id}, 'organiser')`;
+      await signInLocal(context, testInfo, user);
+      await page.goto("/submit");
+      const notice = page.getByTestId("publishing-notice");
+      await expect(notice.getByRole("link", { name: messages.organiser.createPageCta })).toHaveAttribute("href", "/me/pages");
+      await sql`insert into public.pages (handle, name, type, description, status, created_by)
+        values (${handle}, 'Review Club', 'community', 'A page waiting for review.', 'pending', ${user.id})`;
+      await page.reload();
+      await expect(notice).toContainText(messages.organiser.pageStep.pending.title);
+      await expect(notice.getByRole("link")).toHaveAttribute("href", "/me/pages");
+    } finally {
+      await sql`delete from public.pages where handle = ${handle}`;
+      await sql`delete from auth.users where id = ${user.id}`;
     }
   });
 

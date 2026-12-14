@@ -77,7 +77,8 @@ export function SiteRail({ profile, homeBadge }: { profile: ReactNode; homeBadge
         <NavIcon name="pages" /><span className="app-rail-label">{messages.nav.pages}</span>
       </Link>
       <div className="app-rail-link-slot" data-current={section === "profile" || undefined}>{profile}</div>
-      <p className="app-rail-heading app-rail-label">{messages.nav.eventTypesHeading}</p>
+      <details className="app-rail-categories" open>
+        <summary className="app-rail-heading">{messages.nav.eventTypesHeading}</summary>
       <div className="app-rail-types">
         {eventTypes.map((type) => (
           <Link key={type.slug} className="app-rail-link app-rail-type" href={`/events/${type.slug}`} prefetch={false} aria-current={pathname.startsWith(`/events/${type.slug}`) ? "page" : undefined} title={type.label}>
@@ -86,6 +87,7 @@ export function SiteRail({ profile, homeBadge }: { profile: ReactNode; homeBadge
           </Link>
         ))}
       </div>
+      </details>
     </nav>
   );
 }

@@ -3,15 +3,38 @@
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { messages } from "@/lib/messages/en";
-import { searchDates, searchModes, type EventSearch } from "./search-params";
-import type { FeedFilters } from "./feed-params";
+import { eventSearchHref, searchDates, searchModes, type EventSearch } from "./search-params";
+import { feedHref, type FeedFilters } from "./feed-params";
 import type { EventSearchOptions } from "./search-queries";
+
+function dateForSearch(date: FeedFilters["date"]) {
+  if (date === "this-week") return "week";
+  if (date === "this-weekend") return "weekend";
+  return "";
+}
 
 export function FeedDisplay({ children, options, search, filters = {} }: { children: ReactNode; options: EventSearchOptions | null; search?: EventSearch; filters?: FeedFilters }) {
   const [view, setView] = useState<"card" | "list">("card");
+  const resultKey = search ? eventSearchHref(search) : feedHref(filters);
+
+  return (
+    <div className="feed-display" data-view={view}>
+      <FeedControls key={resultKey} options={options} search={search} filters={filters} view={view} setView={setView} />
+      <div className="feed-results">{children}</div>
+    </div>
+  );
+}
+
+function FeedControls({ options, search, filters, view, setView }: {
+  options: EventSearchOptions | null;
+  search?: EventSearch;
+  filters: FeedFilters;
+  view: "card" | "list";
+  setView: (view: "card" | "list") => void;
+}) {
   const [query, setQuery] = useState(search?.q ?? "");
   const [type, setType] = useState(search?.type ?? filters.type ?? "");
-  const [date, setDate] = useState<string>(search?.date ?? (filters.date === "this-week" ? "week" : filters.date === "this-weekend" ? "weekend" : ""));
+  const [date, setDate] = useState<string>(search?.date ?? dateForSearch(filters.date));
   const dialog = useRef<HTMLDialogElement>(null);
   const labels = messages.home;
   const fields = options ? [
@@ -21,13 +44,17 @@ export function FeedDisplay({ children, options, search, filters = {} }: { child
   ] as const : [];
 
   return (
-    <div className="feed-display" data-view={view}>
+    <>
       <div className="feed-toolbar">
         <form action="/search#upcoming" method="get" role="search" className="feed-toolbar-search">
           <label className="sr-only" htmlFor="toolbar-search">{messages.search.heading}</label>
           <button type="submit" aria-label={labels.search}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4 4" /></svg></button>
           <input id="toolbar-search" type="search" name="q" maxLength={200} placeholder={messages.search.placeholder} value={query} onChange={(event) => setQuery(event.target.value)} />
-          {type && <input type="hidden" name="type" value={type} />}
+          {Object.entries(search ?? filters).map(([name, value]) => {
+            if (!value || ["q", "after", "afterId", "following"].includes(name)) return null;
+            const applied = name === "date" && !search ? dateForSearch(filters.date) : value;
+            return <input key={name} type="hidden" name={name} value={applied} />;
+          })}
         </form>
         <button type="button" className="feed-toolbar-filter" onClick={() => dialog.current?.showModal()}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16M9 4v6m6-1v6m-7-1v6" /></svg><span>{labels.filterButton}</span></button>
         <div className="feed-view-switch" role="group" aria-label={labels.viewOptions}>
@@ -67,7 +94,6 @@ export function FeedDisplay({ children, options, search, filters = {} }: { child
           <footer><Link href="/search#upcoming">{messages.search.clear}</Link><button type="submit">{labels.applyFilters}</button></footer>
         </form>
       </aside>
-      <div className="feed-results">{children}</div>
-    </div>
+    </>
   );
 }

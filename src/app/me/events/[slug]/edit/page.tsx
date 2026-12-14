@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { messages } from "@/lib/messages/en";
-import { EventEditForm, canEditEvent, getRestrictedEventBySlug } from "@/modules/events";
+import { EventEditForm, canEditEvent, getRestrictedEventBySlug, listEventCities } from "@/modules/events";
 
 export const metadata: Metadata = { title: messages.eventEdit.heading, robots: { index: false } };
 
@@ -16,7 +16,7 @@ type PageProps = {
  */
 export default async function EditEventPage({ params }: PageProps) {
   const { slug } = await params;
-  const event = await getRestrictedEventBySlug(slug);
+  const [event, cities] = await Promise.all([getRestrictedEventBySlug(slug), listEventCities()]);
 
   // An approved event is readable by every signed-in user, so "can read it" is not "can edit it".
   if (!event || !(await canEditEvent(event.id))) {
@@ -31,7 +31,7 @@ export default async function EditEventPage({ params }: PageProps) {
           {messages.eventEdit.backToSubmissions}
         </Link>
       </div>
-      <EventEditForm event={event} />
+      <EventEditForm event={event} cities={cities} />
     </div>
   );
 }

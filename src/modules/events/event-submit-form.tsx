@@ -3,6 +3,7 @@ import Script from "next/script";
 import { useRouter } from "next/navigation";
 import { startTransition, useCallback, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { publicEnv } from "@/lib/env";
+import { explainEventError } from "./event-form-error";
 import { messages } from "@/lib/messages/en";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { submitEventAction } from "./actions";
@@ -11,7 +12,7 @@ import {
   CoverImageError,
   type CoverImageErrorReason,
 } from "./cover-image";
-import { eventPath, eventPreviewPath } from "./paths";
+import { eventEditPath, eventPath, eventPreviewPath } from "./paths";
 import type { FaqInput, OrgInput, PersonInput, PrizeInput, ScheduleItemInput } from "./schemas";
 import { fromSltInputValue } from "./slt-datetime";
 import type { SubmitFormLookups } from "./submit-queries";
@@ -135,8 +136,7 @@ export function EventSubmitForm({
   }));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [fieldError, setFieldError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ href: string; pending: boolean; warning: boolean } | null>(null);
+  const [result, setResult] = useState<{ href: string; editHref: string; pending: boolean; warning: boolean } | null>(null);
   const [coverUploading, setCoverUploading] = useState(false);
   const [coverError, setCoverError] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -246,6 +246,7 @@ export function EventSubmitForm({
     if (!el || !api || !siteKey || !turnstileLoaded) return;
     widgetId.current = api.render(el, {
       sitekey: siteKey,
+      size: "flexible",
       callback: (token: string) => setTurnstileToken(token),
       "expired-callback": () => setTurnstileToken(""),
       "error-callback": () => setTurnstileToken(""),
@@ -264,9 +265,13 @@ export function EventSubmitForm({
   }
 
   function save() {
+    if (pending || coverUploading || !turnstileToken) return;
+    if (!form.topics.length) {
+      setError(explainEventError({ field: "topics", error: messages.errors.invalidInput }));
+      return;
+    }
     setPending(true);
     setError(null);
-    setFieldError(null);
     startTransition(async () => {
       const people: PersonInput[] = showPeople
         ? form.people
@@ -318,12 +323,12 @@ export function EventSubmitForm({
         starts_at: fromSltInputValue(form.starts_at),
         ends_at: fromSltInputValue(form.ends_at),
         mode: form.mode,
-        venue_name: form.venue_name,
-        address: form.address,
-        city: form.city,
-        online_url: form.online_url,
+        venue_name: form.mode === "online" ? "" : form.venue_name,
+        address: form.mode === "online" ? "" : form.address,
+        city: form.mode === "online" ? "" : form.city,
+        online_url: form.mode === "in_person" ? "" : form.online_url,
         registration_mode: form.registration_mode,
-        registration_url: form.registration_url,
+        registration_url: form.registration_mode === "url" ? form.registration_url : "",
         photo_album_url: form.photo_album_url,
         cover_path: form.cover_path,
         host_page_id: form.host === "me" ? null : form.host,
@@ -342,17 +347,17 @@ export function EventSubmitForm({
         prizes,
         faqs,
         turnstileToken,
-      });
+      }).catch(() => ({ ok: false as const, error: messages.eventValidation.retry }));
       setPending(false);
       if (!r.ok) {
-        setError(r.error);
-        setFieldError(r.field ?? null);
+        setError(explainEventError(r));
         resetTurnstile();
         return;
       }
       setResult({
         // FR-EVT-4: a pending event has no public page yet; its submitter sees the preview.
         href: r.status === "approved" ? eventPath(r.slug) : eventPreviewPath(r.slug),
+        editHref: eventEditPath(r.slug),
         pending: r.status === "pending",
         warning: Boolean(r.sectionsWarning),
       });
@@ -362,14 +367,19 @@ export function EventSubmitForm({
 
   if (result) {
     return (
-      <div className="card flex flex-col gap-3">
+      <div role="status" tabIndex={-1} ref={(node) => node?.focus()} className="card flex flex-col gap-3">
         <p className="text-lg font-semibold text-fg">
           {result.pending ? f.submittedPending : f.submittedPublished}
         </p>
-        {result.warning && <p className="text-sm text-warning">{f.sectionsWarning}</p>}
+        <p className="text-sm text-fg-muted">{result.pending ? f.pendingHelp : f.publishedHelp}</p>
+        {result.warning && (
+          <p className="text-sm text-warning">
+            {f.sectionsWarning} <a className="underline" href={result.editHref}>{f.editSections}</a>
+          </p>
+        )}
         <div className="flex flex-wrap gap-3">
           <a href={result.href} className="btn-primary">
-            {f.viewEvent}
+            {result.pending ? f.preview : f.viewEvent}
           </a>
           <a href="/me/submissions" className="btn-secondary">
             {f.viewSubmissions}
@@ -401,7 +411,7 @@ export function EventSubmitForm({
 
   return (
     <form
-      className="card flex flex-col gap-5"
+      className="card event-form flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault();
         save();
@@ -409,7 +419,7 @@ export function EventSubmitForm({
     >
       <div className="flex items-center justify-between">
         <p className="text-lg font-semibold text-gold-200">{selectedType?.name}</p>
-        <button type="button" className="submit-change-type" onClick={() => pickType("")}>
+        <button type="button" className="submit-change-type" disabled={pending || coverUploading} onClick={() => pickType("")}>
           {f.changeType}
         </button>
       </div>
@@ -432,6 +442,7 @@ export function EventSubmitForm({
           id="title"
           className="input"
           value={form.title}
+          minLength={5}
           maxLength={120}
           required
           onChange={(e) => set("title", e.target.value)}
@@ -442,6 +453,7 @@ export function EventSubmitForm({
           id="summary"
           className="input min-h-20"
           value={form.summary}
+          minLength={20}
           maxLength={300}
           required
           onChange={(e) => set("summary", e.target.value)}
@@ -503,10 +515,10 @@ export function EventSubmitForm({
       {form.mode !== "online" && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field id="venue_name" label={f.venueName}>
-            <input id="venue_name" className="input" value={form.venue_name} maxLength={120} onChange={(e) => set("venue_name", e.target.value)} />
+            <input id="venue_name" required className="input" value={form.venue_name} maxLength={120} onChange={(e) => set("venue_name", e.target.value)} />
           </Field>
           <Field id="city" label={f.city} help={f.cityHelp}>
-            <select id="city" className="input" value={form.city} onChange={(e) => set("city", e.target.value)}>
+            <select id="city" required className="input" value={form.city} onChange={(e) => set("city", e.target.value)}>
               <option value="">—</option>
               {lookups.cities.map((c) => (
                 <option key={c.slug} value={c.slug}>
@@ -524,7 +536,7 @@ export function EventSubmitForm({
       )}
       {form.mode !== "in_person" && (
         <Field id="online_url" label={f.onlineUrl} help={f.onlineUrlHelp}>
-          <input id="online_url" type="url" className="input" value={form.online_url} onChange={(e) => set("online_url", e.target.value)} />
+          <input id="online_url" type="url" pattern="https://.+" className="input" value={form.online_url} onChange={(e) => set("online_url", e.target.value)} />
         </Field>
       )}
 
@@ -541,20 +553,22 @@ export function EventSubmitForm({
       </Field>
       {form.registration_mode === "url" && (
         <Field id="registration_url" label={f.registrationUrl}>
-          <input id="registration_url" type="url" className="input" value={form.registration_url} onChange={(e) => set("registration_url", e.target.value)} />
+          <input id="registration_url" required type="url" pattern="https://.+" className="input" value={form.registration_url} onChange={(e) => set("registration_url", e.target.value)} />
         </Field>
       )}
 
-      <Field id="topics" label={f.topics} help={f.topicsHelp}>
+      <fieldset>
+        <legend className="text-sm font-semibold text-fg">{f.topics}</legend>
         <div className="flex flex-wrap justify-center gap-2">
-          {lookups.topics.map((t) => (
+          {lookups.topics.map((t, index) => (
             <label key={t.slug} className="chip flex items-center gap-1.5">
-              <input type="checkbox" checked={form.topics.includes(t.slug)} onChange={() => toggleTopic(t.slug)} />
+              <input id={index === 0 ? "topics" : undefined} type="checkbox" checked={form.topics.includes(t.slug)} onChange={() => toggleTopic(t.slug)} />
               {t.name}
             </label>
           ))}
         </div>
-      </Field>
+        <p className="text-xs text-fg-subtle">{f.topicsHelp}</p>
+      </fieldset>
 
       {lookups.myPages.length > 0 && (
         <Field id="host" label={f.hostLabel}>
@@ -612,7 +626,7 @@ export function EventSubmitForm({
       </Field>
 
       <Field id="photo_album_url" label={f.photoAlbumUrl} help={f.photoAlbumUrlHelp}>
-        <input id="photo_album_url" type="url" className="input" value={form.photo_album_url} onChange={(e) => set("photo_album_url", e.target.value)} />
+        <input id="photo_album_url" type="url" pattern="https://.+" className="input" value={form.photo_album_url} onChange={(e) => set("photo_album_url", e.target.value)} />
       </Field>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -702,11 +716,10 @@ export function EventSubmitForm({
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}
-          {fieldError ? ` (${fieldError})` : ""}
         </p>
       )}
 
-      <button type="submit" className="btn-primary self-start" disabled={pending || !turnstileToken}>
+      <button type="submit" className="btn-primary self-start" disabled={pending || coverUploading || !turnstileToken}>
         {pending ? f.submitting : f.submit}
       </button>
     </form>

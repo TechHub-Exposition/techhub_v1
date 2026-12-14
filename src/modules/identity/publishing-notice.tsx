@@ -12,11 +12,27 @@ export function PublishingNotice({
   kind,
   request,
   hasPages = false,
+  canCreate = false,
+  pageReview = null,
 }: {
   kind: "event" | "page";
   request: MyOrganiserRequest | null;
   hasPages?: boolean;
+  canCreate?: boolean;
+  pageReview?: "pending" | "rejected" | null;
 }) {
+  if (kind === "event" && (canCreate || pageReview)) {
+    const step = pageReview ?? "create";
+    return (
+      <section className="card flex flex-col gap-3" data-testid="publishing-notice">
+        <h2 className="text-xl font-semibold text-fg">{o.pageStep[step].title}</h2>
+        <p className="text-fg-muted">{o.pageStep[step].help}</p>
+        <Link href="/me/pages" prefetch={false} className="btn-primary self-start">
+          {pageReview ? o.myPagesCta : o.createPageCta}
+        </Link>
+      </section>
+    );
+  }
   const open = request?.status === "open";
   return (
     <section className="card flex flex-col gap-3" data-testid="publishing-notice" aria-labelledby="publishing-notice-title">
@@ -25,6 +41,7 @@ export function PublishingNotice({
       </h2>
       <p className="text-fg-muted">{kind === "event" ? o.eventNoticeBody : o.pageNoticeBody}</p>
       {kind === "event" && <p className="text-sm text-fg-subtle">{o.inviteHint}</p>}
+      {request?.status === "declined" && <p className="text-danger">{o.statusDeclined} {request.declineReason}</p>}
       {open && <p className="text-sm text-warning">{o.statusOpen}</p>}
       <div className="flex flex-wrap gap-2">
         <Link href="/me/organiser" prefetch={false} className="btn-primary">

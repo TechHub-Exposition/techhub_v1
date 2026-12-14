@@ -125,8 +125,10 @@ select ok(exists (select 1 from public.search_events(p_topic => 'security', p_li
 select ok(exists (select 1 from public.search_events(p_city => 'malabe', p_limit => 100) where title = 'Zebra Capture The Flag'), 'city filter alone');
 select ok(exists (select 1 from public.search_events(p_institution => (select id from public.institutions where slug = 'sliit'), p_limit => 100)
   where title = 'Zebra Capture The Flag'), 'institution filter alone');
-select ok(not exists (select 1 from public.search_events(p_free => true, p_from => '-infinity', p_limit => 100) where price_lkr > 0),
-  'free filter excludes paid events');
+select ok(not exists (select 1 from public.search_events(p_free => true, p_from => '-infinity', p_limit => 100) where price_lkr is distinct from 0),
+  'free filter excludes paid and unspecified prices');
+select is((select count(*) from public.search_events(p_q => 'flutter', p_free => true))::int, 0,
+  'an event with no price is not free');
 with weekend as (
   select date_trunc('week', now() at time zone 'Asia/Colombo') + interval '12 days' as saturday
 )

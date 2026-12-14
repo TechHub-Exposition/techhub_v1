@@ -71,7 +71,9 @@ export default async function EventDetailPage({ params }: PageProps) {
     notFound();
   }
 
-  const ended = !event.cancelledAt && Date.parse(event.endsAt) <= new Date().getTime();
+  const now = new Date().getTime();
+  const ended = !event.cancelledAt && Date.parse(event.endsAt) <= now;
+  const ongoing = !ended && !event.cancelledAt && Date.parse(event.startsAt) < now;
   const related = (await getUpcomingFeed({ type: event.type })).events
     .filter((item) => item.slug !== event.slug)
     .slice(0, 5);
@@ -83,7 +85,7 @@ export default async function EventDetailPage({ params }: PageProps) {
   const series = event.hostPageId ? await getSeriesLink(event.hostPageId) : null;
   return (
     <>
-      <EventDetailView event={event} ended={ended} related={related} hostAction={hostAction} series={series} />
+      <EventDetailView event={event} ended={ended} ongoing={ongoing} related={related} hostAction={hostAction} series={series} />
       {/* FR-SEO-13: footer links to every indexable hub, so any event is two clicks from them. */}
       <div className="mx-auto mt-8 max-w-3xl">
         <BrowseLinks />

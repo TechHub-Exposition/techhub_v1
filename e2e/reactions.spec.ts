@@ -76,6 +76,40 @@ test.describe("event reactions", () => {
     expect(rows).toEqual([{ kind: "going" }]);
   });
 
+  test("signing in restores a guest reaction once", async ({ page, context }) => {
+    const owner = await newUser("rx-owner");
+    const user = await newUser("rx-return");
+    const event = await newEvent("E2E Reaction Return", owner.id);
+    await page.goto(`/e/${event.slug}`);
+    await page.getByRole("link", { name: /^Going/ }).click();
+    await expect(page.getByTestId("login-sheet")).toBeVisible();
+    await signInLocal(context, test.info(), user);
+    await page.reload();
+    await expect(page.getByRole("button", { name: /^Going/ })).toHaveAttribute("aria-pressed", "true");
+    expect(await page.evaluate(() => sessionStorage.getItem("techhub:pending-action"))).toBeNull();
+  });
+
+  test("a guest follows an organiser after sign-in", async ({ page, context }) => {
+    const owner = await newUser("follow-owner");
+    const user = await newUser("follow-return");
+    const handle = `club_${owner.id.slice(0, 8)}`;
+    const [club] = await sql<{ id: string }[]>`
+      insert into public.pages (handle, name, type, description, status, created_by, approved_at)
+      values (${handle}, 'Follow Club', 'community', 'An approved community page.', 'approved', ${owner.id}, now())
+      returning id`;
+    try {
+      await page.goto(`/p/${handle}`);
+      await page.getByRole("link", { name: "Follow", exact: true }).click();
+      await expect(page.getByTestId("login-sheet")).toBeVisible();
+      await signInLocal(context, test.info(), user);
+      await page.reload();
+      await expect(page.getByRole("button", { name: "Following", exact: true })).toHaveAttribute("aria-pressed", "true");
+      expect(await sql`select 1 from public.page_follows where page_id = ${club.id} and user_id = ${user.id}`).toHaveLength(1);
+    } finally {
+      await sql`delete from public.pages where id = ${club.id}`;
+    }
+  });
+
   test("clicking the same reaction again clears it", async ({ page, context }) => {
     const submitter = await newUser("rx-sub2");
     const user = await newUser("rx-two");

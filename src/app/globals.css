@@ -355,3 +355,11 @@
 /* The wordmark is white + gold on transparent. On light surfaces, invert it so "TECH" turns near-black
    while the hue rotation keeps "HUB" gold. Not needed inside the dark rail. */
 :root[data-theme="light"] :is(.app-topbar-logo, .login-heading-brand img) { filter: invert(1) hue-rotate(180deg) saturate(1.4) brightness(.85); }
+
+.event-form :is(input, select, textarea) { scroll-margin-block: 6rem; }
+.event-form :is(fieldset, .input) { min-width: 0; max-width: 100%; }
+@media (width < 40rem) {
+  .card.event-form { padding: 1rem; }
+  .event-form .input { font-size: 1rem; }
+  .event-form button[type="submit"] { width: 100%; min-height: 44px; }
+}

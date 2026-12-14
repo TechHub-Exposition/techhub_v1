@@ -8,10 +8,13 @@ const L = messages.home;
 
 type Row = { id: string; title: string; intro: string; href: string; events: EventCard[] };
 
-/** Events that start before the end of this Sri Lanka week (the same window as the "This week" chip). */
+/** Events that start from now until the end of this Sri Lanka week (the same window as the "This week" chip). */
 export function thisWeekEvents(events: EventCard[], now = new Date()): EventCard[] {
   const weekEnd = Date.parse(sriLankaWeekEnd(now));
-  return events.filter((event) => Date.parse(event.startsAt) < weekEnd);
+  return events.filter((event) => {
+    const start = Date.parse(event.startsAt);
+    return start >= now.getTime() && start < weekEnd;
+  });
 }
 
 /** "This week" first (time matters most for events), then one row per type, busiest first. */

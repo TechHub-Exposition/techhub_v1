@@ -1,6 +1,6 @@
 import "server-only";
 import { createPublicClient } from "@/lib/supabase/public";
-import { listMyApprovedPages, type MyPage } from "@/modules/pages";
+import { listMyPagesWithStatus, type MyPage } from "@/modules/pages";
 import { listInstitutions, type Institution } from "@/modules/institutions";
 
 export type EventTypeOption = {
@@ -13,6 +13,11 @@ export type EventTypeOption = {
 export type EventSubtypeOption = { type: string; slug: string; name: string };
 export type LookupOption = { slug: string; name: string };
 
+export async function listEventCities(): Promise<LookupOption[]> {
+  const { data } = await createPublicClient().from("cities").select("slug, name").order("sort").order("name");
+  return data ?? [];
+}
+
 export type SubmitFormLookups = {
   eventTypes: EventTypeOption[];
   eventSubtypes: EventSubtypeOption[];
@@ -20,6 +25,7 @@ export type SubmitFormLookups = {
   cities: LookupOption[];
   institutions: Institution[];
   myPages: MyPage[];
+  pageReview: "pending" | "rejected" | null;
 };
 
 /**
@@ -29,12 +35,12 @@ export type SubmitFormLookups = {
  */
 export async function getSubmitFormLookups(): Promise<SubmitFormLookups> {
   const db = createPublicClient();
-  const [typesRes, subtypesRes, topicsRes, citiesRes, myPages, institutions] = await Promise.all([
+  const [typesRes, subtypesRes, topicsRes, cities, myPages, institutions] = await Promise.all([
     db.from("event_types").select("slug, name, sections, section_labels").order("sort"),
     db.from("event_subtypes").select("type, slug, name").order("type").order("sort"),
     db.from("topics").select("slug, name").order("sort").order("name"),
-    db.from("cities").select("slug, name").order("sort").order("name"),
-    listMyApprovedPages(),
+    listEventCities(),
+    listMyPagesWithStatus(),
     listInstitutions(),
   ]);
 
@@ -49,8 +55,10 @@ export async function getSubmitFormLookups(): Promise<SubmitFormLookups> {
     eventTypes,
     eventSubtypes: subtypesRes.data ?? [],
     topics: topicsRes.data ?? [],
-    cities: citiesRes.data ?? [],
+    cities,
     institutions,
-    myPages,
+    myPages: myPages.filter((page) => page.status === "approved"),
+    pageReview: myPages.some((page) => page.status === "pending") ? "pending"
+      : myPages.some((page) => page.status === "rejected") ? "rejected" : null,
   };
 }

@@ -205,6 +205,7 @@ export async function editEventAction(
     return { ok: false, error: mapEventError(error.message) };
   }
 
+  let sectionsSaved = true;
   // Diff-update sections if provided; never delete+re-insert unchanged rows (FR-SUB-8).
   if (
     people !== undefined ||
@@ -213,10 +214,7 @@ export async function editEventAction(
     prizes !== undefined ||
     faqs !== undefined
   ) {
-    const ok = await writeEditSections(supabase, eventId, { people, schedule, orgs, prizes, faqs });
-    if (!ok) {
-      return { ok: false, error: messages.errors.generic };
-    }
+    sectionsSaved = await writeEditSections(supabase, eventId, { people, schedule, orgs, prizes, faqs });
   }
 
   // The DB keeps status 'approved' only when the edit needed no re-review; a slug is locked once
@@ -232,6 +230,7 @@ export async function editEventAction(
     revalidateSafely({ slug: data.slug, pageHandles, profileHandle });
   }
 
+  if (!sectionsSaved) return { ok: false, error: messages.eventEdit.partialSave };
   return {
     ok: true,
     slug: data.slug,

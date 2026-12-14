@@ -65,17 +65,23 @@ export type EventSeriesLink = { name: string; handle: string; editions: number }
 export function EventDetailView({
   event,
   ended = false,
+  ongoing = false,
   related = [],
   hostAction = null,
   series = null,
 }: {
   event: EventDetail;
   ended?: boolean;
+  ongoing?: boolean;
   related?: EventCard[];
   hostAction?: ReactNode;
   series?: EventSeriesLink | null;
 }) {
   const env = publicEnv();
+  const overviewDate = ongoing
+    ? `${messages.eventCard.ongoing} · ${messages.eventCard.ends} ${formatEventDateTimeSlt(event.endsAt)}`
+    : formatEventDateTimeSlt(event.startsAt);
+  const deadline = event.details?.submission_deadline;
   const headerCta = !ended && !event.cancelledAt && event.registrationMode === "url" && isSafeHttpsUrl(event.registrationUrl);
   const siteUrl = env.NEXT_PUBLIC_SITE_URL;
   const mapUrl =
@@ -213,7 +219,22 @@ export function EventDetailView({
           </Link>
         ) : null}
         <h1 className="text-3xl font-bold text-fg sm:text-4xl">{event.title}</h1>
+        <div className="event-detail-overview">
+          <time dateTime={ongoing ? event.endsAt : event.startsAt}>
+            <FactIcon name="date" />
+            {overviewDate}
+          </time>
+          <span><FactIcon name="location" />{event.mode === "online" ? messages.eventDetail.formats.online : event.venueName || event.city || messages.eventDetail.formats[event.mode]}</span>
+          {event.priceLkr !== null && <span><FactIcon name="price" />{event.priceLkr ? `LKR ${event.priceLkr.toLocaleString("en-LK")}` : messages.eventDetail.freePrice}</span>}
+        </div>
         <p className="text-base text-fg-muted">{event.summary}</p>
+
+        {!event.cancelledAt && typeof deadline === "string" && Number.isFinite(Date.parse(deadline)) && (
+          <p className="text-sm text-fg">
+            <strong>{messages.eventDetail.entryDeadline}</strong>{" · "}
+            <time dateTime={deadline}>{formatEventDateTimeSlt(deadline)}</time>
+          </p>
+        )}
 
         {/* Outbound first: the organiser's site has the full details, so registration leads the header. */}
         {headerCta ? (
@@ -390,7 +411,7 @@ export function EventDetailView({
       ) : null}
 
       {/* FR-EVT-5: Sticky mobile bottom bar at 360px width */}
-      {!ended ? (
+      {!ended && !event.cancelledAt ? (
         <div className="event-mobile-register fixed inset-x-0 bottom-0 z-40 border-t border-line bg-overlay p-3 backdrop-blur-md md:hidden">
           <div className="mx-auto flex max-w-3xl items-center justify-center">
             <RegistrationButton
@@ -403,11 +424,11 @@ export function EventDetailView({
       ) : null}
     </article>
     <aside className="event-detail-sidebar">
-      {!ended ? (
+      {!ended && !event.cancelledAt ? (
         <section className="event-sidebar-panel event-sidebar-registration">
           <h2>{messages.eventDetail.registrationHeading}</h2>
           <p>{messages.eventDetail.formats[event.mode]}</p>
-          <p className="event-sidebar-registration-date">{formatEventDateTimeSlt(event.startsAt)}</p>
+          <p className="event-sidebar-registration-date">{overviewDate}</p>
           {/* The header already leads with the outbound link; don't repeat it side by side. */}
           {headerCta ? null : <RegistrationButton registrationMode={event.registrationMode} registrationUrl={event.registrationUrl} className="btn-solid w-full justify-center" />}
         </section>

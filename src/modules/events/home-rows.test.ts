@@ -40,9 +40,11 @@ describe("thisWeekEvents", () => {
   it("keeps events that start before Sunday ends, Sri Lanka time", () => {
     const now = new Date("2026-12-16T04:30:00Z");
     const kept = thisWeekEvents([
+      card("ongoing", "meetups", "2026-01-11T00:00:00Z"),
+      card("now", "meetups", now.toISOString()),
       card("sun-late", "meetups", "2026-12-20T18:00:00Z"),
       card("mon", "meetups", "2026-12-20T18:30:00Z"),
     ], now);
-    expect(kept.map((e) => e.slug)).toEqual(["sun-late"]);
+    expect(kept.map((e) => e.slug)).toEqual(["now", "sun-late"]);
   });
 });
