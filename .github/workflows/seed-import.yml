@@ -4,7 +4,7 @@
 # and merged into the repo (so there's a diff to review, same as any other prod-affecting change).
 #
 # Runs in the "production" GitHub environment, so it needs the lead's approval to start — that's
-# the gate: there's no further check inside the job, same as deploy.yml's prod jobs.
+# the gate: there's no further check inside the job, same as release.yml's deploy job.
 name: Seed import
 
 on:

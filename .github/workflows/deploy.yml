@@ -1,94 +1,47 @@
-# main  -> dev: migrations to techhub-dev only. The dev Worker (techhub-dev) is deployed from main by
-#          the git-connected Cloudflare Workers Build, not here (docs/setup-accounts.md).
-# v*.*.* tag -> production: migrations to techhub-prod, then `make deploy-prod`, which deploys
-#          wrangler.jsonc `env.prod` (Worker `techhub`) (SEC-6, NFR-MNT-1, ENV-6).
-# Prod runs in the "production" GitHub environment; give it required reviewers so a tag alone
-# can't ship. Its CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN belong to the account that owns the
-# exposition.lk zone, not ours (docs/setup-accounts.md, "Production in the exposition.lk account"). Each job skips cleanly until its environment's secrets exist.
-name: Deploy
+# Staging = dev (Supabase allows two Free projects: techhub-dev and techhub-prod).
+# Every push to main:
+#   - this workflow applies migrations to techhub-dev (the `dev` environment's SUPABASE_DB_URL);
+#   - the git-connected Cloudflare Workers Build deploys the techhub-dev Worker and reports the
+#     "Workers Builds: techhub-dev" check (docs/setup-accounts.md §3).
+# Production is deployed only by release.yml, and only for a commit that passed both of these and
+# CI (scripts/release-gate.sh). Runbook: docs/runbooks/release.md.
+name: Deploy staging
 
 on:
   push:
     branches: [main]
-    tags: ["v*.*.*"]
 
 permissions:
   contents: read
 
 concurrency:
-  group: deploy-${{ github.ref }}
+  group: deploy-staging
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  migrate:
+    name: Migrate techhub-dev
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    outputs:
-      deployed: ${{ steps.prod.outcome == 'success' }}
-    environment: ${{ startsWith(github.ref, 'refs/tags/') && 'production' || 'dev' }}
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
-      # Public Turnstile site key; only the prod build reads it here (the dev Worker is built by
-      # Workers Build, which has its own copy). Set it as a "production" environment var.
-      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
-      IS_PROD: ${{ startsWith(github.ref, 'refs/tags/') }}
+    timeout-minutes: 15
+    environment: dev
     steps:
-      - id: gate
+      # A release needs this workflow green, so a missing secret fails instead of skipping.
+      - name: Check configuration
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
-          if [ -z "$SUPABASE_DB_URL" ] || { [ "$IS_PROD" = "true" ] && [ -z "$CLOUDFLARE_API_TOKEN" ]; }; then
-            echo "::notice::Deploy skipped: environment secrets are not configured yet."
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::error::Set SUPABASE_DB_URL (techhub-dev Session pooler) in the dev environment."
+            exit 1
           fi
-      - if: steps.gate.outputs.enabled == 'true'
-        uses: actions/checkout@v5
-      - if: steps.gate.outputs.enabled == 'true'
-        uses: pnpm/action-setup@v5
-      - if: steps.gate.outputs.enabled == 'true'
-        uses: actions/setup-node@v5
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - if: steps.gate.outputs.enabled == 'true'
-        run: make install
-      # Before migrations, so a prod config gap (exposition.lk account id, KV/D1 ids) can't leave
-      # prod migrated but not deployed.
-      - name: Check prod Cloudflare config
-        if: steps.gate.outputs.enabled == 'true' && env.IS_PROD == 'true'
-        run: make prod-config-check
+      - run: make install
       - name: Apply migrations
-        if: steps.gate.outputs.enabled == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: pnpm exec supabase db push --db-url "$SUPABASE_DB_URL" --yes
-      - if: steps.gate.outputs.enabled == 'true' && env.IS_PROD == 'true'
-        run: make build-worker && make bundle-scan && make worker-size
-      - name: Deploy production
-        id: prod
-        if: steps.gate.outputs.enabled == 'true' && env.IS_PROD == 'true'
-        run: CI=true make deploy-prod
-
-  # A GitHub Release per production deploy, notes generated from the squash-merged PR titles since
-  # the previous tag (docs/runbooks/release.md). Only after prod actually deployed; a separate job
-  # so only this one holds `contents: write`.
-  release:
-    needs: deploy
-    if: startsWith(github.ref, 'refs/tags/') && needs.deploy.outputs.deployed == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $TAG already exists."
-          else
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "$TAG"
-          fi

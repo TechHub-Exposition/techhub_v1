@@ -77,7 +77,7 @@ the load fails on a column mismatch: restore a backup taken after the last migra
    storage buckets and their objects, and project settings (see `docs/setup-accounts.md`).
 5. The new project has new keys: update `NEXT_PUBLIC_SUPABASE_URL` and
    `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for prod and `SUPABASE_DB_URL` in the `production` and
-   `backup` environments, then deploy with a new `v*` tag.
+   `backup` environments, then run Release with `patch`.
 6. Record what happened and how long it took in the log below.
 
 ## Covers and logos (NFR-REL-3)

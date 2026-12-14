@@ -13,7 +13,7 @@ Organization **Techhub** (Free plan). Two projects, both **Mumbai (`ap-south-1`)
 |---|---|---|
 | Project | `techhub-dev` (ref `iwyeyeupaaclvgndlhaw`) | `techhub-prod` |
 | Who has dashboard access | lead and dev team | lead and Oshan only |
-| Migrations | applied by hand, see [Migrations on the dev project](#migrations-on-the-dev-project) | applied at cutover, then by the `v*` tag pipeline |
+| Migrations | applied by hand, see [Migrations on the dev project](#migrations-on-the-dev-project) | applied only by the Release workflow (`docs/runbooks/release.md`) |
 
 1. Project-creation options: **no** Supabase GitHub integration; **auto-grant API access to new
    tables OFF** (grants are explicit in migrations); **auto-enable RLS ON**.
@@ -38,18 +38,17 @@ Organization **Techhub** (Free plan). Two projects, both **Mumbai (`ap-south-1`)
 
 ### Migrations on the dev project
 
-Merging to `main` does **not** apply migrations today. `deploy.yml` would run `supabase db push`
-for dev, but it skips until the `dev` GitHub environment has a `SUPABASE_DB_URL` secret (the
-2026-12-02 run on `main` skipped every step). Until that secret exists, whoever merges a migration
-applies it from their machine (there is no Makefile target for this):
+Every push to `main` applies pending migrations to `techhub-dev` through `deploy.yml`
+("Deploy staging"), using the `dev` GitHub environment's `SUPABASE_DB_URL`. Dev is the staging
+environment, and a production release refuses a commit whose staging migrations failed. To check
+dev by hand (human only, with the dev connection string from the lead):
 
 ```sh
-pnpm exec supabase link --project-ref iwyeyeupaaclvgndlhaw   # asks for the dev DB password
-pnpm exec supabase db push                                    # dry run first: add --dry-run
+pnpm exec supabase db push --db-url "$SUPABASE_DB_URL" --dry-run
 ```
 
-Never `link` to the prod project from a laptop. Prod is migrated once at cutover and afterwards
-only by the `v*` tag pipeline. Coding agents never run `db push` (AGENTS.md rule 10: read-only).
+Never `link` to the prod project from a laptop. Prod is migrated only by the Release workflow.
+Coding agents never run `db push` (AGENTS.md rule 10: read-only).
 
 ### Seed data on the dev project
 
@@ -128,7 +127,7 @@ Two Workers, both defined in `wrangler.jsonc`, in **two Cloudflare accounts**:
 |---|---|---|
 | Cloudflare account | ours (`techhub-exposition`) | Sasi's, which owns the `exposition.lk` zone (§8) |
 | Worker name | `techhub-dev` (top level of `wrangler.jsonc`) | `techhub` (`env.prod`) |
-| Deployed by | Cloudflare Workers Build, every push to `main` | GitHub Actions `deploy.yml`, `v*` tag only |
+| Deployed by | Cloudflare Workers Build, every push to `main` | GitHub Actions `release.yml` (Actions > Release) only |
 | URL | `https://techhub-dev.techhub-exposition.workers.dev` (public until Access is enabled, see §6) | `https://techhub.exposition.lk` |
 | Supabase | `techhub-dev` | `techhub-prod` |
 | KV (incremental cache) | `techhub-dev-opennext-cache` | `techhub-prod-opennext-cache` (in Sasi's account) |
@@ -212,7 +211,7 @@ dev (ENV-6), once Access is available (§6; deferred for now). Add the same URL 
 
 ### 4. Production Worker
 
-Never deployed from the dashboard or a laptop. The `v*` tag pipeline runs `make deploy-prod`
+Never deployed from the dashboard or a laptop. The Release workflow runs `make deploy-prod`
 (`opennextjs-cloudflare deploy --env prod`) against the account in the `production` environment's
 `CLOUDFLARE_ACCOUNT_ID` (Sasi's). It creates the `techhub` Worker on its first run and attaches
 `techhub.exposition.lk` as a custom domain, which also creates the DNS record and certificate.
@@ -291,10 +290,10 @@ Environments (Settings > Environments):
 | Environment | Secrets | Variables |
 |---|---|---|
 | `preview` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (optional; only once Access is enabled, §6) | dev `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` is hardcoded in `preview.yml` to Cloudflare's published always-passes test key, not a secret) |
-| `dev` | `SUPABASE_DB_URL` (dev), for migrations on `main`. **Not set yet**, so migrations are manual (see above). The dev Worker itself is deployed by Workers Build. | none |
+| `dev` | `SUPABASE_DB_URL` (dev, Session pooler), for "Deploy staging" migrations on `main`. The dev Worker itself is deployed by Workers Build. | none |
 | `backup` | `SUPABASE_DB_URL` (prod, Session pooler) | `BACKUP_AGE_RECIPIENT` (age public key), `SUPABASE_URL` (prod project URL, for `backup-storage.yml`); no required reviewer; `main` only |
 | `monitoring` | `CF_ANALYTICS_TOKEN` (Account Analytics: Read only), `CLOUDFLARE_ACCOUNT_ID` (Sasi's once prod is live there, §8) | `ALERT_ASSIGNEES` (GitHub logins); no required reviewer; `main` only. See `docs/runbooks/monitoring.md` |
-| `production` | `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` of **Sasi's** account (§8), `SUPABASE_DB_URL` (prod) | prod values; **required reviewer: the lead**; deployment tags `v*` only |
+| `production` | `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` of **Sasi's** account (§8), `SUPABASE_DB_URL` (prod) | prod values plus `BACKUP_AGE_RECIPIENT`; **required reviewer: the lead**; deployment branch `main` only (Release and Seed import) |
 | `storage-cleanup` | `SUPABASE_DB_URL` (prod, `storage_cleanup` role, not the migration owner), `SUPABASE_SERVICE_ROLE_KEY` (prod) | `NEXT_PUBLIC_SUPABASE_URL` (prod); no required reviewer (unattended weekly schedule); deployment branches restricted to `main` only — set under Settings > Environments > storage-cleanup > Deployment branches and tags (or via the REST API: `PUT repos/{owner}/{repo}/environments/storage-cleanup` with `deployment_branch_policy`) |
 
 Security: Dependabot alerts and security updates on; secret scanning and push protection on.
@@ -343,5 +342,4 @@ environment setup" PDF the lead hands out. Summary:
 - The lead to review `/privacy`, `/terms` and `/guidelines`' actual text before launch
   (NFR-PRIV-4's acceptance): this PR drafts them against the SRS and Sri Lanka PDPA No. 9 of
   2022, but legal copy is reviewed by a human, not self-certified by the agent that wrote it.
-- `SUPABASE_DB_URL` in the `dev` GitHub environment, so `main` migrates dev automatically.
 - Backups: create the `backup` environment and key pair, then run the restore drill (#13).

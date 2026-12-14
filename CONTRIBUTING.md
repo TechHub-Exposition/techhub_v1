@@ -7,10 +7,11 @@
 - Short-lived branches, 1 to 2 days: `feat/<issue#>-short-name`, `fix/<issue#>-...`, `chore/...`.
   Rebase on `main` daily.
 - Every PR gets a Worker Preview behind Cloudflare Access (once credentials exist).
-- **Production deploys from a tag** (`v0.1.0`, ...), which the lead creates with
-  `make release VERSION=X.Y.Z`. The `production` environment requires the lead's approval. No
-  release or develop branches. Versions, rollback and hotfixes: `docs/runbooks/release.md`.
-- Hotfix: `fix/` branch to `main`, then `make release` with the next patch version.
+- `main` is **staging** (beta). **Production** (stable) gets a weekly release on Thursdays: the lead
+  runs Actions > Release with `patch`, `minor` or `major`; it only releases a commit that passed
+  staging, backs up prod, needs the lead's approval, then tags `vX.Y.Z` and writes the release
+  notes. No release or develop branches. Details: `docs/runbooks/release.md`.
+- Hotfix: `fix/` branch to `main`, then Release with `patch`, any day.
 - Unfinished work merges behind a feature flag, not in a long-lived branch.
 
 ## Pull requests

@@ -80,12 +80,11 @@ modules), no long work inside a request, keep public pages ISR-cacheable (`expor
 | | Dev | Prod |
 |---|---|---|
 | Supabase | `techhub-dev`, ref `iwyeyeupaaclvgndlhaw` (Mumbai, PG 17) | `techhub-prod` |
-| Worker | `techhub-dev` at `https://techhub-dev.techhub-exposition.workers.dev`, built from `main`, our Cloudflare account | `techhub` at `techhub.exposition.lk`, `v*` tag only, in the Cloudflare account that owns `exposition.lk` (Sasi's; setup-accounts §8) |
+| Worker | `techhub-dev` at `https://techhub-dev.techhub-exposition.workers.dev`, built from `main`, our Cloudflare account | `techhub` at `techhub.exposition.lk`, Actions > Release only (weekly, `docs/runbooks/release.md`), in the Cloudflare account that owns `exposition.lk` (Sasi's; setup-accounts §8) |
 | Secrets | `.env.local`, values from the lead in person (not Infisical) | Infisical `prod`: lead and Oshan only |
 
-- **Merging does not migrate dev** until the `dev` GitHub environment has `SUPABASE_DB_URL`. A
-  human applies merged migrations with `supabase link` + `supabase db push` (no make target);
-  coding agents never do (rule 10).
+- **Dev is staging.** Every merge to `main` migrates `techhub-dev` ("Deploy staging") and deploys
+  the `techhub-dev` Worker (Workers Build). Prod releases only a commit that passed both.
 - Auth: Google only for now (LinkedIn pending). Email provider off; "Allow new users to sign up"
   stays **on** or Google sign-ups break.
 - Cloudflare holds only public `NEXT_PUBLIC_*` build vars. KV cache allows 1,000 writes/day per

@@ -4,8 +4,8 @@
   //   top level   -> techhub-dev  (DEV). What a bare `opennextjs-cloudflare deploy` targets, so
   //                  forgetting `--env` can never ship to production. Deployed from `main` by the
   //                  git-connected Cloudflare Workers Build. Bound to techhub-dev Supabase.
-  //   env.prod    -> techhub      (PRODUCTION). Deployed only by .github/workflows/deploy.yml on a
-  //                  `v*` tag, with `--env prod`. Bound to techhub-prod Supabase.
+  //   env.prod    -> techhub      (PRODUCTION). Deployed only by .github/workflows/release.yml
+  //                  (Actions > Release), with `--env prod`. Bound to techhub-prod Supabase.
   //                  Lives in a DIFFERENT Cloudflare account: the one that owns the exposition.lk
   //                  zone (custom domains need the Worker and the zone in the same account). Which
   //                  account is set only by CLOUDFLARE_ACCOUNT_ID in the `production` GitHub
