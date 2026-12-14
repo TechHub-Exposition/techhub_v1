@@ -1,0 +1,835 @@
+type,subtype,topics,title,summary,description_md,starts_at,ends_at,mode,venue_name,address,city,online_url,registration_mode,registration_url,price_lkr,capacity,tags,host_institution,photo_album_url,host_page,host_page_name
+exhibitions,,robotics-hardware|ai-ml|iot-embedded,ReXtro 2025,"A large-scale engineering and technology exhibition celebrating the 25th anniversary of the Faculty of Engineering, University of Ruhuna, featuring 400+ exhibits, 40+ exhibition zones and 30,000+ participants.","ReXtro 2025 is a large-scale engineering and technology exhibition organized by the Faculty of Engineering, University of Ruhuna, to celebrate its 25th anniversary.
+
+The exhibition features over 400 exhibits across more than 40 exhibition zones, showcasing innovative projects from all engineering departments and bringing together over 30,000 participants.
+
+The event includes major competitions such as the Xbotix Robotics Challenge, MathQuest, Pitch Arena Startup Competition, TechTalks Debate, IEEE Final Year Project Competition, Astrophotography Contest, RocketFest Water Rocket Challenge, and Revit BIM Competition.
+
+In addition, webinars, guest lectures, and hands-on workshops cover key areas such as artificial intelligence, renewable energy, sustainable infrastructure, climate technologies, telecommunications, and Industry 4.0.
+
+ReXtro 2025 provides a platform for students, industry professionals, alumni, and the general public to explore emerging technologies, share knowledge, and celebrate engineering excellence.
+
+The exhibition is open to everyone.
+
+Explore More
+
+For further information about ReXtro 2025, its competitions, activities, and event highlights, visit the following official platforms:
+
+- Official Website: https://rextro.lk
+- Facebook: https://www.facebook.com/rextro25
+- YouTube: https://www.youtube.com/@ReXtro-UniversityofRuhuna
+- Event and Competition Details: https://rextro.lk/events
+- Official Souvenir: https://rextro.lk/souvenir",2025-12-13T09:00:00+05:30,2025-12-15T18:00:00+05:30,hybrid,"Faculty of Engineering, University of Ruhuna","Hapugala, Galle",galle,,url,https://rextro.lk,,,exhibition|robotics|engineering|innovation|students,university-of-ruhuna,,foe_ruhuna,"Faculty of Engineering, University of Ruhuna"
+hackathons,robotics,robotics-hardware|iot-embedded,ROBOFEST 2026,"An annual robotics competition organized by SLIIT's Faculty of Engineering, encouraging students to develop autonomous robots and improve their technical, problem-solving and innovation skills.","ROBOFEST 2026 is the flagship robotics competition organized by the Faculty of Engineering of the Sri Lanka Institute of Information Technology (SLIIT). With a history of 16 years, ROBOFEST has played an important role in promoting STEM education in Sri Lanka.
+
+The annual competition provides a platform for school and university students to develop their skills in robotics, electronics, critical thinking, teamwork, and problem-solving while encouraging innovation and collaboration.
+
+The university category of ROBOFEST 2026 focuses on the Micromouse Challenge, where participants design and develop fully autonomous robots capable of navigating a complex maze without human control. The robots must identify suitable paths, adapt to unexpected challenges, and reach the destination as quickly and efficiently as possible.
+
+Event status: Completed
+
+Eligibility and Team Requirements
+
+- Eligibility: Undergraduates (University Category)
+- Team size: 1–5 members
+
+Winners and Prizes
+
+The competition features a total cash prize pool of LKR 225,000, recognizing the achievements of the top three teams.
+
+- First Place: RASPI CAP – University of Moratuwa – LKR 100,000
+- Second Place: Decker – SLIIT – LKR 75,000
+- Third Place: Kethakaruwo – University of Moratuwa – LKR 50,000
+
+ROBOFEST 2026 provides students with valuable opportunities to gain practical experience, improve their technical skills, showcase their innovative ideas, and explore future opportunities in robotics and engineering.
+
+Explore More
+
+For further information about ROBOFEST, its competition guidelines, activities, and event highlights, visit the following official platforms:
+
+- Official Website: https://robofest.lk
+- Facebook: https://www.facebook.com/RobofestSLIIT/",2026-09-26T09:00:00+05:30,2026-09-28T18:00:00+05:30,in_person,SLIIT Malabe Campus,"New Kandy Road, Malabe",malabe,,url,https://robofest.lk,,,robotics|micromouse|schools|stem,sliit,,sliit_robofest,"SLIIT Robofest (Faculty of Engineering, SLIIT)"
+hackathons,,cloud-devops,Beauty of Cloud 2.0,"A cloud-focused innovation hackathon that encourages university students to develop practical cloud-based solutions to real-world challenges through creativity, teamwork and technical skills.","Beauty of Cloud 2.0 is a cloud-focused innovation hackathon organized by the IEEE Computer Society Chapter of the IEEE Student Branch, University of Sri Jayewardenepura.
+
+The competition provides a platform for university students to explore modern cloud technologies, develop innovative ideas, and design practical solutions to real-world challenges. It encourages creativity, collaboration, technical thinking, and problem-solving.
+
+Competition Structure
+
+The competition consists of two main rounds:
+
+- Round 01 – Ideathon Phase: Teams select a real-world problem and submit a cloud-based solution proposal, including problem analysis, system architecture, and proposed cloud technologies.
+- Round 02 – Cloud Solution Planning and Pitching Phase: Shortlisted teams present their proposed solutions, focusing on cloud architecture, security, scalability, usability, and technical implementation.
+
+Eligibility and Team Requirements
+
+- Eligibility: University students
+- Team size: 2–4 members
+- All team members must be from the same university.
+- Each participant can represent only one team.
+
+Judging Criteria
+
+- Solution Architecture and Scalability – 25%
+- Problem-Solving and Innovation – 20%
+- Security and Compliance – 15%
+- Cost Management – 15%
+- Availability and Monitoring – 15%
+- Presentation and Documentation – 10%
+
+Prizes and Recognition
+
+The competition offers a total announced cash prize pool of LKR 60,000.
+
+- First Place: LKR 30,000 + Certificate
+- Second Place: LKR 20,000 + Certificate
+- Third Place: LKR 10,000 + Certificate
+- All participants: Digital certificates
+
+Beauty of Cloud 2.0 provides students with valuable opportunities to develop practical cloud computing skills, learn from experts, showcase their technical abilities, and collaborate with other innovative minds.
+
+Explore More
+
+For further information about Beauty of Cloud 2.0, its competition structure, activities, and event highlights, visit the official event website.
+
+- Official Website: https://www.beautyofcloud.com/",2026-10-10T09:00:00+05:30,2026-10-10T18:00:00+05:30,hybrid,"Faculty of Engineering, University of Sri Jayewardenepura","Department of Computer Engineering, Room L531, Mattegoda",sri-jayewardenepura-kotte,,url,https://www.beautyofcloud.com,,,Cloud Computing|Ideathon|AWS|Google Cloud|Cloud Architecture,university-of-sri-jayewardenepura,,ieee_cs_usj,"IEEE Computer Society, University of Sri Jayewardenepura"
+hackathons,,ai-ml|networking-infra,Eminence 6.0,"An inter-university engineering competition that brought together 22 teams from six Sri Lankan universities to demonstrate their technical skills, creativity and problem-solving abilities through four engineering challenges.","EMINENCE 6.0 is an inter-university engineering competition organized by the IEEE Women in Engineering (WIE) Affinity Group of the IEEE Student Branch, University of Ruhuna.
+
+The sixth edition of the competition brought together 22 teams from six universities across Sri Lanka, providing undergraduates with a platform to apply their technical knowledge, demonstrate their creativity, and develop practical engineering solutions.
+
+The event encouraged teamwork, innovation, analytical thinking, problem-solving, and collaboration among university students.
+
+Competition Structure
+
+The competition focused on four major technical challenges:
+
+- Artificial Intelligence (AI) and Machine Learning Task
+- Networking Challenge using Cisco Packet Tracer
+- Power System Simulation Task using MATLAB
+- Electronics-Based Innovation Task
+
+These challenges allowed participants to apply their engineering knowledge to practical problems and demonstrate their technical abilities.
+
+Event status: Completed
+
+Eligibility and Participation
+
+- Eligibility: Undergraduates
+- Total participating teams: 22
+- Participating universities: 6
+
+Participating Universities
+
+- University of Moratuwa
+- University of Peradeniya
+- Sabaragamuwa University of Sri Lanka
+- Uva Wellassa University
+- University of Sri Jayewardenepura
+- University of Ruhuna
+
+Winners and Prizes
+
+- Champion: Team Veloxa – University of Moratuwa – LKR 40,000
+- First Runner-up: Team Invictus – University of Peradeniya – LKR 30,000
+- Second Runner-up: Team Nexus Four – University of Ruhuna
+- Best Innovation Award: Team Nexus Four – University of Ruhuna
+
+Partners and Collaborations
+
+The event was supported by the following organizations:
+
+- Bank of Ceylon – Galle Fort Super Grade Branch
+- LOLC Finance PLC – Galle
+- Crow.lk
+- IEEE Women in Engineering (WIE)
+
+The event also received support through the IEEE Donor Support Program, with sponsorship provided through the Student Professional Awareness Activities (SPAx) Committee.
+
+EMINENCE 6.0 provided valuable opportunities for undergraduates to improve their technical skills, showcase innovative ideas, and build connections with students from other universities.
+
+The successful completion of its sixth edition highlights the continued commitment of the IEEE Women in Engineering Affinity Group to promoting engineering education, innovation, and professional development.
+
+Explore More
+
+For further information about EMINENCE 6.0, its activities, achievements, and event highlights, visit the following official platforms:
+
+- IEEE Official Event Page: https://events.vtools.ieee.org/m/586779
+- LinkedIn: https://www.linkedin.com/company/ieee-wie-affinity-group-ruhuna/
+- Facebook: https://www.facebook.com/share/1K6egNbhJq/
+- Instagram: https://www.instagram.com/ieee_wie_ruhuna",2026-10-03T08:00:00+05:30,2026-10-03T18:00:00+05:30,in_person,"Faculty of Engineering, University of Ruhuna","Hapugala, Galle",galle,,none,,,,Engineering|AI|Machine Learning|Networking|MATLAB,university-of-ruhuna,https://drive.google.com/open?id=1F0rwCaldrE606gxkWB9fq_X8h2NDZq7P,ieee_wie_ruhuna,"IEEE WIE Affinity Group, University of Ruhuna"
+hackathons,,ai-ml|networking-infra|software-engineering,Eminence 5.0,"An inter-university engineering competition by IEEE WIE at the University of Ruhuna. Teams led by women tackle MATLAB, AI, Packet Tracer and innovation tasks in one day.","Teams of up to 4 from the same university. The team leader must be female and at least half of every team must be female.
+
+Teams join four prep webinars, submit an innovation proposal, then complete all four tasks on the main day and present to a panel of lecturers and graduates:
+
+- MATLAB power system simulation
+- Machine learning
+- Network simulation with Cisco Packet Tracer
+- Innovation challenge
+
+Cash prizes for the top three and a Best Innovation Award.",2025-10-04T08:30:00+05:30,2025-10-04T18:00:00+05:30,in_person,"New Computer Center, Faculty of Engineering, University of Ruhuna","Hapugala, Galle",galle,,url,https://eminence-registration.vercel.app,,,ieee|wie|inter-university,university-of-ruhuna,,ieee_wie_ruhuna,
+conferences,industry,career|software-engineering|social-good,Road to Legacy 2.0,"An IT industry awareness and career development conference that brought together over 550 delegates from universities across Sri Lanka, providing first-year IT undergraduates with industry knowledge, technical insights and career guidance.","Road to Legacy 2.0 is an IT industry awareness and career development conference organized in collaboration with the IEEE Student Branch of the University of Sri Jayewardenepura, with active participation from students of the University of Moratuwa and the University of Colombo.
+
+The event brought together over 550 delegates from universities across Sri Lanka, providing first-year IT undergraduates with valuable industry exposure, technical knowledge, and career guidance.
+
+The main objective of Road to Legacy 2.0 was to bridge the gap between academia and the IT industry, helping students understand industry expectations, emerging technologies, and future career pathways.
+
+Technical Sessions and Industry Experts
+
+Software Engineering – WSO2
+
+- Ms. Nipuni Paaris – Associate Technical Lead
+- Mr. Omal Wijegunawardana – Senior Software Engineer
+
+Artificial Intelligence – TIQRI
+
+- Ms. Shamali Weerasinghe – Associate Technical Lead
+- Mr. Nipuna Ruhunage – Cloud Security Architect
+
+Game Development – Mogo Games
+
+- Mr. Dakshina Wijayakulathilaka – Lead Game Developer
+- Mr. Dimuth Jayawardena – Senior Game Developer
+
+Project Management – SPIL Glass Software
+
+- Ms. Hashy Perera – Deputy Head of Operations
+
+Motivational Session
+
+Mr. Fahad Farook, International Trainer, Certified Transformative Coach, and Co-founder of the Popcorn Team, conducted a motivational session encouraging students to build confidence, embrace challenges, and focus on personal and professional growth.
+
+Panel Discussion
+
+The event featured an interactive panel discussion where young industry professionals shared their career experiences, industry knowledge, and practical advice.
+
+The panel included:
+
+- Mr. Dulaj Prabasha – Software Engineer, WSO2
+- Mr. Rukshan Senanayaka – Software Engineer, Enzi LLC
+- Mr. Vishwajith Weerasinghe – Senior Software Engineer and Co-founder, DevX Technology
+
+Event Status: Completed
+
+Eligibility and Participation
+
+- Target audience: First-year IT undergraduates
+- Total participation: Over 550 delegates
+- Organizing committee: Over 90 members
+
+Technology and Innovation
+
+The event was supported by an official website and an AI-powered WhatsApp bot, which helped improve communication and delegate engagement throughout the programme.
+
+Sponsors and Industry Partners
+
+- Platinum Sponsor: TIQRI
+- Gold Sponsor: SLT
+
+Road to Legacy 2.0 provided students with an opportunity to explore different career pathways, connect with industry professionals, and develop a better understanding of the IT industry.  
+
+By bringing together academia and industry, the event encouraged young undergraduates to develop their skills, build meaningful connections, and prepare for their future careers in technology.
+
+Explore More
+
+For further information about Road to Legacy 2.0, its sessions, activities, and event highlights, visit the following links:
+
+- Official Website: https://www.roadtolegacy.team
+- Facebook Photo Album: https://www.facebook.com/share/p/17dRW4MrhC/
+- Event Summary Video: https://www.facebook.com/share/v/1BpRRgKbpz/",2025-05-31T09:00:00+05:30,2025-05-31T17:00:00+05:30,in_person,"Faculty of Technology, University of Sri Jayewardenepura","Pitipana, Homagama",homagama,,url,https://www.roadtolegacy.team,,,career|first-years|ieee|industry,university-of-sri-jayewardenepura,https://www.facebook.com/share/p/17dRW4MrhC/,ieee_sb_usj,"IEEE Student Branch, University of Sri Jayewardenepura"
+hackathons,software,ai-ml|startups,NeuroX 1.0,"A national AI hackathon that challenges undergraduate teams to develop working AI agents for real-world business problems while encouraging innovation, technical excellence and commercial value.","NeuroX 1.0 is a national artificial intelligence hackathon organized by Hackathon Hub NSBM in association with NSBM Green University.
+
+The competition provides a platform for undergraduates across Sri Lanka to develop innovative AI agents that address real-world business challenges. It focuses on business-to-business (B2B) solutions, encouraging participants to create intelligent systems that support business decisions and perform tasks beyond traditional automation.
+
+The hackathon combines technical development, creativity, teamwork, and business-oriented problem-solving while providing participants with valuable industry exposure and mentorship.
+
+Competition Structure
+
+The competition consists of three main phases:
+
+Phase 01 – Online Qualifier
+
+Teams submit a 500-word proposal, an architecture diagram, and a feasibility assessment outlining their proposed AI solution. The top 20 teams advance to the next phase.
+
+Phase 02 – Remote Build Week
+
+Selected teams develop working prototypes with guidance from industry mentors. Participants are required to submit their working prototype, code repository, and a three-minute demonstration video.
+
+Phase 03 – Grand Finale
+
+The top 15 teams present their AI solutions, conduct live demonstrations, and answer questions from a panel of judges at NSBM Green University.
+
+Event Status: Completed
+
+Eligibility and Team Requirements
+
+- Eligibility: Undergraduates from state and private universities
+- Team size: 3–4 members
+- Participants must meet the specified age requirements.
+- Companies and professional organizations are not eligible to participate.
+- Advanced expertise in artificial intelligence is not required.
+
+Judging Criteria
+
+The proposed AI solutions are evaluated based on:
+
+- Technical quality
+- Ability to address real-world business problems
+- Commercial value and business potential
+
+Prizes and Recognition
+
+The competition announced a total cash prize pool of LKR 180,000 for the top three teams.
+
+Grand Champion
+
+- Cash prize of LKR 100,000
+- Trophy and certificate
+- Swag pack
+- Incubation opportunity at the NSBM Innovation Hub
+- Media interview
+
+First Runner-up
+
+- Cash prize of LKR 50,000
+- Certificate and swag pack
+- Industry mentorship session
+
+Second Runner-up
+
+- Cash prize of LKR 30,000
+- Certificate and swag pack
+- Industry recognition
+
+Popular Choice Award
+
+A special cash reward was announced for the team whose 60–90-second project showcase video received the most genuine engagement on Instagram and LinkedIn.
+
+Participants who complete all three phases are eligible to receive verified digital certificates.
+
+NeuroX 1.0 encourages students to move beyond conceptual ideas by developing functional AI prototypes with practical business applications. Through technical challenges, industry mentorship, and competitive activities, the event supports the development of innovative thinking, technical skills, and business awareness among future technology professionals.
+
+Explore More
+
+For further information about NeuroX 1.0, its competition structure, activities, and event highlights, visit the following platforms:
+
+- Official Website: https://neurox.akashdesilva.space
+- Official Devpost Page: https://neurox1-0.devpost.com",2026-07-01T09:00:00+05:30,2026-07-31T18:00:00+05:30,in_person,NSBM Green University,"Pitipana, Homagama",homagama,,url,https://neurox1-0.devpost.com,,,ai-agents|b2b|undergraduates|hackathon,nsbm,,hackathon_hub_nsbm,Hackathon Hub NSBM
+hackathons,datathon,data|ai-ml,Data Odyssey 2026,"An inter-university AI and data science competition and exhibition by KDU's DatAInspire club, ending with Data Day and a live-judged grand finale.","Teams of 1 to 4 undergraduates, cross-university teams allowed, no tech degree needed.
+
+Focus areas: Human-AI Collaboration, Innovative Data Solutions, Societal Impact.
+
+Proposal, then a demo, then the top 12 present at an interactive exhibition. Data Day (18 Aug) has expert talks and networking; the grand finale is on 21 Aug. Prize pool LKR 50,000.",2026-08-21T09:00:00+05:30,2026-08-21T18:00:00+05:30,in_person,"Room 4-3, FMSH, KDU","Kandawala Estate, Ratmalana",dehiwala-mount-lavinia,,none,,,,data-science|datathon,kdu,https://drive.google.com/drive/folders/1ViZNGXkjgZVjvGBoqsFaFTIHNxyJgiUo,datainspire_kdu,"AI & Data Science Club (DatAInspire), KDU"
+hackathons,robotics,robotics-hardware,GENESIZ ’26,"An inter-university innovation competition where undergraduate teams develop functional prototypes to address real-world challenges in Sri Lanka through engineering, technology and creative problem-solving.","An inter-university innovation competition where undergraduate teams develop functional prototypes to address real-world challenges in Sri Lanka through engineering, technology and creative problem-solving.",2026-08-30T08:00:00+05:30,2026-08-30T17:30:00+05:30,in_person,"Faculty of Graduate Studies, KDU","General Sir John Kotelawala Defence University, Ratmalana, Sri Lanka",dehiwala-mount-lavinia,,url,https://genesiz26.vercel.app/register.html,,,Innovation|Engineering|Robotics|Electronics|STEM,kdu,,eric_kdu,"Electronic, Robotics and Innovation Club (ERIC KDU)"
+hackathons,coding-contest,software-engineering|data,Hactivate – DSA Hackathon,"A beginner-friendly competitive programming hackathon designed to strengthen undergraduates' knowledge of Data Structures and Algorithms (DSA), logical thinking, coding efficiency and practical problem-solving skills.","Hactivate is a beginner-friendly Data Structures and Algorithms (DSA) hackathon organized by the IEEE Women in Engineering (WIE) Branch of the University of Colombo School of Computing (UCSC).
+
+The competition was designed to strengthen students' understanding of data structures and algorithms while developing practical problem-solving, logical thinking, and competitive programming skills.
+
+The event provided a platform for UCSC undergraduates to apply their theoretical knowledge to practical programming challenges, collaborate with their peers, and gain hands-on coding experience.
+
+Competition Structure
+
+Pre-Hackathon Workshop
+
+A preparatory DSA workshop was conducted by Lakshith Nishshanke, a Computer Science undergraduate at UCSC.
+
+The workshop helped participants strengthen their understanding of data structures and algorithms, develop effective problem-solving approaches, and build confidence before entering the competition.
+
+Competitive Programming Challenge
+
+Participants competed by solving six algorithmic programming problems, with a new problem introduced every hour.
+
+The competition challenged teams to analyze problems, select appropriate algorithms and data structures, and develop efficient solutions within a limited time.
+
+Event Status: Completed
+
+Eligibility and Team Requirements
+
+- Eligibility: Undergraduate students of UCSC
+- Team size: 1–3 members
+- All team members were required to be UCSC students.
+- Both beginners and experienced programmers were welcome.
+
+Competition Rules
+
+- Each participant could register for only one team.
+- Changes to team members were not permitted after registration.
+- The use of artificial intelligence was restricted during the competition.
+- Participants were expected to rely on their own knowledge, logical thinking, teamwork, and programming skills.
+- Violations of competition rules could result in disqualification.
+
+Winners and Prizes
+
+The competition recognized three winning teams with a total cash prize value of LKR 30,000.
+
+- Champion: Team HackIt – LKR 15,000
+- First Runner-up: Team Parasakthi – LKR 10,000
+- Second Runner-up: Team FemmeForce – LKR 5,000
+
+Learning Opportunities and Benefits
+
+- Strengthening knowledge of data structures and algorithms
+- Improving coding efficiency and logical thinking
+- Developing practical problem-solving skills
+- Gaining exposure to competitive programming
+- Building confidence in solving algorithmic challenges
+- Preparing for technical interviews and real-world software development challenges
+- Gaining experience for future hackathons and programming competitions
+
+Hactivate provided a supportive environment for beginners to take their first steps into competitive programming while allowing experienced students to improve their existing technical skills.
+
+Through practical challenges and collaborative learning, the event encouraged students to move beyond theoretical knowledge and develop effective approaches to solving real-world programming problems.",2025-01-10T09:00:00+05:30,2025-01-10T15:00:00+05:30,in_person,University of Colombo School of Computing (UCSC),"Reid Avenue, Colombo 07",colombo,,none,,,,DSA|Competitive Programming|Coding|Algorithms|Data Structures,ucsc,,ieee_wie_ucsc,"IEEE WIE Branch, UCSC"
+hackathons,robotics,robotics-hardware,UoK Robot Games 2k26,"A robotics competition that encourages participants to demonstrate their engineering, robot design, programming and problem-solving skills through heavyweight, lightweight and robot racing challenges.","UoK Robot Games 2k26 is a robotics competition organized by the Electronics and Computer Science Club (ECSC) of the University of Kelaniya.
+
+Building on the success of UoK Robot Battles 2k24 and 2k25, the 2026 edition expanded into a broader robotics competition by introducing Robot Race alongside its existing Robot Battle challenges.
+
+The event recorded approximately 150 registrations or participants, providing a platform for students and robotics enthusiasts to demonstrate their technical knowledge, creativity, engineering skills, and practical problem-solving abilities.
+
+Competition Categories
+
+01. Robot Battle – Heavyweight Category
+
+Participants designed and developed robots to compete against opponents in an arena. This category focused on mechanical design, robot control, durability, and competitive strategy.
+
+02. Robot Battle – Lightweight Category
+
+This category challenged participants to develop compact and efficient robots while demonstrating technical creativity, maneuverability, and effective engineering design.
+
+03. Robot Race
+
+Participants developed autonomous robots capable of completing a series of tasks, including line following, object detection, pick-and-place operations, and wall navigation.
+
+The competition focused on programming, automation, speed, accuracy, and task completion.
+
+Pre-Competition Activities
+
+The event included several preparatory activities to help participants strengthen their technical knowledge and prepare for the competition:
+
+- Robot Battle Workshop
+- Robot Race Workshop
+- Competition Awareness Session
+
+Event Status: Completed
+
+Eligibility and Team Requirements
+
+- Robot Battle: Open to university students, school students, and the general public across Sri Lanka.
+- Robot Race: Open to university and school teams.
+- Maximum team size: Five members.
+- Robot Race team members were required to belong to the same educational institution.
+
+Winners and Prizes
+
+The following winning teams received cash prizes across the competition categories.
+
+Heavyweight Category
+
+- Champion: Team Bumblebee – LKR 75,000
+- First Runner-up: Team Fulcram – LKR 50,000
+- Second Runner-up: Team Pcrash – LKR 25,000
+
+Lightweight Category
+
+- Champion: Team Ascend – LKR 30,000
+- First Runner-up: Team Primus – LKR 20,000
+- Second Runner-up: Team Cyclone – LKR 10,000
+
+Robot Race – University Category
+
+- Champion: Team Robovertex – LKR 30,000
+- First Runner-up: Team Neurobots – LKR 20,000
+
+Total cash prizes reported for the above categories: LKR 260,000.
+
+UoK Robot Games 2k26 provided participants with valuable opportunities to apply their theoretical knowledge to practical robotics challenges, improve their engineering and programming skills, and collaborate with individuals who share an interest in technology and innovation.
+
+The competition encouraged teamwork, technical creativity, strategic thinking, and practical problem-solving while contributing to the development of Sri Lanka's robotics community.
+
+Explore More
+
+For further information about UoK Robot Games 2k26, its competition categories, activities, and event highlights, visit the following official platforms:
+
+- Official Website: https://robotgames.ecsc-uok.com/
+- LinkedIn: https://www.linkedin.com/company/uokrobotbattles
+- Organizing Club Website: https://ecsc-uok.com/
+- Facebook Photo Album 01: https://www.facebook.com/share/p/1DkW5N2UT4/
+- Facebook Photo Album 02: https://www.facebook.com/share/p/1CVP7A8da8/
+- Facebook Photo Album 03: https://www.facebook.com/share/p/1A4SBKgqpY/
+- Facebook Photo Album 04: https://www.facebook.com/share/p/18yuTEvQNL/",2026-10-09T09:00:00+05:30,2026-10-09T18:00:00+05:30,in_person,"Faculty of Science, University of Kelaniya","Dalugama, Kelaniya",kelaniya,,url,https://robotgames.ecsc-uok.com,,,Robotics|Electronics|Robot Design|Engineering|Robot Racing,university-of-kelaniya,https://www.facebook.com/share/p/1DkW5N2UT4/,ecsc_uok,"Electronics and Computer Science Club (ECSC), University of Kelaniya"
+hackathons,startup,startups|product,The Launchpad 1.0,"A technology and entrepreneurship competition that provides school and university students with opportunities to develop, pitch and showcase innovative solutions while connecting with industry experts, mentors and the startup ecosystem.","The Launchpad 1.0 is a technology and entrepreneurship initiative organized by the Electronics and Computer Science Club (ECSC) of the University of Kelaniya.
+
+The initiative aims to bridge the gap between academic knowledge and practical innovation by providing school and university students with opportunities to transform creative ideas into solutions with real-world impact.
+
+By bringing together engineering, software development, and entrepreneurship, the competition encourages young innovators to develop and showcase innovative products while strengthening their technical, creative, and entrepreneurial skills.
+
+Competition Structure
+
+The competition follows a structured process consisting of three main stages.
+
+Stage 01 – Application Screening
+
+Participants submit applications presenting their innovative ideas, products, or technological solutions. Applications are reviewed to identify teams suitable for the next stage.
+
+Stage 02 – Idea Pitching
+
+Shortlisted teams present their innovative solutions before a panel of industry experts, demonstrating the potential and practical value of their ideas.
+
+Stage 03 – Innovation Exhibition
+
+Finalist teams receive the opportunity to showcase their innovative products and solutions at The Launchpad, gaining exposure to industry professionals and the wider startup ecosystem.
+
+Eligibility and Team Requirements
+
+- Eligibility: School students and university undergraduates
+- Team size: 1–5 members
+- Focus areas: Technology, engineering, software development, innovation, and entrepreneurship
+
+Event Status: Completion to be confirmed.
+
+Prize Pool and Recognition
+
+The competition announced a total prize pool of LKR 200,000 to recognize innovative ideas and outstanding technological solutions.
+
+Individual prize allocations and winner details have not yet been confirmed.
+
+Academic Involvement
+
+Dr. Kasun Piyumal – Lecturer, Department of Physics and Electronics, Faculty of Science, University of Kelaniya.
+
+Learning Opportunities and Benefits
+
+- Developing innovative products and technological solutions
+- Improving idea pitching and presentation skills
+- Strengthening entrepreneurial thinking
+- Applying academic knowledge to real-world challenges
+- Connecting with industry professionals, mentors, and investors
+- Gaining exposure to the startup ecosystem
+- Showcasing innovative products to a wider audience
+- Developing teamwork, creativity, and problem-solving skills
+
+The Launchpad 1.0 provides a platform for young innovators and aspiring entrepreneurs to explore the potential of their ideas and develop solutions that address practical challenges.
+
+Through its combination of competition, pitching, and exhibition activities, the initiative encourages technological innovation, entrepreneurial development, and collaboration between students and the wider industry community.
+
+Explore More
+
+For further information about The Launchpad 1.0, its competition activities, announcements, and event highlights, visit the following platform:
+
+- Facebook: https://www.facebook.com/share/17Kdcty35a/",2026-12-08T09:00:00+05:30,2026-12-08T18:00:00+05:30,in_person,University of Kelaniya,"Dalugama, Kelaniya",kelaniya,,none,,,,Entrepreneurship|Innovation|Startups|Technology|Engineering,university-of-kelaniya,,ecsc_uok,
+hackathons,startup,startups,hackX 11.0 – National Hackathon Series,"A national inter-university startup challenge that empowers undergraduates to transform innovative ideas into viable products, services and technology-driven solutions through mentorship, industry exposure and entrepreneurial development.","hackX 11.0: National Hackathon Series
+
+hackX 11.0 is the eleventh edition of Sri Lanka’s premier inter-university startup challenge, organized by the Industrial Management Science Students’ Association (IMSSA) of the Department of Industrial Management, University of Kelaniya, in collaboration with the Ministry of Science and Technology and the National Science Foundation (NSF).
+
+Under the theme ""Make Ideas Happen,"" hackX provides undergraduates from universities and higher educational institutions across Sri Lanka with a platform to transform innovative ideas into viable products, services, and technology-driven solutions.
+
+The competition encourages participants to identify real-world problems, develop creative solutions, validate their ideas, and explore their potential to become successful startups.
+
+The eleventh edition attracted significant interest from aspiring student entrepreneurs, bringing together participants passionate about innovation, entrepreneurship, and problem-solving.
+
+Competition Overview
+
+The competition followed a multi-stage process, taking participants from initial idea submissions to the development and presentation of startup concepts.
+
+- Total registered teams: 354
+- Participating universities and higher educational institutions: 36
+- Proposals submitted: 173
+- Semi-finalist teams: 30
+- Grand Finalist teams: 15
+
+Competition Structure
+
+The competition evaluated participants on their ability to identify meaningful problems, propose innovative solutions, and demonstrate the potential of their ideas to develop into viable startups.
+
+Key evaluation areas included:
+
+- Problem Identification and Solution Development
+- Idea Validation
+- Market and Competitor Analysis
+- Innovation and Creativity
+- Startup Potential and Feasibility
+
+The competition culminated in the Grand Finals, where the 15 finalist teams presented their startup ideas before a panel of judges.
+
+Event Status: Completed
+
+Eligibility and Participation
+
+- Eligibility: Undergraduates from universities and higher educational institutions in Sri Lanka.
+- Participation: Individual participants or teams of 2–5 members.
+- All team members were required to belong to the same university or higher educational institution.
+
+Mentorship and Industry Exposure
+
+As part of the competition, semi-finalist teams had the opportunity to participate in the designX workshop series, where industry professionals shared their knowledge and provided guidance on improving innovative ideas.
+
+The finalist teams received guidance from experienced industry professionals, entrepreneurs, and subject-matter experts through a dedicated mentorship programme.
+
+The initiative aimed to help teams refine their concepts, strengthen their business models, and further develop their startup ideas.
+
+Participants also gained opportunities to connect with potential investors, industry representatives, media organizations, and other members of the startup ecosystem.
+
+Winners and Prizes
+
+The competition announced a total cash prize pool of LKR 505,000.
+
+Champion
+
+- Team Crisis Crew – Sri Lanka Institute of Information Technology (SLIIT)
+- Cash prize: LKR 200,000
+
+First Runner-up
+
+- Team Vector 0 – University of Peradeniya
+- Cash prize: LKR 150,000
+
+Second Runner-up
+
+- Team Division Zero – University of Kelaniya
+- Cash prize: LKR 125,000
+
+Most Popular Team Award
+
+- Cash prize: LKR 30,000
+
+Collaborating Institutions
+
+- Ministry of Science and Technology
+- National Science Foundation (NSF)
+
+Learning Opportunities and Benefits
+
+- Developing innovative startup ideas and technology-driven solutions
+- Strengthening entrepreneurial and business development skills
+- Gaining practical experience in idea validation and market analysis
+- Improving pitching and presentation skills
+- Receiving guidance from industry professionals and mentors
+- Connecting with potential investors and the wider startup ecosystem
+- Developing teamwork, creativity, and problem-solving skills
+- Exploring the commercial potential of innovative ideas
+
+hackX 11.0 continues to empower young innovators by providing a platform to transform creative ideas into meaningful and commercially viable solutions.
+
+Through its combination of competition, mentorship, industry engagement, and entrepreneurial development, the initiative contributes to strengthening Sri Lanka’s startup ecosystem and nurturing the next generation of student entrepreneurs.
+
+Explore More
+
+For further information about hackX 11.0, its competition structure, activities, achievements, and event highlights, visit the following platforms:
+
+- Official Website: https://hackx.lk/
+- Grand Finals Photo Album – XtreamYouth: https://www.xtreamyouth.com/events/community/university-of-kelaniya/hackx-national-hackathon-series-2026-grand-finals/",2026-11-11T09:00:00+05:30,2026-11-11T18:00:00+05:30,in_person,Waters Edge (grand finale),Battaramulla,sri-jayewardenepura-kotte,,url,https://hackx.lk,,,Startups|Entrepreneurship|Innovation|Technology|Business Development,university-of-kelaniya,,imssa_uok,"IMSSA, Department of Industrial Management, University of Kelaniya"
+hackathons,startup,design-ux|ai-ml,PearlHack 4.0,"A national inter-university women's hackathon featuring Ideathon and Designathon categories, empowering female undergraduates to develop innovative solutions, showcase their technical and creative skills, and solve real-world challenges.","PearlHack 4.0
+
+PearlHack 4.0 is a national-level, inter-university women's hackathon organized by the IEEE Women in Engineering (WIE) Student Branch Affinity Group of Sabaragamuwa University of Sri Lanka, in parallel with the International Conference on Advanced Research in Computing (ICARC) 2026.
+
+The initiative aims to provide a supportive and inclusive platform for female undergraduates to showcase their technical knowledge, creativity, innovative thinking, and problem-solving abilities in the fields of technology and computer science.
+
+PearlHack 4.0 encourages participants to collaborate, explore emerging technologies, and develop innovative solutions to real-world challenges while empowering the next generation of female technology leaders and innovators.
+
+Competition Overview
+
+PearlHack 4.0 features two distinct competition categories, allowing participants to select a category based on their interests, skills, and technical abilities.
+
+The competition challenges participants to develop solutions based on scenarios provided by a software company, following the relevant competition guidelines under the supervision of a panel of judges.
+
+Competition Categories and Structure
+
+1. Ideathon
+
+The Ideathon focuses on developing innovative ideas and practical solutions to given challenges.
+
+The selection process consists of three stages:
+
+- Stage 01 – Proposal Submission
+- Stage 02 – Prototype Submission
+- Stage 03 – Idea Pitching by the top five teams
+
+2. Designathon
+
+The Designathon focuses on developing creative and interactive design solutions through prototype development and presentation.
+
+The selection process consists of three stages:
+
+- Stage 01 – Initial Prototype Submission
+- Stage 02 – Second Prototype Submission
+- Stage 03 – Design Pitching by the top five teams
+
+Competition Focus Areas
+
+- Technology and Innovation
+- User Interface and User Experience (UI/UX) Design
+- Artificial Intelligence
+- Virtual Reality (VR)
+- Augmented Reality (AR)
+- Prototype Development
+- Creative Problem-Solving
+- Women in Technology and Engineering
+
+Eligibility and Participation
+
+- Open to female undergraduates from universities and higher educational institutes across Sri Lanka.
+- Each team must consist of exactly four members.
+- All team members must belong to the same university or higher educational institute.
+- Each team can participate in only one competition category, either the Ideathon or the Designathon.
+- The decisions of the judging panel are final.
+
+Knowledge-Sharing and Awareness Sessions
+
+The event proposal outlines several learning opportunities to support participants throughout the competition, including:
+
+- Introduction to Ideathon and Designathon
+- Introduction to UI/UX Design
+- Awareness session on AI models for Ideathon participants
+- Awareness session on Virtual Reality and Augmented Reality for Designathon participants
+
+These sessions are designed to strengthen participants' technical understanding and support the development of their competition submissions.
+
+Prizes and Recognition
+
+PearlHack 4.0 announced a total cash prize allocation of LKR 180,000 across its two competition categories.
+
+Ideathon
+
+- Champion – LKR 45,000
+- First Runner-up – LKR 30,000
+- Second Runner-up – LKR 15,000
+
+Designathon
+
+- Champion – LKR 45,000
+- First Runner-up – LKR 30,000
+- Second Runner-up – LKR 15,000
+
+Special Recognition Categories
+
+The event also proposed special recognition categories to encourage creativity, innovation, and participant engagement through audience voting.
+
+- Most Beautiful Stickered Laptop Lid
+- Most Popular Idea
+- Most Interactive Design
+
+Learning Opportunities and Benefits
+
+- Developing innovative solutions to real-world challenges
+- Strengthening technical and creative abilities
+- Gaining experience in prototype development
+- Exploring AI, UI/UX, AR, and VR technologies
+- Improving presentation and pitching skills
+- Developing teamwork and collaboration abilities
+- Encouraging female participation in technology and engineering
+- Building confidence and leadership skills
+
+Through its combination of competitive challenges, technical awareness sessions, and collaborative learning opportunities, PearlHack 4.0 aims to empower female undergraduates and encourage their continued participation in technology, engineering, and innovation.
+
+Explore More
+
+For further information about PearlHack 4.0, competition activities, announcements, and future initiatives, connect with the organizing community through the following platforms:
+
+- Facebook: IEEE WIE Student Branch Affinity Group of SUSL
+- LinkedIn: IEEE WIE Student Branch Affinity Group of SUSL
+- Instagram: IEEE WIE Student Branch Affinity Group of SUSL
+- Official Email: ieeewiesusl@gmail.com",2025-12-12T09:00:00+05:30,2026-02-17T18:00:00+05:30,hybrid,Sabaragamuwa University of Sri Lanka,Belihuloya,ratnapura,,url,https://www.pearlhack.lk,,,ieee|wie|women-in-tech,sabaragamuwa-university,,ieee_wie_susl,"IEEE WIE Affinity Group, Sabaragamuwa University of Sri Lanka"
+hackathons,software,software-engineering|startups,SpiritX 2.0,"A national sports technology innovation challenge that empowers undergraduates to develop functional digital solutions for real-world sports, fitness, athletics and sports management challenges.","SpiritX 2.0
+
+SpiritX 2.0 is the second edition of a national innovation challenge organized by MoraSpirit, bringing together university undergraduates passionate about innovation, technology, and real-world problem-solving.
+
+Under the theme ""Where Sports Meet Technology"" and the tagline ""Innovate. Build. Transform."", the competition encourages participants to explore the intersection of sports and technology by transforming meaningful challenges into practical digital solutions.
+
+The initiative aims to strengthen creativity, technical skills, teamwork, and innovative thinking while encouraging young innovators to address real-world challenges within the sports industry.
+
+Building on the success of SpiritX 1.0, which featured a 36-hour hackathon and a three-week application development sprint, the second edition introduces a dedicated focus on sports technology.
+
+Competition Focus Areas
+
+- Sports Technology
+- Fitness and Athletic Technology
+- Sports Management
+- Digital Solution Development
+- Software and Prototype Development
+- Real-World Problem-Solving
+- Technological Innovation
+
+Competition Structure
+
+SpiritX 2.0 follows a structured competition process consisting of three main phases.
+
+Phase 01 – Proposal Submission
+
+Teams are required to identify a meaningful problem within the sports domain and propose an innovative technological solution.
+
+The proposed solution may address challenges related to sports, fitness, athletics, or sports management.
+
+Each team is allowed to submit only one proposal. Teams are selected for the development stage based on the evaluation of their submitted proposals.
+
+Phase 02 – Prototype Submission
+
+Selected teams are required to develop a functional prototype of their proposed solution.
+
+The prototype must demonstrate the core functionalities and technical implementation of the proposed solution.
+
+Teams are required to submit:
+
+- A functional prototype
+- A project repository link
+- A demonstration video showcasing the prototype and its key features, with a maximum duration of 10 minutes
+
+The submitted prototypes are evaluated according to the competition's defined evaluation criteria.
+
+Phase 03 – Final Evaluation Day
+
+Finalist teams are required to present their completed solutions before a panel of judges.
+
+The presentation must clearly demonstrate the identified problem, proposed solution, and key functionalities of the developed product.
+
+The final evaluation includes a presentation and live demonstration, allowing participants to showcase their technical capabilities, creativity, and practical solutions.
+
+Eligibility and Participation
+
+- Open to undergraduates from state and private universities across Sri Lanka.
+- Each team must consist of 3–4 members.
+- All team members must belong to the same university.
+- Each participant can represent only one team.
+- Participants must be below 27 years of age as of 1 January 2027.
+- Only one registration submission is permitted per team.
+
+Event Status: Announced – current competition progress to be confirmed.
+
+Awards and Recognition
+
+SpiritX 2.0 recognizes outstanding teams through the following awards:
+
+- Champion
+- First Runner-up
+- Second Runner-up
+
+Participants also have opportunities to earn certificates, prizes, and valuable experience that contributes to their professional portfolios.
+
+Individual prize amounts and winning team details have not yet been confirmed.
+
+Partners and Collaborations
+
+- Bronze Partner: Circles
+- Official Robotics Partner: Scouts
+- Official Knowledge Partner: Fcode Labs
+
+Learning Opportunities and Benefits
+
+- Developing innovative digital solutions for real-world sports challenges
+- Strengthening technical, coding, data, and soft skills
+- Improving creativity and innovative thinking
+- Gaining practical experience in prototype development
+- Enhancing teamwork, communication, and presentation skills
+- Building professional portfolios through practical projects
+- Connecting with industry professionals
+- Exploring emerging career opportunities in sports technology
+
+SpiritX 2.0 aims to inspire the next generation of innovators by encouraging university students to explore how technology can transform the sports industry.
+
+Through its combination of problem identification, prototype development, and practical demonstrations, the initiative promotes technological innovation while empowering students to develop meaningful solutions for real-world challenges.
+
+Explore More
+
+For further information about SpiritX 2.0, its competition structure, activities, announcements, and event highlights, visit the following official platforms:
+
+- Official Website: https://spiritx.moraspirit.com/
+- MoraSpirit Website: https://www.moraspirit.com/
+- Facebook: https://www.facebook.com/share/1AAfs1f3pR/
+- Instagram: https://www.instagram.com/moraspirit_official/
+- WhatsApp Channel: https://whatsapp.com/channel/0029VbDKi5SFSAt6dJO3UW3o",2027-01-30T09:00:00+05:30,2027-01-30T18:00:00+05:30,hybrid,University of Moratuwa,"Katubedda, Moratuwa",moratuwa,,url,https://spiritx.moraspirit.com,,,sports-tech|inter-university,university-of-moratuwa,,moraspirit,MoraSpirit
