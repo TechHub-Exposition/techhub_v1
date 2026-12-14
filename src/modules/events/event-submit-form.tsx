@@ -1,17 +1,12 @@
 "use client";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
-import { startTransition, useCallback, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { startTransition, useCallback, useRef, useState, type ReactNode } from "react";
 import { publicEnv } from "@/lib/env";
 import { explainEventError } from "./event-form-error";
 import { messages } from "@/lib/messages/en";
-import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { submitEventAction } from "./actions";
-import {
-  processCoverImage,
-  CoverImageError,
-  type CoverImageErrorReason,
-} from "./cover-image";
+import { CoverField } from "./cover-field";
 import { eventEditPath, eventPath, eventPreviewPath } from "./paths";
 import type { FaqInput, OrgInput, PersonInput, PrizeInput, ScheduleItemInput } from "./schemas";
 import { fromSltInputValue } from "./slt-datetime";
@@ -138,7 +133,6 @@ export function EventSubmitForm({
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ href: string; editHref: string; pending: boolean; warning: boolean } | null>(null);
   const [coverUploading, setCoverUploading] = useState(false);
-  const [coverError, setCoverError] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileLoaded, setTurnstileLoaded] = useState(false);
   const widgetId = useRef<string | null>(null);
@@ -190,51 +184,6 @@ export function EventSubmitForm({
       if (prev.topics.length >= 3) return prev;
       return { ...prev, topics: [...prev.topics, slug] };
     });
-  }
-
-  function coverErrorMessage(reason: CoverImageErrorReason): string {
-    switch (reason) {
-      case "wrong_type":
-        return f.coverWrongType;
-      case "too_large_input":
-        return f.coverTooLarge;
-      // too_large_output (still > 2 MiB at q=0.65) falls through to coverProcessFailed
-      // because coverTooLarge refers to the 20 MB input limit.
-      default:
-        return f.coverProcessFailed;
-    }
-  }
-
-  async function handleCoverChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setCoverError(null);
-    setCoverUploading(true);
-    try {
-      const processed = await processCoverImage(file);
-      const path = `${userId}/${crypto.randomUUID()}.webp`;
-      const { error: uploadError } = await createBrowserSupabase()
-        .storage.from("event-covers")
-        .upload(path, processed, { contentType: "image/webp" });
-      if (uploadError) {
-        setCoverError(f.coverUploadFailed);
-        return;
-      }
-      set("cover_path", `event-covers/${path}`);
-    } catch (err) {
-      if (err instanceof CoverImageError) {
-        setCoverError(coverErrorMessage(err.reason));
-      } else {
-        setCoverError(f.coverUploadFailed);
-      }
-    } finally {
-      setCoverUploading(false);
-    }
-  }
-
-  function removeCover() {
-    set("cover_path", "");
   }
 
   // FR-SUB-4: the widget's container mounts and unmounts with the form (the type picker replaces
@@ -600,29 +549,7 @@ export function EventSubmitForm({
       </Field>
 
       <Field id="cover" label={f.coverLabel} help={f.coverHelp}>
-        {form.cover_path ? (
-          <div className="flex items-center gap-3">
-            <p className="text-sm text-success">{f.coverUploaded}</p>
-            <button type="button" className="nav-link !px-0" onClick={removeCover}>
-              {f.coverRemove}
-            </button>
-          </div>
-        ) : (
-          <input
-            id="cover"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="input"
-            onChange={handleCoverChange}
-            disabled={coverUploading}
-          />
-        )}
-        {coverUploading && <p className="text-xs text-fg-muted">{f.coverUploading}</p>}
-        {coverError && (
-          <p role="alert" className="text-xs text-danger">
-            {coverError}
-          </p>
-        )}
+        <CoverField userId={userId} value={form.cover_path} onChange={(path) => set("cover_path", path)} onUploadingChange={setCoverUploading} />
       </Field>
 
       <Field id="photo_album_url" label={f.photoAlbumUrl} help={f.photoAlbumUrlHelp}>

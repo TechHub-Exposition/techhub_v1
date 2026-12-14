@@ -257,6 +257,25 @@ describe("editEventAction (FR-VER-3)", () => {
     expect(revalidated()).toEqual(["/", "/search/browse", "/explore", "/e/ai-2026-12-20", "/u/nimali"]);
   });
 
+  it("sends a new cover path, and clears it when the cover is removed (FR-SUB-6)", async () => {
+    const path = "event-covers/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333.webp";
+    for (const [cover, expected] of [[path, path], ["", null]] as const) {
+      const { client, calls } = fakeClient({
+        events: [
+          { slug: "ai-2026-12-20", status: "approved", host_page_id: null, submitted_by: "user-1" },
+          { slug: "ai-2026-12-20", status: "approved", host_page_id: null, submitted_by: "user-1" },
+        ],
+        profiles: [{ handle: "nimali" }],
+      });
+      vi.mocked(createUserClient).mockResolvedValue(client as never);
+
+      const r = await editEventAction({ eventId, cover_path: cover });
+
+      expect(r).toMatchObject({ ok: true });
+      expect(calls.find((c) => c.table === "events" && c.op === "update")?.payload).toEqual({ cover_path: expected });
+    }
+  });
+
   it("evicts an approved event that went back to review", async () => {
     const { client } = fakeClient({
       events: [
