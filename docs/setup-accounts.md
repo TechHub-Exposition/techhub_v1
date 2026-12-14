@@ -204,7 +204,13 @@ and stored as **plain text**:
 - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` = `1x00000000000000000000AA` (Cloudflare's always-passes test key; see §7)
 
 Never put a Supabase secret key, a `service_role` key or a prod value here, or anywhere in Cloudflare
-(the only runtime secret is `TURNSTILE_SECRET`, §7).
+(the runtime secrets are `TURNSTILE_SECRET`, §7, and on prod only `REVALIDATE_SECRET`, below).
+
+**`REVALIDATE_SECRET` (prod only, optional):** lets Actions > Seed import refresh cached pages
+right after an import (`POST /api/revalidate`). Generate one value (`openssl rand -hex 32`), then
+`CLOUDFLARE_ACCOUNT_ID=<sasi-account-id> pnpm exec wrangler secret put REVALIDATE_SECRET --env prod`
+and add the same value as secret `REVALIDATE_SECRET` in the `production` GitHub environment.
+Without it the endpoint returns 404 and imported events appear within the hourly ISR window.
 
 **Settings > Domains & Routes > workers.dev**: enable Cloudflare Access so only the team can open
 dev (ENV-6), once Access is available (§6; deferred for now). Add the same URL to the dev Supabase redirect list (above).

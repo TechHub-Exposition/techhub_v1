@@ -331,6 +331,9 @@ passes, it shows on the admin queue, approve it, it appears on `/`.
   `production` environment, so it waits for your approval. Re-runs skip rows already imported.
   Use the shared Techhub admin account as `by`, and give every row a `host_page`: see
   `docs/runbooks/seed-handover.md` for the "Added by Techhub" label and handing pages to organisers.
+  Imports write straight to Postgres, so cached pages refresh within an hour unless
+  `REVALIDATE_SECRET` is set (Worker secret + `production` environment secret, same value,
+  `docs/setup-accounts.md`); then the run refreshes them itself and logs "refreshed cached pages".
 
 ### C3. LinkedIn sign-in in prod [Lead]
 

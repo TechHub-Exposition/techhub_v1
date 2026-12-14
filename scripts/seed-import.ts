@@ -103,13 +103,14 @@ async function main() {
 
     let imported = 0;
     let pagesCreated = 0;
+    const importedSlugs: string[] = [];
     await sql.begin(async (tx) => {
       const pageIds = await resolveHostPages(tx, toInsert, validated, by);
       pagesCreated = pageIds.created;
       for (const row of toInsert) {
         const rowNumber = validated.indexOf(row) + 2; // +2: header line + 1-based
         try {
-          await tx`
+          const [inserted] = await tx<{ slug: string }[]>`
             insert into public.events (
               type, subtype, topics, title, summary, description_md, starts_at, ends_at, mode,
               venue_name, address, city, online_url, registration_mode, registration_url,
@@ -126,7 +127,9 @@ async function main() {
               ${row.hostPageHandle ? pageIds.byHandle.get(row.hostPageHandle)! : null},
               'approved', ${by}, ${by}, ${by}, now()
             )
+            returning slug
           `;
+          importedSlugs.push(inserted!.slug);
           imported += 1;
         } catch (err) {
           throw new Error(`row ${rowNumber}: ${(err as Error).message}`);
@@ -139,6 +142,10 @@ async function main() {
         (skipped > 0 ? ` (${skipped} already present, skipped)` : "") +
         (pagesCreated > 0 ? `; created ${pagesCreated} host page(s).` : "."),
     );
+    if (imported > 0) {
+      const pageHandles = [...new Set(toInsert.flatMap((r) => (r.hostPageHandle ? [r.hostPageHandle] : [])))];
+      await refreshPublicCaches(importedSlugs, pageHandles);
+    }
   } catch (err) {
     console.error(`seed-import: ${(err as Error).message}`);
     process.exitCode = 1;
@@ -201,6 +208,32 @@ async function resolveHostPages(
     created += 1;
   }
   return { byHandle, created };
+}
+
+/**
+ * Asks the deployed app to revalidate home, calendar, landing, event and page routes
+ * (POST /api/revalidate), because rows inserted here skip the app's own revalidatePath calls.
+ * Optional: needs REVALIDATE_URL and REVALIDATE_SECRET (the Seed import workflow sets both). A
+ * failure only warns: the events are already committed and show up within the hourly ISR window.
+ */
+async function refreshPublicCaches(slugs: string[], pageHandles: string[]) {
+  const url = process.env.REVALIDATE_URL;
+  const secret = process.env.REVALIDATE_SECRET;
+  if (!url || !secret) {
+    console.log("seed-import: REVALIDATE_URL/REVALIDATE_SECRET not set; cached pages refresh within an hour.");
+    return;
+  }
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
+      body: JSON.stringify({ slugs, pageHandles }),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    console.log(`seed-import: refreshed cached pages for ${slugs.length} event(s) and ${pageHandles.length} page(s).`);
+  } catch (err) {
+    console.warn(`seed-import: warning: cache refresh failed (${(err as Error).message}); pages refresh within an hour.`);
+  }
 }
 
 async function loadLookups(sql: postgres.Sql): Promise<SeedImportLookups> {
