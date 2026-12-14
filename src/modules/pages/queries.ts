@@ -41,12 +41,14 @@ export type PageDetail = {
   city: string | null;
   status: "pending" | "approved" | "rejected";
   verified: boolean;
+  /** FR-PAGE-6: a seeded page Techhub runs until it is handed to the organiser. */
+  added_by_techhub: boolean;
   institution: { name: string; slug: string } | null;
   city_row: { name: string } | null;
 };
 
 const PAGE_DETAIL_SELECT =
-  "id, handle, name, type, description, logo_path, banner_path, links, contact_email, city, status, verified, institution:institutions(name, slug), city_row:cities(name)";
+  "id, handle, name, type, description, logo_path, banner_path, links, contact_email, city, status, verified, added_by_techhub, institution:institutions(name, slug), city_row:cities(name)";
 
 /**
  * FR-PAGE-1: a page's full public profile (approved only), using the cookie-less client so the

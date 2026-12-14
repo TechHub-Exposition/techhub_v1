@@ -14,6 +14,7 @@ import { messages } from "@/lib/messages/en";
 import { SafeMarkdown } from "@/lib/safe-markdown";
 import { buildMapUrl, getHostname, isSafeHttpsUrl } from "@/lib/safe-url";
 import { VerifiedBadge } from "@/lib/verified-badge";
+import { AddedByTechhubBadge } from "@/lib/added-by-techhub-badge";
 import { formatCalendarLocation, googleCalendarUrl } from "./calendar";
 import { EventCalendarMenu } from "./event-calendar-menu";
 import { EventShareMenu } from "./event-card-share";
@@ -208,10 +209,17 @@ export function EventDetailView({
               <span className="event-detail-host-name">
                 {hostHref ? <Link href={hostHref}>{event.hostName}</Link> : <span>{event.hostName}</span>}
                 <VerifiedBadge verified={event.hostVerified} />
+                <AddedByTechhubBadge added={event.addedByTechhub} />
               </span>
             </div>
             {hostAction ? <div className="event-detail-host-action">{hostAction}</div> : null}
           </div>
+        ) : null}
+        {event.addedByTechhub ? (
+          <p className="text-sm text-fg-muted" data-testid="added-by-techhub-note">
+            {messages.addedByTechhub.eventNote}{" "}
+            <Link href="/contact" className="underline hover:text-fg">{messages.addedByTechhub.claimLink}</Link>
+          </p>
         ) : null}
         {series ? (
           <Link href={`/p/${series.handle}`} className="event-detail-series">

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Avatar } from "@/lib/avatar";
 import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
+import { AddedByTechhubBadge } from "@/lib/added-by-techhub-badge";
 import { CardReactions } from "@/modules/engagement";
 import { EventShareMenu } from "./event-card-share";
 import { landingPath } from "./landing";
@@ -41,6 +42,7 @@ export function EventCardView({ event, urls, focusTitle, post = false }: { event
           <span className="social-card-host-name">
             {event.hostHref && event.hostName ? <Link href={event.hostHref} prefetch={false}>{event.hostName}</Link> : <span>{event.hostName ?? labels.unknownHost}</span>}
             <VerifiedBadge verified={event.hostVerified} />
+            <AddedByTechhubBadge added={event.addedByTechhub} />
           </span>
           <span className="social-card-host-meta">{event.typeName}</span>
         </div>

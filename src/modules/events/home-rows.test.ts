@@ -4,7 +4,7 @@ import { buildHomeRows, thisWeekEvents } from "./home-rows";
 import type { EventCard } from "./queries";
 
 const card = (slug: string, type: string, startsAt: string): EventCard => ({
-  slug, title: slug, startsAt, endsAt: startsAt, hostName: null, hostVerified: false, autoApproved: false,
+  slug, title: slug, startsAt, endsAt: startsAt, hostName: null, hostVerified: false, addedByTechhub: false, autoApproved: false,
   type, typeName: type.toUpperCase(), subtype: null, subtypeName: null, city: null, mode: "online",
   priceLkr: null, coverPath: null, hostHref: null,
 });
