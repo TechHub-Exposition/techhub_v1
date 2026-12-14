@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { canonicalRedirectTarget, trailingSlashRedirectTarget } from "@/lib/canonical";
+import { comingSoonGate } from "@/lib/coming-soon";
 import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
 import { robotsHeaders } from "@/lib/robots-headers";
@@ -11,6 +12,11 @@ import { updateSession } from "@/lib/supabase/middleware";
 // Cloudflare marks Node middleware as experimental. See docs/decisions/0001-opennext-spike.md.
 export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  // Pre-launch gate, first so gated visitors cost no slug lookup. Off unless the Worker secret
+  // COMING_SOON_KEY is set (prod only). docs/runbooks/coming-soon.md.
+  const gated = await comingSoonGate(request, process.env.COMING_SOON_KEY);
+  if (gated) return gated;
 
   // FR-SEO-7: uppercase, trailing slashes, duplicate slashes and tracking parameters 301 to the
   // canonical URL before anything else runs. (next.config.ts sets skipTrailingSlashRedirect so
