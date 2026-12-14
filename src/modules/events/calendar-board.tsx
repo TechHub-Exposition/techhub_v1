@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { messages } from "@/lib/messages/en";
-import type { CalendarCell } from "./calendar-month";
+import { CalendarYear } from "./calendar-year";
+import type { CalendarCell, CalendarMonth } from "./calendar-month";
 
 export type CalendarDayItem = { slug: string; href: string; title: string; time: string; startsAt: string; typeName: string; meta: string };
 
@@ -12,19 +13,40 @@ const CHIPS_PER_DAY = 2;
 
 const dayTitle = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
+function subscribeDay(listener: () => void) {
+  window.addEventListener("hashchange", listener);
+  return () => window.removeEventListener("hashchange", listener);
+}
+
+function readDay() {
+  return window.location.hash.slice(5);
+}
+
 /**
  * Month grid plus the selected day's events. The server passes everything for the month, so picking
  * a day needs no request. Chips are real links (crawlable); the day button sits underneath them.
  */
-export function CalendarBoard({ cells, days, todayKey, initialKey }: {
+export function CalendarBoard({ cells, days, todayKey, initialKey, counts, current, target }: {
+  counts: Record<string, number> | null;
+  current: CalendarMonth;
+  target: CalendarMonth;
   cells: CalendarCell[];
   days: Record<string, CalendarDayItem[]>;
   todayKey: string;
   initialKey: string;
 }) {
-  const [selected, setSelected] = useState(initialKey);
+  const linkedDay = useSyncExternalStore(subscribeDay, readDay, () => "");
+  const [choice, setChoice] = useState<{ day: string; hash: string }>();
+  const selected = choice?.hash === linkedDay ? choice.day
+    : cells.some(cell => cell.inMonth && cell.key === linkedDay) ? linkedDay : initialKey;
+  const setSelected = (day: string) => setChoice({ day, hash: linkedDay });
   const items = days[selected] ?? [];
   return (
+    <>
+    {counts && (
+      <CalendarYear target={target} current={current} counts={counts} selected={selected}
+        todayKey={todayKey} onSelect={setSelected} />
+    )}
     <div className="cal-layout">
       <div className="cal-grid-wrap">
         <div className="cal-weekdays" aria-hidden="true">
@@ -75,5 +97,6 @@ export function CalendarBoard({ cells, days, todayKey, initialKey }: {
         )}
       </section>
     </div>
+    </>
   );
 }

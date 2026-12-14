@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { monthRange, sltDayKey } from "./calendar-month";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createUserClient } from "@/lib/supabase/server";
 import { mapCommentRow, type CommentRow, type RawListCommentsRow } from "@/modules/engagement";
@@ -883,5 +884,29 @@ export async function getCalendarEvents(range: { start: string; end: string }): 
     console.error("getCalendarEvents failed:", err);
     if (process.env.NEXT_PHASE === "phase-production-build") return [];
     throw err;
+  }
+}
+
+/** Only fetch timestamps for the year overview. The public API caps each page at 100 rows. */
+export async function getCalendarCounts(year: number): Promise<Record<string, number> | null> {
+  const start = monthRange({ year, month: 1 }).start;
+  const end = monthRange({ year: year + 1, month: 1 }).start;
+  const db = createPublicClient();
+  const counts: Record<string, number> = {};
+  const pageSize = 100;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await db.from("events").select("starts_at")
+      .eq("status", "approved").is("cancelled_at", null).is("removed_at", null)
+      .gte("starts_at", start).lt("starts_at", end)
+      .order("starts_at").order("id").range(offset, offset + pageSize - 1);
+    if (error) {
+      console.error("getCalendarCounts failed", error.code);
+      return null;
+    }
+    for (const event of data) {
+      const day = sltDayKey(event.starts_at);
+      counts[day] = (counts[day] ?? 0) + 1;
+    }
+    if (data.length < pageSize) return counts;
   }
 }
