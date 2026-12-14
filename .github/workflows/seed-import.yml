@@ -33,6 +33,10 @@ jobs:
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       FILE: ${{ inputs.file }}
       BY: ${{ inputs.by }}
+      # Optional: refresh cached pages right after the import (POST /api/revalidate). The same
+      # value is the prod Worker secret REVALIDATE_SECRET; see docs/setup-accounts.md.
+      REVALIDATE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL && format('{0}/api/revalidate', vars.NEXT_PUBLIC_SITE_URL) || '' }}
+      REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
     steps:
       - id: gate
         run: |

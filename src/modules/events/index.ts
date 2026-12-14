@@ -32,6 +32,7 @@ export {
 } from "./queries";
 export { ogImageForType } from "./paths";
 export { revalidatePublishedEvent, type RevalidatePublishedEventParams } from "./revalidation";
+export { isAuthorizedRevalidate, revalidateRequestSchema } from "./revalidate-request";
 export {
   needsPublicRevalidation,
   publishedOnInsert,
