@@ -1244,7 +1244,9 @@ Each item says what it is for and who can see it.
 - **Name, email address and profile photo** from Google or LinkedIn when you log in: to create
   your account and sign you in. Your name and photo are shown on your profile. Your email is
   never shown on your profile or to other users; only our admins can look it up, when they need
-  to contact you about an event you submitted.
+  to contact you about an event you submitted. We also use it to email you when an admin
+  approves, rejects or unpublishes your page or event, decides on your organiser request, or
+  changes your verification. These are service emails, not marketing.
 - **Handle and display name**: your profile address and name. Public.
 - **Role, bio, organisation and links** (optional): so people know who they're talking to.
   Public, on your profile.
@@ -1269,13 +1271,14 @@ taken on content (who approved, edited or reported what) in an audit log.
 
 To operate the directory (showing events, letting you submit and manage them), to moderate
 content (reviewing submissions and reports), and to keep accounts secure. We do not sell personal
-data, and we do not use it for advertising. We don't send you emails today; if we start, we'll
-update this policy first.
+data, and we do not use it for advertising. The only emails we send are the service emails
+above; we don't send newsletters or marketing, and we'll update this policy before we do.
 
 ## Where it is stored
 
 Our database and file storage (Supabase) run in the Mumbai (India) region. Our web servers and
-bot protection (Cloudflare) run on a global edge network. Encrypted database backups are kept as
+bot protection (Cloudflare) run on a global edge network. Service emails are sent through Resend,
+which receives your email address and the email's text. Encrypted database backups are kept as
 GitHub Actions artifacts. Sign-in is handled by Google or LinkedIn under their own privacy
 policies. These providers process data on our instructions, which means your data is processed
 outside Sri Lanka.
@@ -1289,6 +1292,7 @@ outside Sri Lanka.
 - Rejected event submissions: 90 days.
 - Institution requests: 90 days after we accept or decline them.
 - The audit log of admin and moderation actions: at least 1 year.
+- Copies of service emails we sent you: 30 days.
 - Encrypted backups: 35 days, so deleted data can remain in a backup until it expires.
 
 ## Your rights
