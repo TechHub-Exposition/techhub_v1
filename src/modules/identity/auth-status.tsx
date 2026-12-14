@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useId, useRef, useState } from "react";
 import { messages } from "@/lib/messages/en";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { useAuth } from "./login-sheet";
@@ -49,10 +50,85 @@ export function AuthStatus() {
   }
   const currentProfile = profile?.id === user.id ? profile : null;
   const name = currentProfile?.name || user.name || messages.auth.signedInAs;
+  const profileHref = currentProfile?.handle ? `/u/${encodeURIComponent(currentProfile.handle)}` : "/me";
   return (
-    <Link href={currentProfile?.handle ? `/u/${encodeURIComponent(currentProfile.handle)}` : "/me"} prefetch={false} className="nav-link site-account" aria-label={messages.me.viewProfile}>
+    <AccountMenu name={name} profileHref={profileHref}>
       <Avatar key={user.avatarUrl} src={user.avatarUrl} name={name} size={40} />
       <span className="site-account-details"><span className="site-account-name">{name}</span>{currentProfile?.role && <span className="site-account-role">{messages.profile.roleLabel[currentProfile.role]}</span>}</span>
-    </Link>
+    </AccountMenu>
+  );
+}
+
+/**
+ * FR-AUTH-6: the avatar opens a menu with the account links and Sign out. Sign-out runs in the
+ * browser client, which owns the session cookies on cached pages: signOut() revokes the session and
+ * clears the cookies; AuthProvider hears SIGNED_OUT and the router refresh drops any logged-in UI. /me keeps a server-side form as the
+ * no-JS fallback.
+ */
+function AccountMenu({ name, profileHref, children }: { name: string; profileHref: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const router = useRouter();
+  const menuId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        buttonRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  async function signOut() {
+    setBusy(true);
+    const supabase = createBrowserSupabase();
+    // Revoke the session on the server; if that call fails, still clear the cookies here.
+    const { error } = await supabase.auth.signOut();
+    if (error) await supabase.auth.signOut({ scope: "local" });
+    // SIGNED_OUT resets the header through AuthProvider; refresh drops server-rendered session UI.
+    setOpen(false);
+    setBusy(false);
+    router.push("/");
+    router.refresh();
+  }
+
+  const close = () => setOpen(false);
+  return (
+    <div ref={rootRef} className="site-account-menu">
+      <button
+        ref={buttonRef}
+        type="button"
+        className="site-account"
+        aria-label={`${messages.auth.accountMenu}: ${name}`}
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {children}
+      </button>
+      {open && (
+        <div id={menuId} className="site-account-popup">
+          <Link href={profileHref} prefetch={false} onClick={close}>{messages.me.viewProfile}</Link>
+          <Link href="/me" prefetch={false} onClick={close}>{messages.auth.account}</Link>
+          <Link href="/me/pages" prefetch={false} onClick={close}>{messages.me.myPages}</Link>
+          <Link href="/me/submissions" prefetch={false} onClick={close}>{messages.me.mySubmissions}</Link>
+          <button type="button" onClick={signOut} disabled={busy} data-testid="sign-out">{messages.auth.signOut}</button>
+        </div>
+      )}
+    </div>
   );
 }
