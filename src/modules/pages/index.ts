@@ -11,6 +11,7 @@ export {
   listApprovedPages,
   listFollowedPageIds,
   listMyApprovedPages,
+  listMyOwnedPageIds,
   listMyPages,
   listMyPagesWithStatus,
   listPagesNeedingReconfirmation,
