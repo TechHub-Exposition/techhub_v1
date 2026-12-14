@@ -99,14 +99,14 @@
       // account") and pasted here. `make deploy-prod` refuses to run while a TODO id is left.
       "kv_namespaces": [
         // `wrangler kv namespace create techhub-prod-opennext-cache`
-        { "binding": "NEXT_INC_CACHE_KV", "id": "TODO_PROD_KV_ID" }
+        { "binding": "NEXT_INC_CACHE_KV", "id": "a74c7c36531b4103b8f884fc38abde59" }
       ],
       "d1_databases": [
         // `wrangler d1 create techhub-prod-tag-cache`
         {
           "binding": "NEXT_TAG_CACHE_D1",
           "database_name": "techhub-prod-tag-cache",
-          "database_id": "TODO_PROD_D1_ID"
+          "database_id": "d0d9f94f-2d6a-4951-b425-cb755c63b956"
         }
       ],
       "durable_objects": {
