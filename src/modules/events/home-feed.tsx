@@ -6,14 +6,15 @@ import { LoginRequiredLink } from "@/modules/identity";
 import { EmptyEvents } from "./empty-events";
 import { EventCardView } from "./feed-cards";
 import { feedHref } from "./feed-params";
-import { thisWeekEvents } from "./home-rows";
+import { showRecentlyHeld, thisWeekEvents } from "./home-rows";
 import { eventPath } from "./paths";
-import { getHomeRowEvents, type EventCard } from "./queries";
+import { getHomeRowEvents, getRecentlyHeldCards, type EventCard } from "./queries";
 
 const L = messages.home;
 /** Posts on `/` before "See all upcoming"; the full list with filters lives on /feed. */
 const HOME_POST_LIMIT = 20;
 const WEEK_LIMIT = 5;
+const RECENT_LIMIT = 6;
 
 const monthDay = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "Asia/Colombo" });
 const dayOfMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", timeZone: "Asia/Colombo" });
@@ -82,6 +83,8 @@ function ThisWeekPanel({ events }: { events: EventCard[] }) {
  */
 export async function HomeSocialFeed({ top, aside }: { top?: ReactNode; aside?: ReactNode }) {
   const events = await getHomeRowEvents();
+  // FR-DISC-8a: a sparse feed gets a separate, clearly labelled list of recently ended events.
+  const recent = showRecentlyHeld(events.length) ? await getRecentlyHeldCards(RECENT_LIMIT) : [];
   const urls = { storageUrl: publicEnv().NEXT_PUBLIC_SUPABASE_URL };
   const posts = events.slice(0, HOME_POST_LIMIT);
   return (
@@ -100,6 +103,18 @@ export async function HomeSocialFeed({ top, aside }: { top?: ReactNode; aside?: 
           ))}
           {events.length > 0 && <Link href="/feed" prefetch={false} className="home-rows-all">{L.allUpcoming}</Link>}
         </section>
+        {recent.length > 0 && (
+          <section id="recently-held" className="home-posts home-recent" aria-labelledby="home-recent-heading">
+            <header className="home-recent-heading">
+              <h2 id="home-recent-heading">{L.recentlyHeld}</h2>
+              <p>{L.recentlyHeldIntro}</p>
+            </header>
+            {recent.map((event) => (
+              <EventCardView key={event.slug} event={event} urls={urls} post ended />
+            ))}
+            <Link href="/calendar" prefetch={false} className="home-rows-all">{L.recentlyHeldMore}</Link>
+          </section>
+        )}
       </div>
       <aside className="home-social-aside" aria-label={L.asideLabel}>
         <ThisWeekPanel events={events} />

@@ -37,3 +37,10 @@ export function buildHomeRows(events: EventCard[], now = new Date()): Row[] {
     : typeRows;
   return rows.map((row) => ({ ...row, events: row.events.slice(0, ROW_SIZE) }));
 }
+
+/** FR-DISC-8a: below this many upcoming events, `/` also shows recently held ones. */
+export const RECENTLY_HELD_BELOW = 6;
+
+export function showRecentlyHeld(upcomingCount: number): boolean {
+  return upcomingCount < RECENTLY_HELD_BELOW;
+}

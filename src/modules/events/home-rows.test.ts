@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
-import { buildHomeRows, thisWeekEvents } from "./home-rows";
+import { buildHomeRows, showRecentlyHeld, thisWeekEvents } from "./home-rows";
 import type { EventCard } from "./queries";
 
 const card = (slug: string, type: string, startsAt: string): EventCard => ({
@@ -46,5 +46,13 @@ describe("thisWeekEvents", () => {
       card("mon", "meetups", "2026-12-20T18:30:00Z"),
     ], now);
     expect(kept.map((e) => e.slug)).toEqual(["now", "sun-late"]);
+  });
+});
+
+describe("showRecentlyHeld", () => {
+  it("shows recently held events only while fewer than 6 are upcoming (FR-DISC-8a)", () => {
+    expect(showRecentlyHeld(0)).toBe(true);
+    expect(showRecentlyHeld(5)).toBe(true);
+    expect(showRecentlyHeld(6)).toBe(false);
   });
 });

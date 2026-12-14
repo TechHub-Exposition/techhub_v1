@@ -644,6 +644,39 @@ export async function getHomeRowEvents(): Promise<EventCard[]> {
   }
 }
 
+/**
+ * FR-DISC-8a: events that ended in the last year, most recent first, for the home page's
+ * "Recently held" section while few events are upcoming (ISR, public client).
+ */
+export async function getRecentlyHeldCards(limit: number): Promise<EventCard[]> {
+  try {
+    const now = Date.now();
+    const { data, error } = await createPublicClient()
+      .from("events")
+      .select(FEED_CARD_SELECT)
+      .eq("comments.hidden", false)
+      .limit(CARD_COMMENT_CAP, { referencedTable: "comments" })
+      .eq("status", "approved")
+      .is("cancelled_at", null)
+      .is("removed_at", null)
+      .lte("ends_at", new Date(now).toISOString())
+      .gte("ends_at", new Date(now - RECENTLY_HELD_DAYS * 86_400_000).toISOString())
+      .order("ends_at", { ascending: false })
+      .order("slug", { ascending: true })
+      .limit(limit);
+    if (error) throw new Error(error.message);
+    const rows = (data ?? []) as unknown as RawFeedCardRow[];
+    const counts = await loadReactionCounts(rows.map((row) => row.id));
+    return rows.map((row) => mapFeedCardRow(row, counts));
+  } catch (err) {
+    console.error("getRecentlyHeldCards failed:", err);
+    // The section is optional: never fail the home page over it.
+    return [];
+  }
+}
+
+const RECENTLY_HELD_DAYS = 365;
+
 /** FR-PAGE-1: a page's upcoming events as social cards, for /p/[handle] (ISR, public client). */
 export async function getPageUpcomingCards(pageId: string, limit = 12): Promise<EventCard[]> {
   const { data, error } = await createPublicClient()
