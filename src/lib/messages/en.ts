@@ -553,6 +553,9 @@ export const messages = {
     viewAll: "View all",
     viewAllLabel: (row: string) => `View all: ${row}`,
     allUpcoming: "Browse all upcoming events",
+    recentlyHeld: "Recently held",
+    recentlyHeldIntro: "These events have ended. Follow their organisers to hear about the next one.",
+    recentlyHeldMore: "See past events on the calendar",
     tabsLabel: "Feed",
     shownEvents: (count: number, more: boolean) => `${count}${more ? "+" : ""} ${count === 1 && !more ? "event" : "events"}`,
     tabUpcoming: "Upcoming",
@@ -807,6 +810,7 @@ export const messages = {
   },
   eventCard: {
     ongoing: "Ongoing",
+    ended: "Ended",
     ends: "Ends",
     moreDetails: "More details",
     backToCard: "Back to card",
