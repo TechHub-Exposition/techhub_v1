@@ -5,7 +5,7 @@
 # SUPABASE_SERVICE_ROLE_KEY), the only way that actually frees the backing file.
 #
 # Deliberately its own `storage-cleanup` environment, not `production`: an unattended weekly
-# schedule can't wait for the lead's approval the way deploy.yml's prod jobs do, and the
+# schedule can't wait for the lead's approval the way release.yml's deploy job does, and the
 # storage_cleanup role has no access beyond the two functions it calls, unlike SUPABASE_DB_URL in
 # `production`, which is the full migration-owner connection. Someone with repo admin needs to
 # create this environment and its three secrets once; the job skips cleanly until then.

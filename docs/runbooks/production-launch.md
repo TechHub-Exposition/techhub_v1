@@ -33,7 +33,7 @@ flowchart TD
     A1 --> A11[A11 Backups green]
   end
   subgraph B["B. v0.1.0 bring-up"]
-    B1[B1 make release VERSION=0.1.0] --> B2[B2 Approve production]
+    B1[B1 Release: minor] --> B2[B2 Approve production]
     B2 --> B3[B3 TURNSTILE_SECRET]
     B3 --> B4[B4 Warm + smoke test]
   end
@@ -46,10 +46,11 @@ flowchart TD
     C7[C7 storage-cleanup env]
     C8[C8 Restore drill]
     C9[C9 Bot settings on the zone]
+    C10[C10 Status emails]
   end
   subgraph D["D. v1.0.0 T1 launch"]
     D1[D1 Launch gate checklist] --> D2[D2 Repo visibility + tag ruleset]
-    D2 --> D3[D3 make release VERSION=1.0.0]
+    D2 --> D3[D3 Release: major]
   end
   A4 --> B1
   A7 --> B1
@@ -61,22 +62,27 @@ flowchart TD
   D3 --> E[E. Ongoing: release.md]
 ```
 
-## What happens on a `v*` tag
+## What a release does
 
-So you know what each setting below feeds (`.github/workflows/deploy.yml`):
+So you know what each setting below feeds (`.github/workflows/release.yml`, details in
+`docs/runbooks/release.md`). You start it from **Actions > Release > Run workflow** on `main`
+with a bump (`patch`, `minor`, `major`), or `make release BUMP=minor` with the GitHub CLI.
 
-1. `make release VERSION=X.Y.Z` (`scripts/release.sh`) refuses off `main`, on a dirty tree, behind
-   `origin/main`, on an existing tag, or while `wrangler.jsonc` still has `TODO_PROD_*`. It lists the
-   commits and migrations, asks `y`, then pushes an annotated tag.
-2. The `deploy` job waits for approval on the `production` environment.
-3. It skips with "environment secrets are not configured yet" if `SUPABASE_DB_URL` or
-   `CLOUDFLARE_API_TOKEN` is missing.
-4. `make prod-config-check` (needs `CLOUDFLARE_ACCOUNT_ID`, no `TODO_PROD_*`), **then** migrations to
-   `techhub-prod` (`supabase db push`), then `make build-worker`, `make bundle-scan`,
-   `make worker-size`, then `make deploy-prod` (`opennextjs-cloudflare deploy --env prod`: fills the
-   prod KV cache, then `wrangler deploy` creates or updates Worker `techhub` and attaches the
-   `techhub.exposition.lk` custom domain).
-5. The `release` job creates the GitHub Release with notes from the PR titles since the last tag.
+1. `prepare`: refuses unless this exact commit of `main` passed staging (CI, "Deploy staging" and
+   Cloudflare's "Workers Builds: techhub-dev" check) and `wrangler.jsonc` has no `TODO_PROD_*`.
+   Computes `vX.Y.Z` from the last tag (none yet: `minor` gives `v0.1.0`) and lists the commits and
+   migrations in the run summary.
+2. `deploy` waits for the lead's approval on the `production` environment, checks every secret and
+   variable is set, then `make prod-config-check`, an **encrypted backup of prod**
+   (`scripts/db-backup.sh`, artifact `techhub-prod-pre-vX.Y.Z-<time>`), migrations to
+   `techhub-prod` (`supabase db push`), `make build-worker`, `make bundle-scan`, `make worker-size`,
+   and `make deploy-prod` (`opennextjs-cloudflare deploy --env prod`: fills the prod KV cache, then
+   `wrangler deploy` creates or updates Worker `techhub` and attaches `techhub.exposition.lk`).
+3. `publish`, only after a successful deploy: tags the commit `vX.Y.Z` and creates the GitHub
+   Release with notes from the PR titles since the last tag.
+
+Staging is the dev environment (`techhub-dev` Worker and database); the `dev` GitHub environment's
+`SUPABASE_DB_URL` is what lets "Deploy staging" migrate it on every merge.
 
 ---
 
@@ -143,7 +149,7 @@ One PR, `chore: prod cache ids and IndexNow key`, editing `env.prod` in `wrangle
    the dashboard: every `wrangler deploy` replaces the Worker's plain-text variables with the ones in
    the config, so a dashboard-only variable disappears on the next release. Secrets
    (`TURNSTILE_SECRET`) are kept across deploys.
-3. `make check` passes; merge.
+3. `make check` passes; merge. Until this is on `main`, Release stops in `prepare`.
 
 Then delete the never-used `techhub-prod-opennext-cache` KV and `techhub-prod-tag-cache` D1 in
 **our** account (created 2026-12-02), so nobody points at them by mistake.
@@ -169,7 +175,8 @@ key goes into A7; keep the secret for B3 (Infisical `prod`).
 
 Settings > Environments > `production` (create it if missing):
 
-- **Required reviewers:** the lead. **Deployment branches and tags:** Selected, add tag pattern `v*`.
+- **Required reviewers:** the lead. **Deployment branches and tags:** Selected, add **branch**
+  `main` (Release and Seed import run on `main`; remove any old `v*` tag rule).
 - **Secrets:**
 
   | Name | Value |
@@ -186,6 +193,7 @@ Settings > Environments > `production` (create it if missing):
   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | prod publishable key |
   | `NEXT_PUBLIC_SITE_URL` | `https://techhub.exposition.lk` (exactly; anything else makes every page `noindex`, `src/lib/robots-headers.ts`) |
   | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | site key from A6 |
+  | `BACKUP_AGE_RECIPIENT` | the same `age1...` public key as the `backup` environment (pre-release backup) |
 
 `preview` keeps our account id and token. Never copy values between the two.
 
@@ -227,25 +235,30 @@ runs are green. Before the first release the dump is near-empty; that's fine.
 
 No announcement. The team checks prod.
 
-### B1. Cut the tag [Lead]
+### B1. Start the release [Lead]
 
-```sh
-git checkout main && git pull
-make release VERSION=0.1.0
-```
+Check staging first: on `main`'s latest commit, CI, "Deploy staging" and "Workers Builds:
+techhub-dev" are green, and `https://techhub-dev.techhub-exposition.workers.dev` works.
 
-Read the migration list it prints (all of `supabase/migrations/`, since this is the first release)
-and answer `y`.
+**Actions > Release > Run workflow**, branch `main`, bump **`minor`** (no tag exists yet, so this
+is `v0.1.0`). Or `make release BUMP=minor`. When `prepare` finishes, read its summary: it lists
+every migration (all of `supabase/migrations/`, since this is the first release).
 
 ### B2. Approve and watch [Lead, CI]
 
-GitHub > Actions > Deploy > run for `v0.1.0` > **Review deployments** > approve `production`.
-The first run migrates an empty `techhub-prod`, creates the `techhub` Worker and attaches the
-domain (DNS record and certificate can take a few minutes after the job ends). The `release` job
-then creates the GitHub Release `v0.1.0`.
+The run > **Review deployments** > approve `production`. The first run backs up the near-empty
+`techhub-prod`, migrates it, creates the `techhub` Worker and attaches the domain (DNS record and
+certificate can take a few minutes after the job ends). `publish` then tags the commit `v0.1.0`
+and creates the GitHub Release.
 
-If it fails, see [Troubleshooting](#troubleshooting). A failure before "Apply migrations" changed
-nothing; after it, prod is migrated, so fix and cut `v0.1.1` (tags are never reused).
+`techhub-prod` has no app tables before this run; that is expected. The backup step handles it
+(the nightly backup has run green against the empty prod since 2026-12-05, warning "no
+public.events table yet"), and `supabase db push` applies every migration in order from empty,
+the same way CI's "Database lint and pgTAP" job does on every PR. The same migrations already run
+on hosted Supabase via staging (`techhub-dev`), including the `pg_cron` and `pg_net` extensions.
+
+If it fails, see [Troubleshooting](#troubleshooting) and "If a run fails" in `release.md`. No tag is
+made until the deploy succeeds, so running Release again gives the same version.
 
 ### B3. Turnstile secret on the prod Worker [Lead]
 
@@ -382,6 +395,12 @@ In Sasi's `exposition.lk` zone: Security > Bots, Bot Fight Mode must not challen
 any WAF or rate-limit rule that could match `techhub.exposition.lk` gets `and not cf.client.bot`.
 Don't put Cloudflare Access in front of prod. Details: `docs/runbooks/seo-crawling.md`.
 
+### C10. Status emails (Resend) [Lead]
+
+`docs/runbooks/status-emails.md`: verify the sending domain in Resend with DNS records in Sasi's
+`exposition.lk` zone, then add the `resend_api_key` secret in `techhub-prod` > Vault. Without it,
+approval emails stay queued and are deleted after 30 days.
+
 ---
 
 ## D. `v1.0.0`: the T1 launch
@@ -395,7 +414,7 @@ All true before tagging:
 - [ ] Legal copy reviewed by the lead: `/privacy`, `/terms`, `/guidelines` (NFR-PRIV-4, #38).
 - [ ] `privacy@exposition.lk` delivers (A9).
 - [ ] Backups green for 3 consecutive days (NFR-REL-1) and the restore drill logged (C8).
-- [ ] UptimeRobot and the quota alert are live (A10, C6).
+- [ ] UptimeRobot and the quota alert are live (A10, C6); status emails send (C10).
 - [ ] LinkedIn works in prod, or you decide to launch Google-only and say so (C3).
 - [ ] Workers Logs in Sasi's account: `exceededCpu` (1102) rate since `v0.1.0` is one you accept
       (Workers Free decision, 2026-12-13).
@@ -412,18 +431,15 @@ at launch. Decide with these costs in view:
 | Exposure | Code and history visible; the 2026-12-09 audit found no secrets | Forks made while public stay public; commit author emails already exposed |
 
 If staying public: Settings > Rules > Rulesets > New tag ruleset, target `v*`, restrict creations,
-updates and deletions, bypass list: the lead (`docs/runbooks/release.md`). If going private:
+updates and deletions, bypass list: the lead and GitHub Actions, which creates the tag
+(`docs/runbooks/release.md`). If going private:
 Settings > General > Danger Zone > Change visibility, and expect to trim previews or e2e to fit the
 minutes.
 
 ### D3. Cut `v1.0.0` [Lead]
 
-```sh
-git checkout main && git pull
-make release VERSION=1.0.0
-```
-
-Approve `production` as in B2, warm and smoke test as in B4. Then announce.
+Actions > Release > Run workflow on `main`, bump **`major`** (`v0.x` → `v1.0.0`). Approve
+`production` as in B2, warm and smoke test as in B4. Then announce.
 
 ---
 
@@ -431,17 +447,19 @@ Approve `production` as in B2, warm and smoke test as in B4. Then announce.
 
 Every production change after `v1.0.0` follows `docs/runbooks/release.md`:
 
-- Semantic versioning, tags `vMAJOR.MINOR.PATCH` on `main`, no release branches, no `-rc` tags
-  (any `v*.*.*` tag deploys to prod). PATCH = fixes only, MINOR = new features or additive
-  migrations, MAJOR = breaking change for users or the database.
-- Tags are never moved, deleted or reused: a bad release is fixed forward with the next PATCH.
-- Migrations run **before** the new Worker goes live. Anything that drops or renames something the
-  live Worker reads ships in two releases.
+- Staging (dev) gets every merge to `main`; production gets a **weekly release on Thursdays**, plus
+  hotfixes any day. Actions > Release with `patch`, `minor` or `major`.
+- Semantic versioning: `patch` = fixes only, `minor` = new features or additive migrations,
+  `major` = breaking change for users or the database. Tags are created by the workflow only,
+  never by hand, and never moved or reused.
+- Every release takes an encrypted backup right before migrating. Migrations run **before** the
+  new Worker goes live; anything that drops or renames something the live Worker reads ships in
+  two releases.
 - Rollback: Worker-only via Cloudflare (Sasi's account) > `techhub` > Deployments > previous version
   > Rollback; migrations are fixed forward. Data loss: `docs/runbooks/backup-restore.md`.
 - After each release: `make warm-preview URL=https://techhub.exposition.lk`, then the B4 checks.
 - Each release resets prod's KV cache (keys include the build id), which costs KV writes from the
-  1,000/day shared in Sasi's account. Don't release many times a day.
+  1,000/day shared in Sasi's account.
 - Supabase Free pauses an inactive project after a week; real traffic and the nightly backup should
   keep prod awake. Watch for the pause warning email.
 
@@ -449,8 +467,11 @@ Every production change after `v1.0.0` follows `docs/runbooks/release.md`:
 
 | Symptom | Cause and fix |
 |---|---|
-| Deploy job "skipped: environment secrets are not configured yet" | `production` is missing `SUPABASE_DB_URL` or `CLOUDFLARE_API_TOKEN` (A7). No Release is created. Fix and cut the next PATCH. |
-| `make release`: "env.prod KV/D1 ids are still TODO" | A4 not merged, or your `main` is stale (`git pull`). |
+| Release `prepare`: "has not passed staging" | CI, Deploy staging or Cloudflare's techhub-dev build is red or still running on that commit. Wait or fix, then run Release again. |
+| Release `prepare`: "env.prod KV/D1 ids ... still TODO" | A4 not merged. |
+| Release `deploy`: "The production environment is missing: ..." | Add the named secrets or variables (A7). Nothing was changed. |
+| Release waits forever / "not allowed to deploy to production" | The environment's deployment rule still says tag `v*`; change it to branch `main` (A7). |
+| Release `publish` fails after a good deploy | A tag ruleset without GitHub Actions in its bypass list (D2). Fix it and re-run `publish`. |
 | "CLOUDFLARE_ACCOUNT_ID (the exposition.lk account) is not set" | A7 secret missing. |
 | `supabase db push` can't connect | Used the direct `db.<ref>` host (IPv6). Use the Session pooler URL. |
 | `wrangler deploy` authentication error (10000) or "custom domain" error | Token scope (A5): account must be Sasi's, zone `exposition.lk`. If the domain still won't attach, add **Zone > DNS > Edit** on `exposition.lk` to the token, and check A0 (no existing `techhub` record). |

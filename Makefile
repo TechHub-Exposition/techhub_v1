@@ -59,8 +59,8 @@ preview: ## Build and run the Worker locally in workerd on http://localhost:8787
 deploy-dev: ## Deploy the built Worker to DEV (techhub-dev, top level of wrangler.jsonc)
 	$(NPX) opennextjs-cloudflare deploy --env=""
 
-deploy-prod: ## Deploy the built Worker to PRODUCTION (techhub, env.prod). CI on a v* tag only
-	@if [ "$$CI" != "true" ]; then echo "deploy-prod runs from the v* tag pipeline only (SEC-6, ENV-6)."; exit 1; fi
+deploy-prod: ## Deploy the built Worker to PRODUCTION (techhub, env.prod). Release workflow only
+	@if [ "$$CI" != "true" ]; then echo "deploy-prod runs from the Release workflow only (SEC-6, ENV-6)."; exit 1; fi
 	@$(MAKE) --no-print-directory prod-config-check
 	$(NPX) opennextjs-cloudflare deploy --env prod
 
@@ -71,10 +71,10 @@ prod-config-check: ## Fail if prod can't deploy: no CLOUDFLARE_ACCOUNT_ID, or en
 worker-size: ## Fail if the Worker bundle nears the Workers Free 3 MiB gzip limit
 	@./scripts/worker-size-check.sh
 
-# Production release (docs/runbooks/release.md). Lead only. Tags the tip of main and pushes the tag;
-# deploy.yml then waits for the `production` environment approval, migrates prod and deploys.
-release: ## Tag main as vVERSION and push it (prod deploy): make release VERSION=0.1.0. Lead only
-	@./scripts/release.sh "$(VERSION)"
+# Production release (docs/runbooks/release.md). Lead only. Starts .github/workflows/release.yml on
+# main, same as Actions > Release: staging gate, approval, backup, migrations, deploy, tag + notes.
+release: ## Start the Release workflow: make release BUMP=patch|minor|major. Lead only
+	@./scripts/release.sh "$(BUMP)"
 
 # One-time: create the prod KV namespace and D1 database in the account that owns exposition.lk.
 # Run locally after `pnpm exec wrangler login` as a member of that account. Prints the ids to paste

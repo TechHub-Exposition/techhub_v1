@@ -1,0 +1,159 @@
+# Production release (NFR-MNT-1, ENV-6, SEC-6). The only way anything reaches techhub.exposition.lk.
+# Runbook: docs/runbooks/release.md.
+#
+# Actions > Release > Run workflow (branch main) > bump: patch | minor | major. Then:
+#   prepare  checks this exact commit of main passed staging (CI, Deploy staging, Cloudflare's
+#            techhub-dev build), works out vX.Y.Z from the last tag, lists commits and migrations.
+#   deploy   waits for the lead's approval on the `production` environment, then: encrypted backup
+#            of prod (artifact), migrations to techhub-prod, build, bundle scan, size check, deploy
+#            of Worker `techhub` (env.prod) to the exposition.lk Cloudflare account.
+#   publish  only after a successful deploy: creates the vX.Y.Z tag on that commit and the GitHub
+#            Release with notes generated from the PR titles since the previous tag.
+# If deploy fails, no tag is made, so the next run computes the same version again.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump: patch (fixes), minor (features, additive migrations), major (breaking)"
+        required: true
+        type: choice
+        options: [patch, minor, major]
+        default: minor
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run Release from main (it was started on ${GITHUB_REF})."
+          exit 1
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # tags and history for the version and the change list
+      - name: Staging passed for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/release-gate.sh "$GITHUB_REPOSITORY" "$GITHUB_SHA"
+      - name: Prod config is complete
+        run: |
+          if grep -q 'TODO_PROD_' wrangler.jsonc; then
+            echo "::error::env.prod KV/D1 ids in wrangler.jsonc are still TODO (docs/runbooks/production-launch.md A3-A4)."
+            exit 1
+          fi
+      - id: version
+        name: Next version
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          version=$(scripts/release-version.sh "$BUMP")
+          last=$(git tag --list 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Release v$version ($BUMP) of \`${GITHUB_SHA::7}\`"
+            echo "Previous release: ${last:-none}"
+            echo
+            echo "### Commits"
+            echo '```'
+            if [ -n "$last" ]; then git log --oneline "$last..HEAD"; else git log --oneline -40; fi
+            echo '```'
+            echo "### Migrations (read them before approving)"
+            echo '```'
+            if [ -n "$last" ]; then git diff --name-only "$last..HEAD" -- supabase/migrations; else ls supabase/migrations; fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: production
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
+    steps:
+      # SUPABASE_DB_URL (prod) is set only on the steps that need it, not job-wide: `make install`
+      # runs every dependency's install scripts, and a job-level secret is in their environment too.
+      - name: Check configuration
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          missing=""
+          for v in SUPABASE_DB_URL CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID BACKUP_AGE_RECIPIENT \
+                   NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY NEXT_PUBLIC_SITE_URL \
+                   NEXT_PUBLIC_TURNSTILE_SITE_KEY; do
+            [ -n "${!v}" ] || missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::The production environment is missing:$missing (docs/runbooks/production-launch.md A7)."
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: make install
+      - run: make prod-config-check
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+
+      - name: Back up prod before migrating
+        id: backup
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: scripts/db-backup.sh "techhub-prod-pre-v$VERSION" "$RUNNER_TEMP/backup"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.backup.outputs.name }}
+          path: ${{ runner.temp }}/backup/*.tar.gz.age
+          if-no-files-found: error
+          retention-days: 35
+          compression-level: 0
+
+      - name: Apply migrations to techhub-prod
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: pnpm exec supabase db push --db-url "$SUPABASE_DB_URL" --yes
+      - run: make build-worker && make bundle-scan && make worker-size
+      - name: Deploy production
+        run: CI=true make deploy-prod
+
+  publish:
+    needs: [prepare, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.prepare.outputs.version }}
+        run: |
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$TAG" --generate-notes
+          echo "Released $TAG: https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
