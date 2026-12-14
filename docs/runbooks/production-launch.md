@@ -329,6 +329,8 @@ passes, it shows on the admin queue, approve it, it appears on `/`.
   profile uuid (`select user_id from public.user_roles where role = 'admin';` in the prod SQL
   Editor; profile id = auth user id). New `host_page` handles become approved pages owned by that admin. It runs in the
   `production` environment, so it waits for your approval. Re-runs skip rows already imported.
+  Use the shared Techhub admin account as `by`, and give every row a `host_page`: see
+  `docs/runbooks/seed-handover.md` for the "Added by Techhub" label and handing pages to organisers.
 
 ### C3. LinkedIn sign-in in prod [Lead]
 

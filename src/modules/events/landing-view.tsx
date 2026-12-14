@@ -8,6 +8,7 @@ import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/json-ld";
 import { messages } from "@/lib/messages/en";
 import { SafeMarkdown } from "@/lib/safe-markdown";
 import { VerifiedBadge } from "@/lib/verified-badge";
+import { AddedByTechhubBadge } from "@/lib/added-by-techhub-badge";
 import { formatEventDate } from "./format";
 import { ogImageForType } from "./paths";
 import type { LandingFilter } from "./landing";
@@ -60,6 +61,7 @@ function EventRows({ events }: { events: EventSummary[] }) {
             <span className="inline-flex items-center gap-1.5 text-sm text-fg-muted">
               <span>{e.hostName}</span>
               <VerifiedBadge verified={e.hostVerified} />
+              <AddedByTechhubBadge added={e.addedByTechhub} />
             </span>
           ) : null}
         </li>

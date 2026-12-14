@@ -831,6 +831,14 @@ export const messages = {
     commentsLabel: (count: number) => `Comments (${count}) on this event`,
     hostAvatar: (name: string) => `${name} logo`,
   },
+  // FR-PAGE-6, OI-8: seeded pages and their events until an admin hands the page over.
+  addedByTechhub: {
+    label: "Added by Techhub",
+    title: "Techhub listed this from public information. The organiser hasn't taken it over yet.",
+    eventNote: "Techhub added this event from public information. Are you the organiser?",
+    pageNote: "Techhub set up this page from public information. Do you run it?",
+    claimLink: "Contact us to take it over",
+  },
   verification: {
     badgeLabel: "Verified",
     badgeTitle: "Verified by Techhub",

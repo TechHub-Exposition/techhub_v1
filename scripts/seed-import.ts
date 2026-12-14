@@ -150,7 +150,8 @@ async function main() {
 /**
  * Maps every `host_page` handle in the rows to a page id. An existing page must be approved. A
  * missing one is created approved, with BY as its owner (pages_after_insert adds created_by to
- * page_members), as an admin creates organiser pages (FR-PAGE-6). It is created only if some row
+ * page_members), as an admin creates organiser pages (FR-PAGE-6), and marked added_by_techhub so
+ * its events show "Added by Techhub" until an admin hands the page to the organiser. It is created only if some row
  * gives `host_page_name`; otherwise the import fails, so a typo'd handle can't silently create a
  * stray page. Runs inside the import transaction.
  */
@@ -188,11 +189,11 @@ async function resolveHostPages(
     const [page] = await tx<{ id: string }[]>`
       insert into public.pages (
         handle, name, type, description, city, institution_id, status, created_by, approved_by,
-        approved_at
+        approved_at, added_by_techhub
       ) values (
         ${handle}, ${name}, 'university_club', ${name}, ${first.city},
         ${first.hostInstitutionSlug ? tx`(select id from public.institutions where slug = ${first.hostInstitutionSlug})` : null},
-        'approved', ${by}, ${by}, now()
+        'approved', ${by}, ${by}, now(), true
       )
       returning id
     `;

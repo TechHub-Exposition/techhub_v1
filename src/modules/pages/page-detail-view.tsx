@@ -3,6 +3,7 @@ import { Avatar } from "@/lib/avatar";
 import { messages } from "@/lib/messages/en";
 import { getHostname, isSafeHttpsUrl } from "@/lib/safe-url";
 import { VerifiedBadge } from "@/lib/verified-badge";
+import { AddedByTechhubBadge } from "@/lib/added-by-techhub-badge";
 import { EventCardView, eventPath, formatEventDate, type EventCard, type EventDetail, type listPageHostedEvents } from "@/modules/events";
 import type { PageDetail } from "./queries";
 import type { SeriesEdition } from "./series-queries";
@@ -77,6 +78,7 @@ export function PageDetailView({
           <div className="page-hero-text">
             <h1 className="flex flex-wrap items-center gap-2 text-3xl font-bold text-fg">
               {page.name} <VerifiedBadge verified={page.verified} />
+              <AddedByTechhubBadge added={page.added_by_techhub} />
             </h1>
             <p className="text-sm text-fg-muted">
               {["@" + page.handle, TYPE_LABEL[page.type], page.city_row?.name, page.institution?.name].filter(Boolean).join(" · ")}
@@ -90,6 +92,13 @@ export function PageDetailView({
           ) : null}
         </div>
       </header>
+
+      {page.added_by_techhub ? (
+        <p className="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-fg-soft" data-testid="added-by-techhub-note">
+          {messages.addedByTechhub.pageNote}{" "}
+          <Link href="/contact" className="underline hover:text-fg">{messages.addedByTechhub.claimLink}</Link>
+        </p>
+      ) : null}
 
       {isSeries && series ? (
         <>
