@@ -4,7 +4,7 @@ import { CalendarBoard, type CalendarDayItem } from "./calendar-board";
 import { addMonths, buildMonthGrid, currentSltMonth, isMonthInWindow, monthParam, monthRange, sltDayKey, type CalendarMonth } from "./calendar-month";
 import { formatEventTime } from "./format";
 import { eventPath } from "./paths";
-import { getCalendarEvents } from "./queries";
+import { getCalendarCounts, getCalendarEvents } from "./queries";
 
 const L = messages.calendar;
 const monthTitle = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -21,7 +21,10 @@ export async function CalendarMonthView({ month }: { month?: CalendarMonth }) {
   const now = new Date();
   const current = currentSltMonth(now);
   const target = month ?? current;
-  const events = await getCalendarEvents(monthRange(target));
+  const [events, counts] = await Promise.all([
+    getCalendarEvents(monthRange(target)),
+    getCalendarCounts(target.year),
+  ]);
   const days: Record<string, CalendarDayItem[]> = {};
   for (const event of events) {
     const key = sltDayKey(event.startsAt);
@@ -49,7 +52,7 @@ export async function CalendarMonthView({ month }: { month?: CalendarMonth }) {
         </div>
         <p className="cal-count">{L.monthCount(events.length)}</p>
       </header>
-      <CalendarBoard cells={cells} days={days} todayKey={todayKey} initialKey={initialKey} />
+      <CalendarBoard key={monthParam(target)} counts={counts} current={current} target={target} cells={cells} days={days} todayKey={todayKey} initialKey={initialKey} />
     </div>
   );
 }

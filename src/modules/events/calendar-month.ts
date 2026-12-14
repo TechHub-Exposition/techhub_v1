@@ -5,7 +5,7 @@ export type CalendarCell = { key: string; day: number; inMonth: boolean };
 
 const SLT_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
 /** Month pages outside this window 404, so crawlers can't mint unlimited cached pages (KV budget). */
-const MONTH_WINDOW = 24;
+export const MONTH_WINDOW = 24;
 
 const dayKeyFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo", year: "numeric", month: "2-digit", day: "2-digit" });
 
@@ -69,4 +69,16 @@ export function buildMonthGrid(target: CalendarMonth): CalendarCell[] {
     });
   }
   return cells;
+}
+
+/** Monday-first columns of the year chart, including partial first and last weeks. */
+export function buildYearGrid(year: number) {
+  const start = Date.UTC(year, 0, 1);
+  const offset = (new Date(start).getUTCDay() + 6) % 7;
+  const length = (Date.UTC(year + 1, 0, 1) - start) / 86400000;
+  const dates = Array.from({ length }, (_, index) => {
+    const key = new Date(start + index * 86400000).toISOString().slice(0, 10);
+    return { key, week: Math.floor((index + offset) / 7), weekday: (index + offset) % 7 };
+  });
+  return { dates, weeks: Math.ceil((length + offset) / 7) };
 }

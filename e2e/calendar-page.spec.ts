@@ -11,3 +11,16 @@ test("calendar shows the month and a day panel; far months 404", async ({ page }
   const far = await page.goto("/calendar/2099-01");
   expect(far?.status()).toBe(404);
 });
+
+test("year heatmap selects days across months and supports arrow keys", async ({ page }) => {
+  const year = new Date().getUTCFullYear();
+  await page.goto(`/calendar/${year}-02`);
+  const graph = page.locator(".cal-year");
+  await expect(graph.locator("a.cal-square")).toHaveCount(new Date(Date.UTC(year, 1, 29)).getUTCMonth() === 1 ? 366 : 365);
+  await graph.locator(`a[href$="#day-${year}-03-10"]`).click();
+  await expect(page.locator("#cal-day-heading")).toContainText("10 March");
+  await graph.locator("a[data-selected]").focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#cal-day-heading")).toContainText("17 March");
+});
