@@ -5,6 +5,8 @@ export const messages = {
     continueWithGoogle: "Continue with Google",
     continueWithLinkedIn: "Continue with LinkedIn",
     signOut: "Sign out",
+    accountMenu: "Account menu",
+    account: "Account",
     signIn: "Log in",
     loginTitle: "Log in to Techhub",
     welcomeLead: "Get started with",

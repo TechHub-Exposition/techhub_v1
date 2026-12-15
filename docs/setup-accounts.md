@@ -340,12 +340,5 @@ environment setup" PDF the lead hands out. Summary:
 ## Pending
 
 - Production launch: `docs/runbooks/production-launch.md`, sections A to D.
-- LinkedIn login: `docs/runbooks/linkedin-login.md` (needs a super admin of the Exposition page).
-- Google Search Console and Google brand verification, after the domain, `/privacy` and `/terms`
-  are live. Once verification runs, also paste the `/privacy` URL into Google Auth Platform >
-  Branding > "Privacy policy link" (FR-LEGAL-1's acceptance: the consent screen shows it).
-- `privacy@exposition.lk` (FR-LEGAL-2: takedown requests and page claims): production-launch A9.
-- The lead to review `/privacy`, `/terms` and `/guidelines`' actual text before launch
-  (NFR-PRIV-4's acceptance): this PR drafts them against the SRS and Sri Lanka PDPA No. 9 of
-  2022, but legal copy is reviewed by a human, not self-certified by the agent that wrote it.
+- Google Search Console (#23, #100).
 - Backups: create the `backup` environment and key pair, then run the restore drill (#13).

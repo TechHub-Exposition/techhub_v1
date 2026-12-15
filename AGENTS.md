@@ -85,7 +85,7 @@ modules), no long work inside a request, keep public pages ISR-cacheable (`expor
 
 - **Dev is staging.** Every merge to `main` migrates `techhub-dev` ("Deploy staging") and deploys
   the `techhub-dev` Worker (Workers Build). Prod releases only a commit that passed both.
-- Auth: Google only for now (LinkedIn pending). Email provider off; "Allow new users to sign up"
+- Auth: Google and LinkedIn (OIDC), live in dev and prod. Email provider off; "Allow new users to sign up"
   stays **on** or Google sign-ups break.
 - Cloudflare holds only public `NEXT_PUBLIC_*` build vars. KV cache allows 1,000 writes/day per
   account (dev shares ours, prod shares Sasi's): keep ISR `revalidate` at 3600 or more.

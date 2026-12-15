@@ -2,7 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { messages } from "@/lib/messages/en";
-import { listMyPagesWithStatus, PageCreateForm, type MyPageWithStatus } from "@/modules/pages";
+import {
+  listMyOwnedPageIds,
+  listMyPagesWithStatus,
+  listOutgoingTransfers,
+  PageCreateForm,
+  TransferControl,
+  type MyPageWithStatus,
+} from "@/modules/pages";
 import { getCurrentUser, getMyOrganiserRequest, getPublishingRights, PublishingNotice } from "@/modules/identity";
 
 export const metadata: Metadata = { title: messages.pageCreate.myPagesHeading, robots: { index: false } };
@@ -23,7 +30,13 @@ const statusClass: Record<MyPageWithStatus["status"], string> = {
 export default async function MyPagesPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/me/pages");
-  const [pages, rights] = await Promise.all([listMyPagesWithStatus(), getPublishingRights()]);
+  const [pages, rights, ownedIds, outgoing] = await Promise.all([
+    listMyPagesWithStatus(),
+    getPublishingRights(),
+    listMyOwnedPageIds(user.id),
+    listOutgoingTransfers(user.id),
+  ]);
+  const outgoingByPageId = new Map(outgoing.filter((t) => t.targetType === "page").map((t) => [t.targetId, t]));
   const canCreate = rights.isAdmin || rights.isOrganiser;
   const request = canCreate ? null : await getMyOrganiserRequest();
 
@@ -36,28 +49,39 @@ export default async function MyPagesPage() {
       ) : (
         <ul className="flex flex-col gap-2">
           {pages.map((p) => (
-            <li key={p.id} className="card flex items-center justify-between gap-3">
-              <Link href={p.status === "approved" ? `/p/${p.handle}` : `/me/pages/${p.handle}`} prefetch={false} className="font-semibold text-fg">
-                {p.name}
-              </Link>
-              <div className="flex items-center gap-2">
-                <span className={statusClass[p.status]}>{statusLabel[p.status]}</span>
-                {/* FR-ORG-3: owners and page admins post events under an approved page. */}
-                {p.status === "approved" ? (
-                  <Link href={`/submit?page=${p.handle}`} prefetch={false} className="btn-primary">
-                    {messages.organiser.submitOnPage}
-                  </Link>
-                ) : null}
-                {/* FR-PAGE-7: owners and page admins manage the team. */}
-                {p.type === "event_series" ? (
-                  <Link href={`/me/pages/${p.handle}/editions`} prefetch={false} className="btn-secondary">
-                    {messages.series.manage}
-                  </Link>
-                ) : null}
-                <Link href={`/me/pages/${p.handle}/members`} prefetch={false} className="btn-secondary">
-                  {messages.hostEvents.manageMembers}
+            <li key={p.id} className="card flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <Link href={p.status === "approved" ? `/p/${p.handle}` : `/me/pages/${p.handle}`} prefetch={false} className="font-semibold text-fg">
+                  {p.name}
                 </Link>
+                <div className="flex items-center gap-2">
+                  <span className={statusClass[p.status]}>{statusLabel[p.status]}</span>
+                  {/* FR-ORG-3: owners and page admins post events under an approved page. */}
+                  {p.status === "approved" ? (
+                    <Link href={`/submit?page=${p.handle}`} prefetch={false} className="btn-primary">
+                      {messages.organiser.submitOnPage}
+                    </Link>
+                  ) : null}
+                  {/* FR-PAGE-7: owners and page admins manage the team. */}
+                  {p.type === "event_series" ? (
+                    <Link href={`/me/pages/${p.handle}/editions`} prefetch={false} className="btn-secondary">
+                      {messages.series.manage}
+                    </Link>
+                  ) : null}
+                  <Link href={`/me/pages/${p.handle}/members`} prefetch={false} className="btn-secondary">
+                    {messages.hostEvents.manageMembers}
+                  </Link>
+                </div>
               </div>
+              {/* FR-PAGE-4 (#140): owners start the same two-step transfer as for events. */}
+              {ownedIds.has(p.id) ? (
+                <TransferControl
+                  targetType="page"
+                  targetId={p.id}
+                  pendingTo={outgoingByPageId.get(p.id)?.toHandle ?? null}
+                  pendingTransferId={outgoingByPageId.get(p.id)?.id ?? null}
+                />
+              ) : null}
             </li>
           ))}
         </ul>

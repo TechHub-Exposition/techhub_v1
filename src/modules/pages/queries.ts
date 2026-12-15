@@ -151,6 +151,22 @@ export async function listMyApprovedPages(): Promise<MyPage[]> {
   return (Array.isArray(data) ? data : [data]) as MyPage[];
 }
 
+/**
+ * FR-PAGE-4 (#140): ids of the pages the signed-in user owns (not just admins), so /me/pages can
+ * offer a transfer. RLS on page_members returns only rows of pages the caller is a member of; the
+ * start_transfer RPC re-checks ownership. Dynamic routes only: reads the session.
+ */
+export async function listMyOwnedPageIds(userId: string): Promise<Set<string>> {
+  const supabase = await createUserClient();
+  const { data, error } = await supabase
+    .from("page_members")
+    .select("page_id")
+    .eq("user_id", userId)
+    .eq("role", "owner");
+  if (error || !data) return new Set();
+  return new Set((data as { page_id: string }[]).map((r) => r.page_id));
+}
+
 export type PageMember = {
   user_id: string;
   handle: string | null;
