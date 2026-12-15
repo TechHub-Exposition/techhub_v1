@@ -74,7 +74,7 @@ export function EventCardView({ event, urls, focusTitle, post = false, ended = f
         ) : null}
       </div>
       <footer className="social-card-actions">
-        {event.id ? <CardReactions eventId={event.id} interestedCount={event.interestedCount ?? 0} goingCount={event.goingCount ?? 0} /> : null}
+        {event.id && !ended ? <CardReactions eventId={event.id} interestedCount={event.interestedCount ?? 0} goingCount={event.goingCount ?? 0} /> : null}
         <Link href={`${path}#comments`} prefetch={false} className="social-card-action" aria-label={labels.commentsLabel(comments)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></svg>
           <span>{labels.comment}</span>{comments > 0 && <span className="social-card-count">{comments >= 100 ? "99+" : comments}</span>}

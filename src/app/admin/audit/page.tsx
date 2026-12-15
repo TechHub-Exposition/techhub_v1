@@ -1,3 +1,4 @@
+import { QueueError } from "../queue-error";
 import type { Metadata } from "next";
 import { formatEventDateTimeSlt } from "@/lib/format-slt";
 import { messages } from "@/lib/messages/en";
@@ -8,11 +9,11 @@ export const metadata: Metadata = { title: `${messages.admin.navTitle} · ${mess
 // FR-ADM-8: the audit log. audit_log's own RLS already restricts reads to admins.
 export default async function AdminAuditPage() {
   const result = await listAuditLog(200);
-  const items = result.ok ? result.items : [];
+  if (!result.ok) return <QueueError error={result.error} href="/admin/audit" />;
+  const { items } = result;
 
   return (
     <div className="flex flex-col gap-4">
-      {!result.ok && <p className="text-sm text-danger">{result.error}</p>}
       {items.length === 0 && <p className="text-sm text-fg-muted">{messages.admin.emptyAuditLog}</p>}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">

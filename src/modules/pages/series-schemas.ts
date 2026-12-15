@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { postgresId } from "@/lib/postgres-id";
 import { isSafeHttpsUrl } from "@/lib/safe-url";
 
 // Same shape as private.is_storage_path, limited to the event-covers bucket (FR-SER-3: "same upload
@@ -41,7 +42,7 @@ export const saveSeriesEditionSchema = z.object({
   highlight: optionalText(120),
   photoAlbumUrl: httpsUrlOrEmpty,
   recapUrl: httpsUrlOrEmpty,
-  eventId: z.uuid().optional().or(z.literal("")),
+  eventId: postgresId.optional().or(z.literal("")),
 });
 export type SaveSeriesEditionInput = z.input<typeof saveSeriesEditionSchema>;
 

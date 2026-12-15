@@ -207,7 +207,7 @@ describe("submitEventAction (FR-SUB-4, FR-VER-2)", () => {
     });
 
     expect(r).toMatchObject({ ok: true });
-    expect(r.ok && r.sectionsWarning).toBeUndefined();
+    expect(r.ok && r.failedSections).toBeUndefined();
     expect(calls).toContainEqual({ table: "event_review", op: "update", payload: { submitter_note: "Please check our Facebook page too." } });
     expect(calls).toContainEqual({
       table: "event_people",
@@ -234,12 +234,21 @@ describe("submitEventAction (FR-SUB-4, FR-VER-2)", () => {
       people: [{ name: "Nimali Perera", role: "speaker", title: "", link_url: "", consent: true }],
     });
 
-    expect(r).toMatchObject({ ok: true, sectionsWarning: true });
+    expect(r).toMatchObject({ ok: true, failedSections: ["People"] });
   });
 });
 
 describe("editEventAction (FR-VER-3)", () => {
-  const eventId = "11111111-1111-4111-8111-111111111111";
+  const eventId = "00000000-0000-4000-c000-000000000011";
+
+  it("reports the failed section and refreshes public data after a partial edit", async () => {
+    const event = { slug: "ai-event", status: "approved", host_page_id: null, submitted_by: "user-1" };
+    const { client } = fakeClient({ events: [event, event] }, null, { event_schedule: { message: "unavailable" } });
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+    const r = await editEventAction({ eventId, title: "New event title", schedule: [] });
+    expect(r).toMatchObject({ ok: false, error: expect.stringContaining("Schedule") });
+    expect(revalidated()).toContain("/e/ai-event");
+  });
 
   it("revalidates when an approved event is edited without re-review", async () => {
     const { client } = fakeClient({
@@ -388,7 +397,7 @@ describe("editEventAction (FR-VER-3)", () => {
 });
 
 describe("cancelEventAction (FR-SUB-9)", () => {
-  const eventId = "11111111-1111-4111-8111-111111111111";
+  const eventId = "00000000-0000-4000-c000-000000000011";
 
   it("revalidates the event's own URL on success", async () => {
     const { client } = fakeClient({

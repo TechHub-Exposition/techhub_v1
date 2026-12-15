@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { postgresId } from "@/lib/postgres-id";
 import { validateEventDetails } from "./details-schema";
 import { crossFieldIssues, eventFields, httpsUrl, isoDateTime } from "./field-rules";
 
@@ -146,7 +147,7 @@ export type SubmitEventInput = z.input<typeof submitEventSchema>;
  */
 export const editEventSchema = z
   .object({
-    eventId: z.uuid(),
+    eventId: postgresId,
     ...z.object(eventInputShape).partial().shape,
     people: z.array(personSchema).max(50).optional(),
     schedule: z.array(scheduleItemSchema).max(100).optional(),
@@ -175,7 +176,7 @@ export type EditEventInput = z.input<typeof editEventSchema>;
 /*  Cancel event schema (FR-SUB-9)                                    */
 /* ------------------------------------------------------------------ */
 
-export const cancelEventSchema = z.object({ eventId: z.uuid() });
+export const cancelEventSchema = z.object({ eventId: postgresId });
 
 export type CancelEventInput = z.input<typeof cancelEventSchema>;
 

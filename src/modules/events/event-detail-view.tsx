@@ -253,7 +253,7 @@ export function EventDetailView({
         ) : null}
 
         {/* FR-RX-1, FR-RX-2: Interested/Going, only for the publicly live event */}
-        {event.status === "approved" && !event.cancelledAt ? (
+        {event.status === "approved" && !event.cancelledAt && !ended ? (
           <div className="event-detail-reactions">
             <ReactionButtons eventId={event.id} interestedCount={event.interestedCount} goingCount={event.goingCount} />
           </div>

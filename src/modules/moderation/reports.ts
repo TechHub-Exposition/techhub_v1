@@ -3,12 +3,13 @@
  * client imports, so the Server Actions, the UI and tests share it.
  */
 import { z } from "zod";
+import { postgresId } from "@/lib/postgres-id";
 
 /** Mirrors public.resolve_report's valid (target_type, action) combinations. */
 export const resolveReportSchema = z.discriminatedUnion("targetType", [
   z.object({
     targetType: z.literal("event"),
-    targetId: z.uuid(),
+    targetId: postgresId,
     action: z.enum(["actioned", "dismiss"]),
   }),
   z.object({

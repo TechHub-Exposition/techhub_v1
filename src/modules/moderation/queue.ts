@@ -3,12 +3,13 @@
  * client imports, so the Server Actions, the UI and tests share it.
  */
 import { z } from "zod";
+import { postgresId } from "@/lib/postgres-id";
 
-export const approveEventSchema = z.object({ eventId: z.string().uuid() });
+export const approveEventSchema = z.object({ eventId: postgresId });
 export type ApproveEventInput = z.output<typeof approveEventSchema>;
 
 export const rejectEventSchema = z.object({
-  eventId: z.string().uuid(),
+  eventId: postgresId,
   reason: z.string().trim().min(1).max(1000),
 });
 export type RejectEventInput = z.output<typeof rejectEventSchema>;
@@ -67,10 +68,10 @@ export type EventQueueItem = {
 };
 
 /** FR-ADM-2, DR-7: the admin-only note, read and set through get/set_admin_note. */
-export const getAdminNoteSchema = z.object({ eventId: z.string().uuid() });
+export const getAdminNoteSchema = z.object({ eventId: postgresId });
 export type GetAdminNoteInput = z.output<typeof getAdminNoteSchema>;
 
-export const setAdminNoteSchema = z.object({ eventId: z.string().uuid(), note: z.string().trim().max(2000) });
+export const setAdminNoteSchema = z.object({ eventId: postgresId, note: z.string().trim().max(2000) });
 export type SetAdminNoteInput = z.output<typeof setAdminNoteSchema>;
 
 export type PageQueueItem = {
@@ -93,7 +94,7 @@ export const revertEventEditSchema = z.object({
 export type RevertEventEditInput = z.output<typeof revertEventEditSchema>;
 
 /** FR-ADM-12: reveal a submitter's login email. Each call is itself audited by the RPC. */
-export const getSubmitterContactSchema = z.object({ eventId: z.string().uuid() });
+export const getSubmitterContactSchema = z.object({ eventId: postgresId });
 export type GetSubmitterContactInput = z.output<typeof getSubmitterContactSchema>;
 
 export type AuditLogRow = {

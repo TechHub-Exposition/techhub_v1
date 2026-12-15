@@ -3,6 +3,7 @@
  * so the comment UI (server or client) and tests share it.
  */
 import { z } from "zod";
+import { postgresId } from "@/lib/postgres-id";
 import { messages } from "@/lib/messages/en";
 
 export const commentRowSchema = z.object({
@@ -53,7 +54,7 @@ export function mapCommentRow(raw: RawListCommentsRow): CommentRow {
 
 /** FR-CMT-1: top-level comment, or a reply (list_comments/the DB trigger reject deeper nesting). */
 export const postCommentSchema = z.object({
-  eventId: z.uuid(),
+  eventId: postgresId,
   parentId: z.uuid().nullable().optional(),
   body: z.string().trim().min(1).max(2000),
 });

@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { postgresId } from "@/lib/postgres-id";
 
 export const TRANSFER_TARGET_TYPES = ["event", "page"] as const;
 export type TransferTargetType = (typeof TRANSFER_TARGET_TYPES)[number];
 
 export const startTransferSchema = z.object({
   targetType: z.enum(TRANSFER_TARGET_TYPES),
-  targetId: z.uuid(),
+  targetId: postgresId,
   toHandle: z.string().trim().min(1).max(31),
 });
 export type StartTransferInput = z.input<typeof startTransferSchema>;

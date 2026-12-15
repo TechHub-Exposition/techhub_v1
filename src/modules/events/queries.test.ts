@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, Mock } from "vitest";
-import { getUpcomingFeed, listUpcomingEvents } from "./queries";
+import { getCalendarCounts, getCalendarEvents, getUpcomingFeed, listUpcomingEvents } from "./queries";
 import { createPublicClient } from "@/lib/supabase/public";
 
 vi.mock("server-only", () => ({}));
@@ -145,5 +145,24 @@ describe("listUpcomingEvents (FR-VER-1)", () => {
     expect([...first.events, ...second.events, ...third.events].map(({ slug }) => slug))
       .toEqual(rows.map(({ slug }) => slug));
     expect(third.nextCursor).toBeUndefined();
+  });
+});
+
+describe("calendar pagination", () => {
+  it("includes events after the API row cap in both the month and year", async () => {
+    const rows = Array.from({ length: 101 }, (_, i) => ({
+      slug: "event-" + i, starts_at: "2026-12-19T18:31:00Z", mode: "online",
+    }));
+    const query = {
+      from: vi.fn().mockReturnThis(), select: vi.fn().mockReturnThis(),
+      eq: vi.fn().mockReturnThis(), is: vi.fn().mockReturnThis(),
+      gte: vi.fn().mockReturnThis(), lt: vi.fn().mockReturnThis(), order: vi.fn().mockReturnThis(),
+      range: vi.fn((start: number, end: number) => ({ data: rows.slice(start, end + 1), error: null })),
+    };
+    (createPublicClient as Mock).mockReturnValue(query);
+    const events = await getCalendarEvents({ start: "2026-12-01", end: "2027-01-01" });
+    expect(events.map(e => e.slug)).toEqual(rows.map(e => e.slug));
+    expect(await getCalendarCounts(2026)).toEqual({ "2026-12-20": 101 });
+    expect(query.range.mock.calls).toEqual([[0, 99], [100, 199], [0, 99], [100, 199]]);
   });
 });
