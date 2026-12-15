@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { postgresId } from "@/lib/postgres-id";
 import { isValidMonth, landingKind, landingPath, monthRange, SLUG_RE } from "./landing";
 
 export const searchDates = ["today", "weekend", "week", "month", "custom"] as const;
@@ -23,7 +24,7 @@ const searchFields = z.object({
   /** FR-DISC-8: include events that have ended. Only widens the default "from now" window. */
   past: optional(z.literal("1")),
   after: optional(z.iso.datetime({ offset: true }).max(40)),
-  afterId: optional(z.uuid()),
+  afterId: optional(postgresId),
 });
 
 const searchSchema = searchFields.refine(({ type, subtype }) => !subtype || Boolean(type))

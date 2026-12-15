@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { startTransition, useState, type ReactNode } from "react";
+import { PriceField, pricingFromLkr, priceInLkr, type Pricing } from "./price-field";
 import { explainEventError } from "./event-form-error";
 import { messages } from "@/lib/messages/en";
 import { cancelEventAction, editEventAction } from "./actions";
@@ -46,7 +47,7 @@ type FormState = {
   registration_url: string;
   photo_album_url: string;
   cover_path: string;
-  price_lkr: string;
+  pricing: Pricing;
   capacity: string;
   tags: string;
   people: PersonInput[];
@@ -117,7 +118,7 @@ function initialState(event: EventDetail): FormState {
     registration_url: event.registrationUrl ?? "",
     photo_album_url: event.photoAlbumUrl ?? "",
     cover_path: event.coverPath ?? "",
-    price_lkr: event.priceLkr === null ? "" : String(event.priceLkr),
+    pricing: pricingFromLkr(event.priceLkr),
     capacity: event.capacity === null ? "" : String(event.capacity),
     tags: event.tags.join(", "),
     people,
@@ -151,6 +152,11 @@ export function EventEditForm({ event, cities, userId }: { event: EventDetail; c
   function save() {
     if (pending || cancelling || cancelled || coverUploading) return;
     setCancelError(null);
+    const price = priceInLkr(form.pricing);
+    if (price === undefined) {
+      setError(explainEventError({ field: "price_lkr", error: messages.errors.invalidInput }));
+      return;
+    }
     setPending(true);
     setError(null);
     setNotice(null);
@@ -238,7 +244,7 @@ export function EventEditForm({ event, cities, userId }: { event: EventDetail; c
         photo_album_url: form.photo_album_url,
         // Only when changed: a cover change sends an approved event back to review (FR-SUB-8).
         ...(form.cover_path !== (event.coverPath ?? "") ? { cover_path: form.cover_path } : {}),
-        price_lkr: form.price_lkr === "" ? null : Number(form.price_lkr),
+        price_lkr: price,
         capacity: form.capacity === "" ? null : Number(form.capacity),
         tags: form.tags
           .split(",")
@@ -436,16 +442,7 @@ export function EventEditForm({ event, cities, userId }: { event: EventDetail; c
           />
         </Field>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field id="price_lkr" label={f.price} help={f.priceHelp}>
-            <input
-              id="price_lkr"
-              type="number"
-              min={0}
-              className="input"
-              value={form.price_lkr}
-              onChange={(e) => set("price_lkr", e.target.value)}
-            />
-          </Field>
+          <PriceField value={form.pricing} onChange={value => set("pricing", value)} />
           <Field id="capacity" label={f.capacity}>
             <input
               id="capacity"

@@ -44,7 +44,7 @@ span.cal-day { cursor: default; }
   .cal-more { padding-left: .4rem; color: var(--color-fg-muted); font-size: .7rem; pointer-events: none; }
 }
 
-.cal-day-panel { display: flex; flex-direction: column; gap: .75rem; padding: 1rem; border: 1px solid var(--color-line); border-radius: 1rem; background: var(--color-surface); }
+.cal-day-panel { scroll-margin-top: calc(var(--topbar-h, 4rem) + 1rem); scroll-margin-bottom: 6rem; display: flex; flex-direction: column; gap: .75rem; padding: 1rem; border: 1px solid var(--color-line); border-radius: 1rem; background: var(--color-surface); }
 @media (min-width: 72rem) { .cal-day-panel { position: sticky; top: calc(var(--topbar-h, 4rem) + 1rem); } }
 .cal-day-kicker { color: var(--color-gold-400); font-family: var(--font-space-mono), ui-monospace, monospace; font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; }
 .cal-day-panel h2 { color: var(--color-fg); font-size: 1.15rem; font-weight: 800; }

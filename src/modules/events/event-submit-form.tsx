@@ -3,6 +3,7 @@ import Script from "next/script";
 import { useRouter } from "next/navigation";
 import { startTransition, useCallback, useRef, useState, type ReactNode } from "react";
 import { publicEnv } from "@/lib/env";
+import { PriceField, pricingFromLkr, priceInLkr, type Pricing } from "./price-field";
 import { explainEventError } from "./event-form-error";
 import { messages } from "@/lib/messages/en";
 import { submitEventAction } from "./actions";
@@ -62,7 +63,7 @@ type FormState = {
   host: string; // "me" or a page id
   host_institution_id: string;
   cover_path: string;
-  price_lkr: string;
+  pricing: Pricing;
   capacity: string;
   tags: string;
   submitter_note: string;
@@ -94,7 +95,7 @@ const initialState: FormState = {
   host: "me",
   host_institution_id: "",
   cover_path: "",
-  price_lkr: "",
+  pricing: pricingFromLkr(0),
   capacity: "",
   tags: "",
   submitter_note: "",
@@ -131,7 +132,7 @@ export function EventSubmitForm({
   }));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ href: string; editHref: string; pending: boolean; warning: boolean } | null>(null);
+  const [result, setResult] = useState<{ href: string; editHref: string; pending: boolean; failedSections: string[] } | null>(null);
   const [coverUploading, setCoverUploading] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileLoaded, setTurnstileLoaded] = useState(false);
@@ -219,6 +220,11 @@ export function EventSubmitForm({
       setError(explainEventError({ field: "topics", error: messages.errors.invalidInput }));
       return;
     }
+    const price = priceInLkr(form.pricing);
+    if (price === undefined) {
+      setError(explainEventError({ field: "price_lkr", error: messages.errors.invalidInput }));
+      return;
+    }
     setPending(true);
     setError(null);
     startTransition(async () => {
@@ -282,7 +288,7 @@ export function EventSubmitForm({
         cover_path: form.cover_path,
         host_page_id: form.host === "me" ? null : form.host,
         host_institution_id: form.host_institution_id || null,
-        price_lkr: form.price_lkr === "" ? null : Number(form.price_lkr),
+        price_lkr: price,
         capacity: form.capacity === "" ? null : Number(form.capacity),
         tags: form.tags
           .split(",")
@@ -308,7 +314,7 @@ export function EventSubmitForm({
         href: r.status === "approved" ? eventPath(r.slug) : eventPreviewPath(r.slug),
         editHref: eventEditPath(r.slug),
         pending: r.status === "pending",
-        warning: Boolean(r.sectionsWarning),
+        failedSections: r.failedSections ?? [],
       });
       router.refresh();
     });
@@ -321,9 +327,12 @@ export function EventSubmitForm({
           {result.pending ? f.submittedPending : f.submittedPublished}
         </p>
         <p className="text-sm text-fg-muted">{result.pending ? f.pendingHelp : f.publishedHelp}</p>
-        {result.warning && (
+        {result.failedSections.length > 0 && (
           <p className="text-sm text-warning">
-            {f.sectionsWarning} <a className="underline" href={result.editHref}>{f.editSections}</a>
+            {f.sectionsWarning(result.failedSections.join(", "))}
+            {result.failedSections.some(label => label !== f.noteLabel) && (
+              <>{" "}<a className="underline" href={result.editHref}>{f.editSections}</a></>
+            )}
           </p>
         )}
         <div className="flex flex-wrap gap-3">
@@ -557,9 +566,7 @@ export function EventSubmitForm({
       </Field>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Field id="price_lkr" label={f.price} help={f.priceHelp}>
-          <input id="price_lkr" type="number" min={0} className="input" value={form.price_lkr} onChange={(e) => set("price_lkr", e.target.value)} />
-        </Field>
+        <PriceField value={form.pricing} onChange={value => set("pricing", value)} />
         <Field id="capacity" label={f.capacity}>
           <input id="capacity" type="number" min={1} max={100000} className="input" value={form.capacity} onChange={(e) => set("capacity", e.target.value)} />
         </Field>

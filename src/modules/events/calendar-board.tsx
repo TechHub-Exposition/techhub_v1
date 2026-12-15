@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { messages } from "@/lib/messages/en";
 import { CalendarYear } from "./calendar-year";
 import type { CalendarCell, CalendarMonth } from "./calendar-month";
@@ -19,7 +19,7 @@ function subscribeDay(listener: () => void) {
 }
 
 function readDay() {
-  return window.location.hash.slice(5);
+  return window.location.hash.startsWith("#day-") ? window.location.hash.slice(5) : "";
 }
 
 /**
@@ -40,6 +40,20 @@ export function CalendarBoard({ cells, days, todayKey, initialKey, counts, curre
   const selected = choice?.hash === linkedDay ? choice.day
     : cells.some(cell => cell.inMonth && cell.key === linkedDay) ? linkedDay : initialKey;
   const setSelected = (day: string) => setChoice({ day, hash: linkedDay });
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!choice && linkedDay !== selected) return;
+    if (!window.matchMedia("(max-width: 47.99rem)").matches) return;
+    const node = panel.current;
+    if (!node) return;
+    const rect = node.getBoundingClientRect();
+    if (rect.top >= 64 && rect.bottom <= window.innerHeight - 80) return;
+    node.focus({ preventScroll: true });
+    node.scrollIntoView({
+      block: "start",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  }, [choice, linkedDay, selected]);
   const items = days[selected] ?? [];
   return (
     <>
@@ -77,7 +91,7 @@ export function CalendarBoard({ cells, days, todayKey, initialKey, counts, curre
           })}
         </div>
       </div>
-      <section className="cal-day-panel" aria-live="polite" aria-labelledby="cal-day-heading">
+      <section ref={panel} tabIndex={-1} className="cal-day-panel" aria-live="polite" aria-labelledby="cal-day-heading">
         <p className="cal-day-kicker">{selected === todayKey ? L.today : selected < todayKey ? L.past : L.selectedDay}</p>
         <h2 id="cal-day-heading">{dayTitle.format(new Date(`${selected}T00:00:00Z`))}</h2>
         {items.length === 0 ? (

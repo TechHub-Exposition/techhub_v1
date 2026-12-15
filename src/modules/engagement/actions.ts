@@ -67,7 +67,7 @@ export async function reportEventAction(input: ReportEventInput): Promise<Action
 function mapReactionError(error: { message?: string } | null): string {
   if (!error) return messages.errors.generic;
   console.error("reaction action failed", error.message);
-  if (error.message?.includes("event_not_open")) return messages.errors.notApproved;
+  if (error.message?.includes("event_not_open")) return messages.reactions.closed;
   if (error.message?.includes("forbidden")) return messages.errors.forbidden;
   return messages.errors.generic;
 }

@@ -38,6 +38,14 @@ describe("pending action (FR-AUTH-4)", () => {
     expect(takePendingAction(s, "/", eventId, 2000, "reaction")).toEqual({ mode: "replay", action });
   });
 
+  it("restores a draft for an imported event without posting it", () => {
+    const eventId = "00000000-0000-4000-c000-000000000011";
+    const action = { ...draft, eventId };
+    expect(savePendingAction(s, action, "/e/demo", 1000)).toBe(true);
+    expect(takePendingAction(s, "/e/demo", eventId, 2000, "comment-draft"))
+      .toEqual({ mode: "restore-draft", action });
+  });
+
   it("replays a reaction once, on the page it came from", () => {
     savePendingAction(s, going, "/e/meetup#comments", 1000);
     expect(takePendingAction(s, "/e/meetup", EVENT, 2000)).toEqual({ mode: "replay", action: going });

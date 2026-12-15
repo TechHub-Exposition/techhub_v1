@@ -12,6 +12,7 @@
  * Pure apart from the Storage passed in, so it is unit-tested without a browser.
  */
 import { z } from "zod";
+import { postgresId } from "@/lib/postgres-id";
 
 export const PENDING_KEY = "techhub:pending-action";
 export const PENDING_TTL_MS = 15 * 60 * 1000;
@@ -20,12 +21,12 @@ const pendingActionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("follow"), pageId: z.uuid() }),
   z.object({
     kind: z.literal("reaction"),
-    eventId: z.guid(),
+    eventId: postgresId,
     reaction: z.enum(["interested", "going"]),
   }),
   z.object({
     kind: z.literal("comment-draft"),
-    eventId: z.uuid(),
+    eventId: postgresId,
     parentId: z.uuid().nullable(),
     // Mirrors the comments.body CHECK.
     body: z.string().min(1).max(2000),

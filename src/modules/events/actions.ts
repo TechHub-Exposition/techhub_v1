@@ -67,7 +67,7 @@ function revalidateSafely(params: Parameters<typeof revalidatePublishedEvent>[0]
 export async function submitEventAction(
   input: SubmitEventInput,
 ): Promise<
-  ActionResult<{ slug: string; status: string; autoApproved: boolean; sectionsWarning?: boolean }>
+  ActionResult<{ slug: string; status: string; autoApproved: boolean; failedSections?: string[] }>
 > {
   const parsed = submitEventSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
@@ -116,14 +116,14 @@ export async function submitEventAction(
   // Best effort, same reasoning as revalidateSafely: the event itself is already correctly saved
   // (pending or auto-published), so a note or a section row failing to write must not tell the
   // submitter nothing happened. The submitter can add them later from the edit form (#30).
-  const sectionsWarning = !(await writeSections(supabase, data.id, {
+  const failedSections = await writeSections(supabase, data.id, {
     submitter_note,
     people,
     schedule,
     orgs,
     prizes,
     faqs,
-  }));
+  });
 
   if (publishedOnInsert(data)) {
     const [pageHandle, profileHandle] = await Promise.all([
@@ -138,7 +138,7 @@ export async function submitEventAction(
     slug: data.slug,
     status: data.status,
     autoApproved: data.auto_approved,
-    ...(sectionsWarning ? { sectionsWarning: true } : {}),
+    ...(failedSections.length ? { failedSections } : {}),
   };
 }
 
@@ -205,7 +205,7 @@ export async function editEventAction(
     return { ok: false, error: mapEventError(error.message) };
   }
 
-  let sectionsSaved = true;
+  let failedSection: string | null = null;
   // Diff-update sections if provided; never delete+re-insert unchanged rows (FR-SUB-8).
   if (
     people !== undefined ||
@@ -214,7 +214,7 @@ export async function editEventAction(
     prizes !== undefined ||
     faqs !== undefined
   ) {
-    sectionsSaved = await writeEditSections(supabase, eventId, { people, schedule, orgs, prizes, faqs });
+    failedSection = await writeEditSections(supabase, eventId, { people, schedule, orgs, prizes, faqs });
   }
 
   // The DB keeps status 'approved' only when the edit needed no re-review; a slug is locked once
@@ -230,7 +230,7 @@ export async function editEventAction(
     revalidateSafely({ slug: data.slug, pageHandles, profileHandle });
   }
 
-  if (!sectionsSaved) return { ok: false, error: messages.eventEdit.partialSave };
+  if (failedSection) return { ok: false, error: messages.eventEdit.partialSave(failedSection) };
   return {
     ok: true,
     slug: data.slug,
@@ -329,7 +329,7 @@ function toFaqRow(q: FaqInput) {
   };
 }
 
-/** The note and section rows for a freshly inserted event. Returns false on any failure. */
+/** The note and section rows for a freshly inserted event. Return the labels of failed writes. */
 async function writeSections(
   supabase: Awaited<ReturnType<typeof createUserClient>>,
   eventId: string,
@@ -341,8 +341,8 @@ async function writeSections(
     prizes?: PrizeInput[];
     faqs?: FaqInput[];
   },
-): Promise<boolean> {
-  let ok = true;
+): Promise<string[]> {
+  const failed: string[] = [];
   if (sections.submitter_note) {
     const { error } = await supabase
       .from("event_review")
@@ -350,7 +350,7 @@ async function writeSections(
       .eq("event_id", eventId);
     if (error) {
       console.error("submitter_note write failed", error.message);
-      ok = false;
+      failed.push(messages.submit.noteLabel);
     }
   }
   const personIdMap = new Map<string, string>();
@@ -370,7 +370,7 @@ async function writeSections(
       .select("id");
     if (error) {
       console.error("event_people write failed", error.message);
-      ok = false;
+      failed.push(messages.submit.peopleSectionTitle);
     } else if (Array.isArray(insertedPeople)) {
       sections.people.forEach((p, idx) => {
         const dbId = (insertedPeople[idx] as { id?: string } | undefined)?.id;
@@ -391,7 +391,7 @@ async function writeSections(
     const { error } = await supabase.from("event_schedule").insert(rows);
     if (error) {
       console.error("event_schedule write failed", error.message);
-      ok = false;
+      failed.push(messages.submit.scheduleSectionTitle);
     }
   }
   if (sections.orgs?.length) {
@@ -399,7 +399,7 @@ async function writeSections(
     const { error } = await supabase.from("event_orgs").insert(rows);
     if (error) {
       console.error("event_orgs write failed", error.message);
-      ok = false;
+      failed.push(messages.submit.orgsSectionTitle);
     }
   }
   if (sections.prizes?.length) {
@@ -407,7 +407,7 @@ async function writeSections(
     const { error } = await supabase.from("event_prizes").insert(rows);
     if (error) {
       console.error("event_prizes write failed", error.message);
-      ok = false;
+      failed.push(messages.submit.prizesSectionTitle);
     }
   }
   if (sections.faqs?.length) {
@@ -415,10 +415,10 @@ async function writeSections(
     const { error } = await supabase.from("event_faq").insert(rows);
     if (error) {
       console.error("event_faq write failed", error.message);
-      ok = false;
+      failed.push(messages.submit.faqsSectionTitle);
     }
   }
-  return ok;
+  return failed;
 }
 
 type ExistingPersonRow = {
@@ -514,7 +514,7 @@ async function diffSimpleSection<
 
 /**
  * Diff-update section rows for an existing event so unchanged rows keep their IDs and
- * don't fire re-review triggers (FR-SUB-8). Returns false on any failure.
+ * don't fire re-review triggers (FR-SUB-8). Return the section where the save stopped.
  */
 async function writeEditSections(
   supabase: Awaited<ReturnType<typeof createUserClient>>,
@@ -526,14 +526,14 @@ async function writeEditSections(
     prizes?: PrizeInput[] | null;
     faqs?: FaqInput[] | null;
   },
-): Promise<boolean> {
+): Promise<string | null> {
   const { data: existingPeopleData, error: peopleReadErr } = await supabase
     .from("event_people")
     .select("id, name, role, title, photo_path, link_url")
     .eq("event_id", eventId);
   if (peopleReadErr) {
     console.error("event_people read failed", peopleReadErr.message);
-    return false;
+    return messages.eventEdit.peopleSectionTitle;
   }
   const existingPeople = (existingPeopleData ?? []) as ExistingPersonRow[];
   const existingPeopleById = new Map(existingPeople.map((r) => [r.id, r]));
@@ -569,7 +569,7 @@ async function writeEditSections(
             .eq("id", existing.id);
           if (updErr) {
             console.error("event_people update failed", updErr.message);
-            return false;
+            return messages.eventEdit.peopleSectionTitle;
           }
         }
       } else {
@@ -584,7 +584,7 @@ async function writeEditSections(
         .select("id");
       if (insErr) {
         console.error("event_people insert failed", insErr.message);
-        return false;
+        return messages.eventEdit.peopleSectionTitle;
       }
       if (Array.isArray(inserted)) {
         toInsert.forEach((item, idx) => {
@@ -608,7 +608,7 @@ async function writeEditSections(
       .eq("event_id", eventId);
     if (schedReadErr) {
       console.error("event_schedule read failed", schedReadErr.message);
-      return false;
+      return messages.eventEdit.scheduleSectionTitle;
     }
     const existingSched = (existingSchedData ?? []) as ExistingScheduleRow[];
     const existingSchedById = new Map(existingSched.map((r) => [r.id, r]));
@@ -641,7 +641,7 @@ async function writeEditSections(
             .eq("id", existing.id);
           if (updErr) {
             console.error("event_schedule update failed", updErr.message);
-            return false;
+            return messages.eventEdit.scheduleSectionTitle;
           }
         }
       } else {
@@ -653,7 +653,7 @@ async function writeEditSections(
       const { error: insErr } = await supabase.from("event_schedule").insert(toInsertSched);
       if (insErr) {
         console.error("event_schedule insert failed", insErr.message);
-        return false;
+        return messages.eventEdit.scheduleSectionTitle;
       }
     }
 
@@ -665,7 +665,7 @@ async function writeEditSections(
         .in("id", removedSchedIds);
       if (delErr) {
         console.error("event_schedule delete failed", delErr.message);
-        return false;
+        return messages.eventEdit.scheduleSectionTitle;
       }
     }
   }
@@ -677,7 +677,7 @@ async function writeEditSections(
       .in("id", removedPeopleIds);
     if (delErr) {
       console.error("event_people delete failed", delErr.message);
-      return false;
+      return messages.eventEdit.peopleSectionTitle;
     }
   }
 
@@ -712,7 +712,7 @@ async function writeEditSections(
         !sameInstant(e.slot_starts_at, (n.slot_starts_at as string | null) ?? null) ||
         e.sort !== n.sort,
     );
-    if (!ok) return false;
+    if (!ok) return messages.eventEdit.orgsSectionTitle;
   }
 
   if (sections.prizes !== undefined && sections.prizes !== null) {
@@ -732,7 +732,7 @@ async function writeEditSections(
         (e.description ?? null) !== n.description ||
         e.sort !== n.sort,
     );
-    if (!ok) return false;
+    if (!ok) return messages.eventEdit.prizesSectionTitle;
   }
 
   if (sections.faqs !== undefined && sections.faqs !== null) {
@@ -752,10 +752,10 @@ async function writeEditSections(
         (e.answer ?? null) !== n.answer ||
         e.sort !== n.sort,
     );
-    if (!ok) return false;
+    if (!ok) return messages.eventEdit.faqsSectionTitle;
   }
 
-  return true;
+  return null;
 }
 
 async function resolveProfileHandle(

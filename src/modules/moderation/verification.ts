@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { postgresId } from "@/lib/postgres-id";
 import { messages } from "@/lib/messages/en";
 
 export const verificationTargetSchema = z.enum(["profile", "page"]);
@@ -14,7 +15,7 @@ export const setVerifiedSchema = z.object({
 export type SetVerifiedInput = z.infer<typeof setVerifiedSchema>;
 
 export const unpublishEventSchema = z.object({
-  eventId: z.string().uuid(),
+  eventId: postgresId,
   reason: z.string().trim().min(3).max(1000),
   abuse: z.boolean().optional().default(false),
   slug: z.string().trim().min(1).max(140).optional(),

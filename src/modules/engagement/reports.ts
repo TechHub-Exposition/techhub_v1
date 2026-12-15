@@ -4,13 +4,14 @@
  * schema only needs to match them closely enough that a bad submission fails client-side first.
  */
 import { z } from "zod";
+import { postgresId } from "@/lib/postgres-id";
 
 export const EVENT_REPORT_REASONS = ["scam", "wrong_info", "spam", "duplicate", "other"] as const;
 export type EventReportReason = (typeof EVENT_REPORT_REASONS)[number];
 
 export const reportEventSchema = z
   .object({
-    eventId: z.uuid(),
+    eventId: postgresId,
     reason: z.enum(EVENT_REPORT_REASONS),
     note: z.string().trim().max(500).optional(),
   })
