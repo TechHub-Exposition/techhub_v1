@@ -13,6 +13,7 @@ import { OrgsEditor } from "./orgs-editor";
 import { PrizesEditor } from "./prizes-editor";
 import { FaqsEditor } from "./faqs-editor";
 import { DetailsEditor } from "./details-editor";
+import { CoverField } from "./cover-field";
 import type { FaqInput, OrgInput, PersonInput, PrizeInput, ScheduleItemInput } from "./schemas";
 
 const f = messages.eventEdit;
@@ -44,6 +45,7 @@ type FormState = {
   registration_mode: "url" | "none";
   registration_url: string;
   photo_album_url: string;
+  cover_path: string;
   price_lkr: string;
   capacity: string;
   tags: string;
@@ -114,6 +116,7 @@ function initialState(event: EventDetail): FormState {
     registration_mode: event.registrationMode,
     registration_url: event.registrationUrl ?? "",
     photo_album_url: event.photoAlbumUrl ?? "",
+    cover_path: event.coverPath ?? "",
     price_lkr: event.priceLkr === null ? "" : String(event.priceLkr),
     capacity: event.capacity === null ? "" : String(event.capacity),
     tags: event.tags.join(", "),
@@ -126,8 +129,11 @@ function initialState(event: EventDetail): FormState {
   };
 }
 
-/** FR-SUB-8, -9 (#30): the owner's edit form and cancel button. */
-export function EventEditForm({ event, cities }: { event: EventDetail; cities: LookupOption[] }) {
+/**
+ * FR-SUB-8, -9 (#30): the owner's (or an admin's) edit form and cancel button. `userId` is the
+ * editor, whose own Storage folder a new cover is uploaded to (FR-SUB-6).
+ */
+export function EventEditForm({ event, cities, userId }: { event: EventDetail; cities: LookupOption[]; userId: string }) {
   const router = useRouter();
   const [form, setForm] = useState<FormState>(() => initialState(event));
   const [pending, setPending] = useState(false);
@@ -136,13 +142,14 @@ export function EventEditForm({ event, cities }: { event: EventDetail; cities: L
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [cancelled, setCancelled] = useState(Boolean(event.cancelledAt));
+  const [coverUploading, setCoverUploading] = useState(false);
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
 
   function save() {
-    if (pending || cancelling || cancelled) return;
+    if (pending || cancelling || cancelled || coverUploading) return;
     setCancelError(null);
     setPending(true);
     setError(null);
@@ -229,6 +236,8 @@ export function EventEditForm({ event, cities }: { event: EventDetail; cities: L
         registration_mode: form.registration_mode,
         registration_url: form.registration_mode === "url" ? form.registration_url : "",
         photo_album_url: form.photo_album_url,
+        // Only when changed: a cover change sends an approved event back to review (FR-SUB-8).
+        ...(form.cover_path !== (event.coverPath ?? "") ? { cover_path: form.cover_path } : {}),
         price_lkr: form.price_lkr === "" ? null : Number(form.price_lkr),
         capacity: form.capacity === "" ? null : Number(form.capacity),
         tags: form.tags
@@ -414,6 +423,9 @@ export function EventEditForm({ event, cities }: { event: EventDetail; cities: L
             />
           </Field>
         )}
+        <Field id="cover" label={f.cover} help={f.coverHelp}>
+          <CoverField userId={userId} value={form.cover_path} onChange={(path) => set("cover_path", path)} onUploadingChange={setCoverUploading} />
+        </Field>
         <Field id="photo_album_url" label={f.photoAlbumUrl}>
           <input
             id="photo_album_url"
@@ -506,7 +518,7 @@ export function EventEditForm({ event, cities }: { event: EventDetail; cities: L
           </p>
         )}
 
-        <button type="submit" className="btn-primary self-start" disabled={pending || cancelling || cancelled}>
+        <button type="submit" className="btn-primary self-start" disabled={pending || cancelling || cancelled || coverUploading}>
           {pending ? f.saving : f.save}
         </button>
       </form>

@@ -457,6 +457,8 @@ export const messages = {
   // Organisations, Prizes, FAQ, type details) aren't editable here yet - see #26/#45.
   eventEdit: {
     heading: "Edit event",
+    cover: "Cover image",
+    coverHelp: "JPEG, PNG or WebP, up to 20 MB. We crop to 16:9 and convert to WebP. Changing it on an approved event sends it back to review unless you're an admin or a verified organiser.",
     backToSubmissions: "Back to my submissions",
     title: "Title",
     summary: "Summary",
