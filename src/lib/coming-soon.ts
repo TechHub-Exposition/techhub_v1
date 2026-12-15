@@ -27,9 +27,9 @@ const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 // Paths that work for everyone while the gate is on. robots.txt stays reachable so crawlers can
 // read the gate's noindex; /api/revalidate is how `make seed-import` refreshes prod's cache; the
 // IndexNow key file is rewritten from /{key}.txt (next.config.ts). Static files under /images and
-// /og are served by Workers Assets before the Worker runs; they are listed for local `next dev`.
+// /og and /fonts are served by Workers Assets before the Worker runs; they are listed for local `next dev`.
 const OPEN_PATHS = new Set(["/robots.txt", "/api/revalidate"]);
-const OPEN_PREFIXES = ["/images/", "/og/"];
+const OPEN_PREFIXES = ["/images/", "/og/", "/fonts/"];
 const INDEXNOW_KEY_FILE = /^\/[A-Za-z0-9-]{8,128}\.txt$/;
 
 export function isGateEnabled(key: string | undefined): key is string {
@@ -123,53 +123,155 @@ export function comingSoonResponse(): NextResponse {
   });
 }
 
+/** Launch moment the countdown counts to. Changing it needs a release. */
+export const LAUNCH_AT = "2026-12-20T00:00:00+05:30";
+
+const esc = (text: string) =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+/**
+ * The countdown page, from the design the lead supplied on 2026-12-15. Self-contained: inline CSS
+ * and script (the static CSP allows both), Satoshi from /fonts (public/, no third-party font host).
+ * When the clock reaches zero it offers a link to `/`, which opens the site once the gate is off.
+ */
 export function comingSoonHtml(): string {
   const m = messages.comingSoon;
   const og = `${PROD_ORIGIN}/og/default.png`;
+  const unit = (id: string, label: string, active = false) => `
+<div class="time-card${active ? " time-card--active" : ""}">
+<div class="flip-stage" id="${id}-stage">
+<div class="flip-half flip-half--top"><span class="flip-digit" data-role="static-top">00</span></div>
+<div class="flip-half flip-half--bottom"><span class="flip-digit" data-role="static-bottom">00</span></div>
+<div class="flip-half flip-half--top flip-flap flip-flap--top" aria-hidden="true"><span class="flip-digit" data-role="flap-top">00</span></div>
+<div class="flip-half flip-half--bottom flip-flap flip-flap--bottom" aria-hidden="true"><span class="flip-digit" data-role="flap-bottom">00</span></div>
+</div>
+<span class="time-label">${esc(label)}</span>
+</div>`;
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="color-scheme" content="dark">
-<title>${m.title}</title>
-<meta name="description" content="${messages.brand.tagline}">
-<meta property="og:title" content="${m.title}">
-<meta property="og:description" content="${messages.brand.tagline}">
+<meta name="theme-color" content="#0c0c0c">
+<title>${esc(m.title)}</title>
+<meta name="description" content="${esc(m.description)}">
+<meta property="og:title" content="${esc(m.title)}">
+<meta property="og:description" content="${esc(m.description)}">
 <meta property="og:image" content="${og}">
 <meta property="og:url" content="${PROD_ORIGIN}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico">
-<style>
-*{box-sizing:border-box;margin:0}
-html,body{height:100%}
-body{background:#0c0c0c;color:#d4d4d8;font-family:Satoshi,"General Sans",Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;padding:24px;background-image:radial-gradient(60rem 40rem at 50% -10%,rgba(201,162,95,.14),transparent 60%)}
-main{max-width:40rem;text-align:center;background:rgba(18,18,18,.75);border:1px solid rgba(255,255,255,.07);border-radius:24px;padding:48px 32px}
-img{height:40px;width:auto;margin-bottom:32px}
-.eyebrow{font-size:.75rem;line-height:1rem;letter-spacing:.2em;text-transform:uppercase;font-weight:700;color:#e8c896;margin-bottom:16px}
-h1{color:#fff;font-size:clamp(2rem,5vw,3.25rem);line-height:1.05;letter-spacing:-.025em;font-weight:800;margin-bottom:20px}
-h1 span{background:linear-gradient(135deg,#b8894f,#e8c896);-webkit-background-clip:text;background-clip:text;color:transparent}
-p{font-size:1.0625rem;line-height:1.7;color:#9a9a9a;margin-bottom:32px}
-a{display:inline-block;border:1px solid #c9a25f;color:#c9a25f;border-radius:999px;padding:12px 24px;font-size:.8125rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;text-decoration:none}
-a:hover,a:focus-visible{background:rgba(201,162,95,.1);box-shadow:0 0 20px rgba(201,162,95,.3)}
-a:focus-visible{outline:2px solid #e8c896;outline-offset:3px}
-</style>
+<link rel="preload" href="/fonts/satoshi-variable.woff2" as="font" type="font/woff2" crossorigin>
+<style>${CSS}</style>
 </head>
-<body>
-<main>
-<img src="/images/techhub-wordmark-full.webp" alt="${m.wordmarkAlt}" width="169" height="40">
-<div class="eyebrow">${m.eyebrow}</div>
-<h1>${headingWithAccent(m.heading)}</h1>
-<p>${m.body}</p>
-<a href="https://exposition.lk" rel="noopener">${m.cta}</a>
+<body id="top">
+<a class="skip-link" href="#main-content">${esc(m.skip)}</a>
+<main class="container" id="main-content" tabindex="-1">
+<span class="brand-badge">${esc(m.badge)}</span>
+<div class="prelaunch-view" id="prelaunch-view">
+<h1 class="headline"><span class="headline-line">${esc(m.heading)}</span> <span class="headline-line headline-accent">${esc(m.headingAccent)}</span></h1>
+<p class="lead">${esc(m.body)}</p>
+<section aria-label="${esc(m.countdownLabel)}">
+<div class="countdown-grid" role="timer" aria-live="off">${unit("days", m.units.days)}${unit("hours", m.units.hours)}${unit("minutes", m.units.minutes)}${unit("seconds", m.units.seconds, true)}
+</div>
+</section>
+<p class="launch-meta"><span class="pulse-dot" aria-hidden="true"></span><time datetime="${LAUNCH_AT}">${esc(m.launchAt)}</time></p>
+</div>
+<section class="live-view" id="live-view" aria-live="polite" hidden>
+<h1 class="live-heading">${esc(m.liveHeading)} <span class="live-heading-accent">${esc(m.liveAccent)}</span></h1>
+<p class="live-subtext"><a class="live-cta" href="/">${esc(m.liveCta)}</a></p>
+</section>
 </main>
+<script>${script(LAUNCH_AT)}</script>
 </body>
 </html>`;
 }
 
-/** Gold gradient on the last phrase after the comma, as on Exposition's headings. */
-function headingWithAccent(heading: string): string {
-  const i = heading.lastIndexOf(", ");
-  return i < 0 ? heading : `${heading.slice(0, i + 2)}<span>${heading.slice(i + 2)}</span>`;
+function script(launchAt: string): string {
+  // JSON.stringify plus "<" escaping keeps the value inert inside <script>.
+  return `(function(){
+var target=new Date(${JSON.stringify(launchAt).replace(/</g, "\\u003c")}).getTime();
+var reduced=window.matchMedia?window.matchMedia("(prefers-reduced-motion: reduce)"):{matches:false};
+function unit(id){
+var stage=document.getElementById(id+"-stage");
+var q=function(r){return stage.querySelector('[data-role="'+r+'"]');};
+var st=q("static-top"),sb=q("static-bottom"),ft=q("flap-top"),fb=q("flap-bottom");
+var current=null,timer=null;
+function now(v){if(timer!==null){clearTimeout(timer);timer=null;}stage.classList.remove("is-flipping");st.textContent=sb.textContent=ft.textContent=fb.textContent=v;current=v;}
+return function(v){
+if(current===null||reduced.matches){now(v);return;}
+if(v===current)return;
+if(timer!==null){clearTimeout(timer);timer=null;}
+var prev=current;current=v;
+stage.classList.remove("is-flipping");
+st.textContent=v;sb.textContent=prev;ft.textContent=prev;fb.textContent=v;
+void stage.offsetWidth;stage.classList.add("is-flipping");
+timer=setTimeout(function(){sb.textContent=v;stage.classList.remove("is-flipping");timer=null;},480);
+};}
+var units={d:unit("days"),h:unit("hours"),m:unit("minutes"),s:unit("seconds")};
+var pad=function(n){return String(n).padStart(2,"0");};
+var last=-1,id=null;
+function live(){document.getElementById("prelaunch-view").hidden=true;document.getElementById("live-view").hidden=false;if(id!==null){clearInterval(id);id=null;}}
+function tick(){
+var left=target-Date.now();
+if(!isFinite(target)||left<=0){live();return;}
+var t=Math.ceil(left/1000);if(t===last)return;last=t;
+units.d(pad(Math.floor(t/86400)));units.h(pad(Math.floor(t%86400/3600)));units.m(pad(Math.floor(t%3600/60)));units.s(pad(t%60));
 }
+tick();
+if(isFinite(target)&&target-Date.now()>0)id=setInterval(tick,250);
+})();`;
+}
+
+// Colours are the Exposition tokens (src/app/globals.css); layout from the supplied design.
+const CSS = `
+@font-face{font-family:Satoshi;src:url(/fonts/satoshi-variable.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{color-scheme:dark;--bg:#0c0c0c;--surface:#121212;--gold:#c9a25f;--gold-light:#e8c896;--white:#fff;--body:#d4d4d8;--muted:#9a9a9a;--gold-border:rgba(201,162,95,.3);--gold-glow:rgba(201,162,95,.15);--font-sans:Satoshi,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+html{background-color:var(--bg);color:var(--body);font-family:var(--font-sans);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{margin:0;min-height:100vh;min-height:100svh;background-color:var(--bg);background-image:radial-gradient(ellipse 72% 58% at 50% 48%,var(--gold-glow) 0%,var(--bg) 72%);background-repeat:no-repeat;display:flex;align-items:center;justify-content:center;padding:clamp(1.5rem,4vw,3rem) clamp(.75rem,3.5vw,2rem);line-height:1.5}
+.skip-link{position:absolute;left:1rem;top:-4rem;background-color:var(--surface);color:var(--gold-light);border:1px solid var(--gold);padding:.5rem .875rem;font-size:.875rem;font-weight:600;text-decoration:none;border-radius:999px;z-index:100}
+.skip-link:focus{top:1rem}
+:focus-visible{outline:2px solid var(--gold-light);outline-offset:4px}
+.container{width:100%;max-width:46rem;margin:0 auto;text-align:center;display:flex;flex-direction:column;align-items:center}
+.container:focus{outline:none}
+.brand-badge{display:inline-flex;align-items:center;justify-content:center;padding:.4375rem 1.125rem;background-color:var(--surface);border:1px solid var(--gold-border);border-radius:999px;color:var(--gold-light);font-size:.8125rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.headline{margin:clamp(1.5rem,3.5vw,2.25rem) 0 0;font-size:clamp(2rem,5.2vw,3.5rem);font-weight:800;letter-spacing:-.025em;line-height:1.12;color:var(--white)}
+.headline-line{display:block}
+.headline-accent,.live-heading-accent{background:linear-gradient(135deg,#b8894f,#e8c896);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{margin:1.125rem auto 0;max-width:50ch;font-size:clamp(.95rem,1.8vw,1.0625rem);font-weight:500;line-height:1.6;color:var(--body)}
+.countdown-grid{width:100%;margin-top:clamp(2rem,5vw,3rem);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(.5rem,2.2vw,1.25rem)}
+.time-card{background-color:var(--surface);border:1px solid var(--gold-border);border-radius:18px;padding:clamp(.75rem,2.5vw,1.25rem) clamp(.375rem,1.5vw,.875rem) clamp(.875rem,2.5vw,1.375rem);display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+.time-card--active{border-color:var(--gold);box-shadow:0 0 0 4px var(--gold-glow)}
+.flip-stage{position:relative;width:100%;height:clamp(2.875rem,10vw,5.25rem);perspective:520px;border-radius:10px;background-color:var(--bg);border:1px solid var(--gold-border)}
+.flip-stage::before,.flip-stage::after{content:"";position:absolute;top:50%;width:4px;height:8px;transform:translateY(-50%);background-color:var(--bg);border:1px solid var(--gold-border);z-index:6;pointer-events:none}
+.flip-stage::before{left:-1px;border-radius:0 3px 3px 0}
+.flip-stage::after{right:-1px;border-radius:3px 0 0 3px}
+.flip-half{position:absolute;left:0;right:0;height:50%;overflow:hidden;background-color:var(--surface);backface-visibility:hidden;-webkit-backface-visibility:hidden;z-index:1}
+.flip-half--top{top:0;border-radius:9px 9px 0 0;border-bottom:1px solid var(--bg)}
+.flip-half--bottom{bottom:0;border-radius:0 0 9px 9px;border-top:1px solid var(--gold-border)}
+.flip-digit{position:absolute;left:0;right:0;height:200%;display:flex;align-items:center;justify-content:center;font-size:clamp(1.625rem,6vw,3.5rem);font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--gold-light);user-select:none}
+.flip-half--top .flip-digit{top:0}
+.flip-half--bottom .flip-digit{bottom:0}
+.flip-flap{pointer-events:none;opacity:0}
+.flip-flap--top{z-index:3;transform-origin:bottom center;transform:rotateX(0deg)}
+.flip-flap--bottom{z-index:4;transform-origin:top center;transform:rotateX(90deg)}
+.flip-stage.is-flipping .flip-flap--top{animation:pageTurnTop 240ms ease-in forwards}
+.flip-stage.is-flipping .flip-flap--bottom{animation:pageTurnBottom 240ms ease-out 240ms forwards}
+@keyframes pageTurnTop{0%{transform:rotateX(0deg);opacity:1}99%{opacity:1}100%{transform:rotateX(-90deg);opacity:0}}
+@keyframes pageTurnBottom{0%{transform:rotateX(90deg);opacity:0}1%{opacity:1}100%{transform:rotateX(0deg);opacity:1}}
+.time-label{margin-top:clamp(.5rem,1.6vw,.75rem);font-size:clamp(.625rem,1.8vw,.8125rem);font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.launch-meta{margin:clamp(1.75rem,4vw,2.5rem) 0 0;display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.625rem;font-size:clamp(.875rem,1.8vw,.96875rem);font-weight:500;color:var(--gold)}
+.pulse-dot{width:.5rem;height:.5rem;border-radius:50%;background-color:var(--gold-light);box-shadow:0 0 0 4px var(--gold-glow);flex-shrink:0;animation:dotPulse 2.2s ease-in-out infinite}
+@keyframes dotPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.78);opacity:.55}}
+.prelaunch-view{width:100%}
+.prelaunch-view[hidden],.live-view[hidden]{display:none}
+.live-view{width:100%;margin-top:clamp(1.75rem,4vw,2.5rem);padding:clamp(2rem,5vw,3rem) clamp(1.25rem,4vw,2.5rem);background-color:var(--surface);border:1px solid var(--gold);border-radius:18px;box-shadow:0 0 0 4px var(--gold-glow)}
+.live-heading{margin:0;font-size:clamp(1.75rem,4.8vw,3rem);font-weight:800;letter-spacing:-.025em;line-height:1.18;color:var(--white)}
+.live-heading-accent{display:block;margin-top:.35rem}
+.live-subtext{margin:1.5rem auto 0}
+.live-cta{display:inline-block;border:1px solid var(--gold);color:var(--gold);border-radius:999px;padding:12px 24px;font-size:.8125rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;text-decoration:none}
+.live-cta:hover{background:rgba(201,162,95,.1);box-shadow:0 0 20px rgba(201,162,95,.3)}
+@media (prefers-reduced-motion:reduce){.pulse-dot{animation:none}.flip-stage.is-flipping .flip-flap--top,.flip-stage.is-flipping .flip-flap--bottom{animation:none;opacity:0}}
+`;
