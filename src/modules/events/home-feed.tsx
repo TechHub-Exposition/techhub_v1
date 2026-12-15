@@ -3,6 +3,7 @@ import Link from "next/link";
 import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
 import { LoginRequiredLink } from "@/modules/identity";
+import { PostFollows, PostFollowButton } from "@/modules/pages";
 import { EmptyEvents } from "./empty-events";
 import { EventCardView } from "./feed-cards";
 import { feedHref } from "./feed-params";
@@ -87,6 +88,13 @@ export async function HomeSocialFeed({ top, aside }: { top?: ReactNode; aside?: 
   const recent = showRecentlyHeld(events.length) ? await getRecentlyHeldCards(RECENT_LIMIT) : [];
   const urls = { storageUrl: publicEnv().NEXT_PUBLIC_SUPABASE_URL };
   const posts = events.slice(0, HOME_POST_LIMIT);
+  const pageIds = [...new Set([...posts, ...recent].flatMap(e => e.hostPageId ? [e.hostPageId] : []))];
+  function post(event: EventCard, ended = false) {
+    const follow = event.hostPageId && (
+      <PostFollowButton pageId={event.hostPageId} name={event.hostName ?? messages.eventCard.unknownHost} />
+    );
+    return <EventCardView key={event.slug} event={event} urls={urls} post ended={ended} follow={follow} />;
+  }
   return (
     <div className="home-social">
       <div className="home-social-main">
@@ -96,25 +104,23 @@ export async function HomeSocialFeed({ top, aside }: { top?: ReactNode; aside?: 
         </header>
         <div className="home-compose-inline"><SubmitPrompt /></div>
         {top}
-        <section id="upcoming" className="home-posts" aria-labelledby="home-posts-heading">
-          <h2 id="home-posts-heading" className="sr-only">{L.upcoming}</h2>
-          {posts.length === 0 ? <EmptyEvents filtered={false} href="/" /> : posts.map((event) => (
-            <EventCardView key={event.slug} event={event} urls={urls} post />
-          ))}
-          {events.length > 0 && <Link href="/feed" prefetch={false} className="home-rows-all">{L.allUpcoming}</Link>}
-        </section>
-        {recent.length > 0 && (
-          <section id="recently-held" className="home-posts home-recent" aria-labelledby="home-recent-heading">
-            <header className="home-recent-heading">
-              <h2 id="home-recent-heading">{L.recentlyHeld}</h2>
-              <p>{L.recentlyHeldIntro}</p>
-            </header>
-            {recent.map((event) => (
-              <EventCardView key={event.slug} event={event} urls={urls} post ended />
-            ))}
-            <Link href="/calendar" prefetch={false} className="home-rows-all">{L.recentlyHeldMore}</Link>
+        <PostFollows pageIds={pageIds}>
+          <section id="upcoming" className="home-posts" aria-labelledby="home-posts-heading">
+            <h2 id="home-posts-heading" className="sr-only">{L.upcoming}</h2>
+            {posts.length === 0 ? <EmptyEvents filtered={false} href="/" /> : posts.map(event => post(event))}
+            {events.length > 0 && <Link href="/feed" prefetch={false} className="home-rows-all">{L.allUpcoming}</Link>}
           </section>
-        )}
+          {recent.length > 0 && (
+            <section id="recently-held" className="home-posts home-recent" aria-labelledby="home-recent-heading">
+              <header className="home-recent-heading">
+                <h2 id="home-recent-heading">{L.recentlyHeld}</h2>
+                <p>{L.recentlyHeldIntro}</p>
+              </header>
+              {recent.map(event => post(event, true))}
+              <Link href="/calendar" prefetch={false} className="home-rows-all">{L.recentlyHeldMore}</Link>
+            </section>
+          )}
+        </PostFollows>
       </div>
       <aside className="home-social-aside" aria-label={L.asideLabel}>
         <ThisWeekPanel events={events} />

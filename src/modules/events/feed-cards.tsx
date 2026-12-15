@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { Avatar } from "@/lib/avatar";
 import { messages } from "@/lib/messages/en";
@@ -26,7 +26,7 @@ function HostAvatar({ event, urls }: { event: EventCard; urls: EventCardUrls }) 
   return <Avatar src={src} name={event.hostName ?? "?"} size={36} className="social-card-avatar" />;
 }
 
-export function EventCardView({ event, urls, focusTitle, post = false, ended = false }: { event: EventCard; urls: EventCardUrls; focusTitle?: boolean; post?: boolean; ended?: boolean }) {
+export function EventCardView({ event, urls, focusTitle, follow, post = false, ended = false }: { event: EventCard; urls: EventCardUrls; focusTitle?: boolean; follow?: ReactNode; post?: boolean; ended?: boolean }) {
   const path = eventPath(event.slug);
   const url = eventCanonicalUrl(event.slug);
   const { price, location } = formatCardDetails(event);
@@ -35,7 +35,7 @@ export function EventCardView({ event, urls, focusTitle, post = false, ended = f
   const comments = event.commentCount ?? 0;
   const coverUrl = coverUrlFor(urls.storageUrl, event.coverPath);
   return (
-    <article className={post ? "social-card social-post" : "social-card"} data-ended={ended || undefined}>
+    <article className={post ? "social-card social-post" : "social-card"} data-ended={ended || undefined} data-event-slug={event.slug}>
       <header className="social-card-host">
         {event.hostHref ? <Link href={event.hostHref} prefetch={false} tabIndex={-1} aria-hidden="true"><HostAvatar event={event} urls={urls} /></Link> : <HostAvatar event={event} urls={urls} />}
         <div className="social-card-host-text">
@@ -46,6 +46,7 @@ export function EventCardView({ event, urls, focusTitle, post = false, ended = f
           </span>
           <span className="social-card-host-meta">{event.typeName}</span>
         </div>
+        {follow}
       </header>
       <Link href={path} prefetch={false} tabIndex={-1} aria-hidden="true" className="social-card-media">
         {coverUrl && <EventCover coverUrl={coverUrl} type={event.type} width={640} height={360} className="social-card-backdrop" />}
@@ -56,7 +57,9 @@ export function EventCardView({ event, urls, focusTitle, post = false, ended = f
           <h3 className="social-card-title">
             <Link ref={focusTitle ? focusEventLink : undefined} href={path} prefetch={false}>{event.title}</Link>
           </h3>
-          <span className={event.priceLkr === null ? "social-card-price-unspecified" : "social-card-price"}>{price}</span>
+          {price !== null && (
+            <span data-free={event.priceLkr === 0 || undefined} className="social-card-price">{price}</span>
+          )}
         </div>
         <div className="social-card-facts">
           <time dateTime={date}>
@@ -74,7 +77,7 @@ export function EventCardView({ event, urls, focusTitle, post = false, ended = f
         ) : null}
       </div>
       <footer className="social-card-actions">
-        {event.id && !ended ? <CardReactions eventId={event.id} interestedCount={event.interestedCount ?? 0} goingCount={event.goingCount ?? 0} /> : null}
+        {event.id && !ended ? <CardReactions registrationHref={event.registrationMode === "url" ? path + "#registration" : undefined} eventId={event.id} interestedCount={event.interestedCount ?? 0} goingCount={event.goingCount ?? 0} /> : null}
         <Link href={`${path}#comments`} prefetch={false} className="social-card-action" aria-label={labels.commentsLabel(comments)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" /></svg>
           <span>{labels.comment}</span>{comments > 0 && <span className="social-card-count">{comments >= 100 ? "99+" : comments}</span>}

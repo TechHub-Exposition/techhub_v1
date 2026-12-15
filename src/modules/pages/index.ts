@@ -25,6 +25,7 @@ export {
   type ReconfirmVerificationPage,
 } from "./queries";
 
+export { PostFollows, PostFollowButton } from "./post-follow";
 export { FollowButton } from "./follow-button";
 export { PageSubmitEventLink } from "./page-submit-event-link";
 export { PagesToFollow } from "./pages-to-follow";

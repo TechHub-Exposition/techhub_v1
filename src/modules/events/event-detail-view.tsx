@@ -1,3 +1,4 @@
+import { MobileRegistration } from "./mobile-registration";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar } from "@/lib/avatar";
@@ -246,7 +247,7 @@ export function EventDetailView({
 
         {/* Outbound first: the organiser's site has the full details, so registration leads the header. */}
         {headerCta ? (
-          <div className="event-detail-cta">
+          <div id="registration" className="event-detail-cta scroll-mt-24">
             <RegistrationButton registrationMode={event.registrationMode} registrationUrl={event.registrationUrl} className="btn-solid event-detail-cta-btn" />
             <span className="event-detail-cta-note">{messages.eventDetail.outboundNote}</span>
           </div>
@@ -255,7 +256,7 @@ export function EventDetailView({
         {/* FR-RX-1, FR-RX-2: Interested/Going, only for the publicly live event */}
         {event.status === "approved" && !event.cancelledAt && !ended ? (
           <div className="event-detail-reactions">
-            <ReactionButtons eventId={event.id} interestedCount={event.interestedCount} goingCount={event.goingCount} />
+            <ReactionButtons externalRegistration={headerCta} eventId={event.id} interestedCount={event.interestedCount} goingCount={event.goingCount} />
           </div>
         ) : null}
         <div className="event-detail-chips flex flex-wrap items-center gap-2 text-xs">
@@ -348,15 +349,14 @@ export function EventDetailView({
             <a href={event.onlineUrl} target="_blank" rel="noopener noreferrer nofollow ugc" className="mt-1 inline-block text-sm text-gold-400 underline hover:text-gold-200">{messages.eventDetail.joinOnline}</a>
           </div></div>
         ) : null}
-        <div className="event-fact"><FactIcon name="price" /><div>
-          <p className="text-xs uppercase tracking-wide text-fg-muted">
-            {messages.eventDetail.priceLabel}
-          </p>
-          <p className="mt-1 text-sm text-fg">
-            {event.priceLkr === null ? messages.eventDetail.priceNotSet : event.priceLkr > 0
-              ? `LKR ${event.priceLkr.toLocaleString("en-LK")}` : messages.eventDetail.freePrice}
-          </p>
-        </div></div>
+        {event.priceLkr !== null && (
+          <div className="event-fact"><FactIcon name="price" /><div>
+            <p className="text-xs uppercase tracking-wide text-fg-muted">{messages.eventDetail.priceLabel}</p>
+            <p className="mt-1 text-sm text-fg">
+              {event.priceLkr === 0 ? messages.eventDetail.freePrice : `LKR ${event.priceLkr.toLocaleString("en-LK")}`}
+            </p>
+          </div></div>
+        )}
 
         {event.capacity ? (
           <div className="event-fact"><FactIcon name="people" /><div>
@@ -418,18 +418,17 @@ export function EventDetailView({
         <div id="comments" className="event-comments-anchor"><CommentSection eventId={event.id} initialComments={event.comments} /></div>
       ) : null}
 
-      {/* FR-EVT-5: Sticky mobile bottom bar at 360px width */}
-      {!ended && !event.cancelledAt ? (
-        <div className="event-mobile-register fixed inset-x-0 bottom-0 z-40 border-t border-line bg-overlay p-3 backdrop-blur-md md:hidden">
-          <div className="mx-auto flex max-w-3xl items-center justify-center">
-            <RegistrationButton
-              registrationMode={event.registrationMode}
-              registrationUrl={event.registrationUrl}
-              className="btn-solid w-full justify-center"
-            />
-          </div>
-        </div>
-      ) : null}
+      {headerCta && event.status === "approved" && (
+        <MobileRegistration endsAt={event.endsAt}>
+          {event.priceLkr !== null && (
+            <strong className="shrink-0 text-sm text-gold-200">
+              {event.priceLkr === 0 ? messages.eventDetail.freePrice : `LKR ${event.priceLkr.toLocaleString("en-LK")}`}
+            </strong>
+          )}
+          <RegistrationButton registrationMode={event.registrationMode} registrationUrl={event.registrationUrl}
+            className="btn-solid min-h-11 min-w-0 flex-1 justify-center break-all text-center" />
+        </MobileRegistration>
+      )}
     </article>
     <aside className="event-detail-sidebar">
       {!ended && !event.cancelledAt ? (

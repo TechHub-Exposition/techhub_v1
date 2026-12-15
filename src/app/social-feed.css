@@ -119,6 +119,26 @@
 .social-card-host-name > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .social-card-host-name a:is(:hover, :focus-visible) { color: var(--color-gold-200); text-decoration: underline; }
 .social-card-host-meta { color: var(--color-fg-muted); font-size: .75rem; }
+.social-card-host:has(.post-follow) .social-card-host-name { flex-wrap: wrap; }
+.post-follow { flex: none; margin-inline-start: auto; max-width: 42%; text-align: end; }
+.post-follow button { min-height: 44px; display: inline-flex; align-items: center; cursor: pointer; }
+.post-follow button > span {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .35rem .7rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-line-gold);
+  color: var(--color-gold-200);
+  background: rgb(201 162 95 / .09);
+  font-size: .8rem;
+  line-height: 1.25;
+  font-weight: 700;
+}
+.post-follow button[aria-pressed="true"] > span { color: var(--color-fg-muted); background: transparent; border-color: var(--color-line-strong); }
+.post-follow button:enabled:is(:hover, :focus-visible) > span { border-color: var(--color-gold-400); color: var(--color-gold-200); }
+.post-follow button:disabled { opacity: .65; cursor: wait; }
+.post-follow [role="alert"] { display: block; overflow-wrap: anywhere; }
 /* Keep the entire poster legible, even for square or portrait uploads. */
 .social-card-media {
   position: relative;
@@ -144,7 +164,15 @@
 .social-card-cover[data-type="exhibitions"] { --tint: #306079; }
 .social-card-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .75rem; }
 .social-card-heading h3 { flex: 1 1 10rem; min-width: 0; }
-.social-card-price-unspecified { color: var(--color-fg-muted); font-size: .78rem; }
+.social-card-price[data-free] {
+  padding: .16rem .55rem;
+  border-radius: 999px;
+  background: rgb(201 162 95 / .12);
+  font-size: .8rem;
+}
+.social-card:not([data-ended]) .social-card-facts time { color: var(--color-fg); font-weight: 650; }
+.social-card-facts > span { font-weight: 550; }
+.social-card[data-ended] :is(.social-card-title, .social-card-facts, .social-card-price, .social-card-facts strong) { color: var(--color-fg-muted); }
 .social-card-price {
   color: var(--color-gold-200);
   font-size: .875rem;
@@ -190,7 +218,10 @@
 .social-post { --card-inset: .75rem; --card-radius: 1.375rem; }
 
 .social-post .social-card-title { font-size: clamp(1.25rem, 2.3vw, 1.65rem); letter-spacing: -.02em; }
-.social-post .social-card-media:has(.event-cover-placeholder) { aspect-ratio: 3 / 1; }
+/* The action row stays aligned even when a reminder wraps below it. */
+.social-card-actions:has(.social-card-reminder, [role="alert"]) { flex-wrap: wrap; }
+.social-card-actions > :is(.social-card-reminder, [role="alert"]) { order: 1; flex: 0 0 100%; padding: .35rem; font-size: .8rem; }
+.social-card-reminder { color: var(--color-fg-body); }
 @container event-card (width >= 26rem) { .social-card-action { font-size: .875rem; } }
 .social-post-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 66ch; margin-block: .2rem; color: var(--color-fg-body); font-size: .95rem; line-height: 1.55; text-wrap: pretty; overflow-wrap: anywhere; }
 

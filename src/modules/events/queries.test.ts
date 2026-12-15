@@ -121,14 +121,19 @@ describe("listUpcomingEvents (FR-VER-1)", () => {
     const rows = Array.from({ length: 45 }, (_, index) => ({
       slug: `event-${String(index + 1).padStart(2, "0")}`,
       title: "Event",
+      registration_mode: index === 0 ? "url" : "none",
       starts_at: startsAt,
       auto_approved: false,
-      host_page: null,
+      host_page: index === 0 ? { id: "page-1", handle: "club", name: "Club", verified: false } : null,
       submitter: null,
     }));
     mockRows = rows.slice(0, 21);
     const first = await getUpcomingFeed();
     expect(first.events).toHaveLength(20);
+    expect(first.events[0].hostPageId).toBe("page-1");
+    expect(first.events[1].hostPageId).toBeNull();
+    expect(first.events[0].registrationMode).toBe("url");
+    expect(first.events[1].registrationMode).toBe("none");
     expect(first.nextCursor).toEqual({ startsAt, slug: "event-20" });
     expect(mockSupabase.order).toHaveBeenLastCalledWith("slug", { ascending: true });
 

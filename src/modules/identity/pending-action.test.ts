@@ -31,6 +31,14 @@ describe("pending action (FR-AUTH-4)", () => {
     s = new MemoryStorage();
   });
 
+  it("resumes a seeded organiser follow from home only once", () => {
+    const pageId = "00000000-0000-4000-c000-000000000011";
+    const action = { kind: "follow", pageId } as const;
+    expect(savePendingAction(s, action, "/", 1000)).toBe(true);
+    expect(takePendingAction(s, "/", pageId, 2000, "follow")).toEqual({ mode: "follow", action });
+    expect(takePendingAction(s, "/", pageId, 2000, "follow")).toBeNull();
+  });
+
   it("preserves a reaction for a seeded event across login", () => {
     const eventId = "00000000-0000-4000-c000-000000000011";
     const action = { ...going, eventId };

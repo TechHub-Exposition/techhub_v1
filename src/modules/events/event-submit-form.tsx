@@ -2,6 +2,8 @@
 import Script from "next/script";
 import { useRouter } from "next/navigation";
 import { startTransition, useCallback, useRef, useState, type ReactNode } from "react";
+import { formatEventDateTimeSlt } from "@/lib/format-slt";
+import { getHostname } from "@/lib/safe-url";
 import { publicEnv } from "@/lib/env";
 import { PriceField, pricingFromLkr, priceInLkr, type Pricing } from "./price-field";
 import { explainEventError } from "./event-form-error";
@@ -20,6 +22,15 @@ import { FaqsEditor } from "./faqs-editor";
 import { DetailsEditor } from "./details-editor";
 
 const f = messages.submit;
+
+function SubmissionHeading({ step }: { step: number }) {
+  return (
+    <h2 className="flex items-center gap-3 border-t border-line pt-5 text-lg font-semibold text-fg">
+      <span aria-hidden="true" className="text-sm font-bold tabular-nums text-gold-200">{String(step).padStart(2, "0")}</span>
+      {f.steps[step - 1]}
+    </h2>
+  );
+}
 
 type TurnstileApi = {
   render: (el: Element, opts: Record<string, unknown>) => string;
@@ -106,6 +117,32 @@ const initialState: FormState = {
   faqs: [],
   details: {},
 };
+
+function SubmissionReview({ form }: { form: FormState }) {
+  const amount = priceInLkr(form.pricing);
+  const price = amount === undefined ? f.missingDetail
+    : amount === null ? messages.eventPricing.unknown
+    : amount === 0 ? messages.eventPricing.free : `LKR ${amount.toLocaleString("en-LK")}`;
+  const rows = [
+    [f.starts, form.starts_at && formatEventDateTimeSlt(fromSltInputValue(form.starts_at))],
+    [f.ends, form.ends_at && formatEventDateTimeSlt(fromSltInputValue(form.ends_at))],
+    [messages.eventPricing.label, price],
+    [f.registrationMode, form.registration_mode === "none" ? f.registrationModeNone : getHostname(form.registration_url)],
+  ];
+  return (
+    <div className="rounded-xl border border-line bg-surface-2 p-4 text-sm">
+      <p className="mb-3 text-fg-muted">{f.reviewHelp}</p>
+      <dl className="grid gap-2">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex flex-wrap justify-between gap-x-4">
+            <dt className="text-fg-muted">{label}</dt>
+            <dd className="font-semibold text-fg [overflow-wrap:anywhere]">{value || f.missingDetail}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
 
 /**
  * FR-SUB-1..3, -7, FR-TYPE-1, -9, FR-INST-2 (#26). One screen, not steps: the type picker gates
@@ -382,6 +419,7 @@ export function EventSubmitForm({
         </button>
       </div>
 
+      <SubmissionHeading step={1} />
       {subtypesForType.length > 0 && (
         <Field id="subtype" label={f.subtype}>
           <select id="subtype" className="input" value={form.subtype} onChange={(e) => set("subtype", e.target.value)}>
@@ -428,12 +466,53 @@ export function EventSubmitForm({
         />
       </Field>
 
-      {(form.type === "hackathons" || form.type === "career-fairs") && (
-        <p className="text-xs text-fg-muted" role="note">
-          {form.type === "hackathons" ? f.hackathonDetailsHelp : f.careerFairDetailsHelp}
-        </p>
+      <Field id="cover" label={f.coverLabel} help={f.coverHelp}>
+        <CoverField userId={userId} value={form.cover_path} onChange={(path) => set("cover_path", path)} onUploadingChange={setCoverUploading} />
+      </Field>
+
+      <fieldset>
+        <legend className="text-sm font-semibold text-fg">{f.topics}</legend>
+        <div className="flex flex-wrap justify-center gap-2">
+          {lookups.topics.map((t, index) => (
+            <label key={t.slug} className="chip flex items-center gap-1.5">
+              <input id={index === 0 ? "topics" : undefined} type="checkbox" checked={form.topics.includes(t.slug)} onChange={() => toggleTopic(t.slug)} />
+              {t.name}
+            </label>
+          ))}
+        </div>
+        <p className="text-xs text-fg-subtle">{f.topicsHelp}</p>
+      </fieldset>
+
+      {lookups.myPages.length > 0 && (
+        <Field id="host" label={f.hostLabel}>
+          <select id="host" className="input" value={form.host} onChange={(e) => set("host", e.target.value)}>
+            {allowJustMe && <option value="me">{f.hostJustMe}</option>}
+            {lookups.myPages.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </Field>
       )}
 
+      <Field id="host_institution_id" label={f.hostInstitution} help={f.hostInstitutionHelp}>
+        <select
+          id="host_institution_id"
+          className="input"
+          value={form.host_institution_id}
+          onChange={(e) => set("host_institution_id", e.target.value)}
+        >
+          <option value="">{f.hostInstitutionNone}</option>
+          {lookups.institutions.map((i) => (
+            <option key={i.id} value={i.id}>
+              {i.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+
+      <SubmissionHeading step={2} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field id="starts_at" label={f.starts}>
           <div className="datetime-field">
@@ -498,6 +577,7 @@ export function EventSubmitForm({
         </Field>
       )}
 
+      <SubmissionHeading step={3} />
       <Field id="registration_mode" label={f.registrationMode}>
         <select
           id="registration_mode"
@@ -515,68 +595,18 @@ export function EventSubmitForm({
         </Field>
       )}
 
-      <fieldset>
-        <legend className="text-sm font-semibold text-fg">{f.topics}</legend>
-        <div className="flex flex-wrap justify-center gap-2">
-          {lookups.topics.map((t, index) => (
-            <label key={t.slug} className="chip flex items-center gap-1.5">
-              <input id={index === 0 ? "topics" : undefined} type="checkbox" checked={form.topics.includes(t.slug)} onChange={() => toggleTopic(t.slug)} />
-              {t.name}
-            </label>
-          ))}
-        </div>
-        <p className="text-xs text-fg-subtle">{f.topicsHelp}</p>
-      </fieldset>
-
-      {lookups.myPages.length > 0 && (
-        <Field id="host" label={f.hostLabel}>
-          <select id="host" className="input" value={form.host} onChange={(e) => set("host", e.target.value)}>
-            {allowJustMe && <option value="me">{f.hostJustMe}</option>}
-            {lookups.myPages.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-      )}
-
-      <Field id="host_institution_id" label={f.hostInstitution} help={f.hostInstitutionHelp}>
-        <select
-          id="host_institution_id"
-          className="input"
-          value={form.host_institution_id}
-          onChange={(e) => set("host_institution_id", e.target.value)}
-        >
-          <option value="">{f.hostInstitutionNone}</option>
-          {lookups.institutions.map((i) => (
-            <option key={i.id} value={i.id}>
-              {i.name}
-            </option>
-          ))}
-        </select>
-      </Field>
-
-      <Field id="cover" label={f.coverLabel} help={f.coverHelp}>
-        <CoverField userId={userId} value={form.cover_path} onChange={(path) => set("cover_path", path)} onUploadingChange={setCoverUploading} />
-      </Field>
-
-      <Field id="photo_album_url" label={f.photoAlbumUrl} help={f.photoAlbumUrlHelp}>
-        <input id="photo_album_url" type="url" pattern="https://.+" className="input" value={form.photo_album_url} onChange={(e) => set("photo_album_url", e.target.value)} />
-      </Field>
-
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <PriceField value={form.pricing} onChange={value => set("pricing", value)} />
         <Field id="capacity" label={f.capacity}>
           <input id="capacity" type="number" min={1} max={100000} className="input" value={form.capacity} onChange={(e) => set("capacity", e.target.value)} />
         </Field>
       </div>
-      <Field id="tags" label={f.tags} help={f.tagsHelp}>
-        <input id="tags" className="input" value={form.tags} onChange={(e) => set("tags", e.target.value)} />
-      </Field>
-      <Field id="submitter_note" label={f.noteLabel} help={f.noteHelp}>
-        <textarea id="submitter_note" className="input min-h-16" maxLength={1000} value={form.submitter_note} onChange={(e) => set("submitter_note", e.target.value)} />
-      </Field>
+      <SubmissionHeading step={4} />
+      {(form.type === "hackathons" || form.type === "career-fairs") && (
+        <p className="text-xs text-fg-muted" role="note">
+          {form.type === "hackathons" ? f.hackathonDetailsHelp : f.careerFairDetailsHelp}
+        </p>
+      )}
 
       <DetailsEditor
         type={form.type}
@@ -634,6 +664,24 @@ export function EventSubmitForm({
           sectionHelp={f.faqsHelp}
         />
       )}
+
+      <details className="rounded-xl border border-line p-4">
+        <summary className="cursor-pointer font-semibold text-fg">{f.optionalExtras}</summary>
+        <div className="mt-4 grid gap-4">
+          <Field id="photo_album_url" label={f.photoAlbumUrl} help={f.photoAlbumUrlHelp}>
+            <input id="photo_album_url" type="url" pattern="https://.+" className="input" value={form.photo_album_url} onChange={(e) => set("photo_album_url", e.target.value)} />
+          </Field>
+          <Field id="tags" label={f.tags} help={f.tagsHelp}>
+            <input id="tags" className="input" value={form.tags} onChange={(e) => set("tags", e.target.value)} />
+          </Field>
+        </div>
+      </details>
+
+      <SubmissionHeading step={5} />
+      <SubmissionReview form={form} />
+      <Field id="submitter_note" label={f.noteLabel} help={f.noteHelp}>
+        <textarea id="submitter_note" className="input min-h-16" maxLength={1000} value={form.submitter_note} onChange={(e) => set("submitter_note", e.target.value)} />
+      </Field>
 
       <Script
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"

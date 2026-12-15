@@ -324,16 +324,16 @@ function mapEventQueueRow(row: {
 }
 
 /** FR-ADM-2, -6: the pending-events queue, oldest first, with the review checklist's inputs. */
-export async function listPendingEvents(): Promise<ActionResult<{ items: EventQueueItem[] }>> {
+export async function listPendingEvents(): Promise<ActionResult<{ items: EventQueueItem[]; total: number | null }>> {
   const supabase = await createUserClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
   if (authError || !claims?.claims?.sub) {
     return { ok: false, error: messages.errors.authRequired };
   }
 
-  const { data, error } = await supabase.rpc("admin_list_events", { p_status: "pending" });
+  const { data, error, count } = await supabase.rpc("admin_list_events", { p_status: "pending" }, { count: "exact" });
   if (error) return { ok: false, error: mapModerationError(error.message) };
-  return { ok: true, items: ((data ?? []) as Parameters<typeof mapEventQueueRow>[0][]).map(mapEventQueueRow) };
+  return { ok: true, total: count, items: ((data ?? []) as Parameters<typeof mapEventQueueRow>[0][]).map(mapEventQueueRow) };
 }
 
 /** DR-7: the admin-only note. Reading it is admin-only at the DB (get_admin_note). */
