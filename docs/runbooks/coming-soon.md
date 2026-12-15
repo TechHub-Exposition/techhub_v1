@@ -7,12 +7,15 @@ using the real site. Code: `src/lib/coming-soon.ts`, called first in `src/middle
 
 - **On** while the Worker secret `COMING_SOON_KEY` is set on the prod Worker (`techhub`). **Off**
   when the secret is deleted. Dev (`techhub-dev`) and previews never have it, so they stay open.
-- Visitors get the coming-soon page on every URL: HTTP 200, `X-Robots-Tag: noindex, nofollow`,
+- Visitors get a countdown page to the launch (`LAUNCH_AT` in `src/lib/coming-soon.ts`, 20 December
+  2026 00:00 Sri Lanka time) on every URL. At zero it shows "We're live" with a link to `/`; that only
+  opens the site once the gate is turned off, so delete the secret at launch time. The page is
+  self-contained (inline CSS and script, Satoshi from `public/fonts`, no third-party hosts): HTTP 200, `X-Robots-Tag: noindex, nofollow`,
   `Cache-Control: private, no-store`, and Open Graph tags so a shared link still unfurls.
   200 + noindex rather than 503, because the gate may last weeks and Google treats a long 503 as an
   outage.
 - Still reachable for everyone: `/robots.txt`, `/api/revalidate` (seed import), the IndexNow key
-  file `/{key}.txt`, and static files under `/images` and `/og`.
+  file `/{key}.txt`, and static files under `/images`, `/og` and `/fonts`.
 - Testers open **`https://techhub.exposition.lk/preview?key=<COMING_SOON_KEY>`** once per browser.
   It sets an httpOnly cookie (a SHA-256 of the key, 30 days) and redirects to `/` so the key leaves
   the address bar. Add `&next=/e/<slug>` to land on a page. Sign-in, admin, everything works as

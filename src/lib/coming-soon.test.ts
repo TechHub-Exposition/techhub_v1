@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
-import { PREVIEW_COOKIE, comingSoonGate, isOpenPath, previewToken } from "./coming-soon";
+import { LAUNCH_AT, PREVIEW_COOKIE, comingSoonGate, comingSoonHtml, isOpenPath, previewToken } from "./coming-soon";
 
 const KEY = "k".repeat(32);
 const ORIGIN = "https://techhub.exposition.lk";
@@ -10,7 +10,7 @@ function req(path: string, cookie?: string): NextRequest {
 }
 
 async function isGatePage(res: Response | null): Promise<boolean> {
-  return res !== null && res.status === 200 && (await res.text()).includes("coming soon");
+  return res !== null && res.status === 200 && (await res.text()).includes('id="prelaunch-view"');
 }
 
 describe("comingSoonGate", () => {
@@ -82,5 +82,25 @@ describe("comingSoonGate", () => {
     const res = await comingSoonGate(req("/preview?exit=1"), KEY);
     expect(res!.status).toBe(303);
     expect(res!.headers.get("set-cookie")).toMatch(new RegExp(`${PREVIEW_COOKIE}=;.*Max-Age=0`, "i"));
+  });
+});
+
+describe("comingSoonHtml", () => {
+  const html = comingSoonHtml();
+
+  it("counts down to 20 December 2026, 00:00 Sri Lanka time", () => {
+    expect(new Date(LAUNCH_AT).toISOString()).toBe("2026-12-19T18:30:00.000Z");
+    expect(html).toContain(`datetime="${LAUNCH_AT}"`);
+  });
+
+  it("loads nothing from third-party hosts and stays noindex", () => {
+    expect(html).not.toMatch(/(src|href)="https?:\/\/(?!techhub\.exposition\.lk)/);
+    expect(html).not.toContain("googleapis");
+    expect(html).toContain('<meta name="robots" content="noindex, nofollow">');
+  });
+
+  it("serves its font from /fonts, which the gate leaves open", () => {
+    expect(html).toContain("/fonts/satoshi-variable.woff2");
+    expect(isOpenPath("/fonts/satoshi-variable.woff2")).toBe(true);
   });
 });
