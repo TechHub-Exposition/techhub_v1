@@ -19,11 +19,13 @@ export function ReactionButtons({
   eventId,
   interestedCount,
   goingCount,
+  externalRegistration = false,
   variant = "default",
 }: {
   eventId: string;
   interestedCount: number;
   goingCount: number;
+  externalRegistration?: boolean;
   variant?: "default" | "icons";
 }) {
   const { loggedIn, mine, counts, pending, toggle, signIn, error } = useReaction(eventId, interestedCount, goingCount);
@@ -58,6 +60,9 @@ export function ReactionButtons({
           {variant === "icons" ? <><ReactionIcon kind={kind} /><span>{counts[kind]}</span></> : <>{m[kind]} ({counts[kind]})</>}
         </button>
       ))}
+      {mine === "going" && externalRegistration && (
+        <p role="status" className="basis-full text-sm text-gold-200">{m.goingReminder}</p>
+      )}
       {error && <span role="alert" className="text-sm text-danger">{error}</span>}
     </div>
   );

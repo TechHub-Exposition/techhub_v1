@@ -12,7 +12,7 @@ function ReactionIcon({ kind }: { kind: ReactionKind }) {
 }
 
 /** FR-RX-1, FR-RX-2 on a feed card: Interested / Going with counts (UI spec §4 action bar). */
-export function CardReactions({ eventId, interestedCount, goingCount }: { eventId: string; interestedCount: number; goingCount: number }) {
+export function CardReactions({ registrationHref, eventId, interestedCount, goingCount }: { registrationHref?: string; eventId: string; interestedCount: number; goingCount: number }) {
   const { loggedIn, mine, counts, pending, toggle, signIn, error } = useReaction(eventId, interestedCount, goingCount);
   return (
     <>
@@ -29,6 +29,11 @@ export function CardReactions({ eventId, interestedCount, goingCount }: { eventI
           </button>
         );
       })}
+      {mine === "going" && registrationHref && (
+        <p role="status" className="social-card-reminder">
+          {m.goingReminder} <Link href={registrationHref} prefetch={false} className="text-gold-200 underline">{m.registrationLink}</Link>
+        </p>
+      )}
       {error && <span role="alert" className="text-xs text-danger">{error}</span>}
     </>
   );

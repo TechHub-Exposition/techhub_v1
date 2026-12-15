@@ -19,6 +19,7 @@ export type EventSummary = {
 
 export type EventCard = EventSummary & {
   summary?: string;
+  registrationMode?: "url" | "none";
   ongoing?: boolean;
   endsAt: string;
   type: string;
@@ -30,6 +31,7 @@ export type EventCard = EventSummary & {
   mode: EventDetail["mode"];
   priceLkr: number | null;
   coverPath: string | null;
+  hostPageId?: string | null;
   hostHref: string | null;
   /** Social signals on feed cards (UI spec §4). Optional: not every card query loads them. */
   id?: string;
@@ -179,9 +181,10 @@ export type RawCardRow = {
 };
 
 type RawFeedCardRow = RawCardRow & {
+  registration_mode: "url" | "none";
   id: string;
   summary: string;
-  host_page: (NonNullable<RawCardRow["host_page"]> & { handle: string; logo_path: string | null }) | null;
+  host_page: (NonNullable<RawCardRow["host_page"]> & { id: string; handle: string; logo_path: string | null }) | null;
   submitter: (NonNullable<RawCardRow["submitter"]> & { handle: string | null; avatar_url: string | null }) | null;
   comments: { id: string }[] | null;
   ends_at: string;
@@ -446,7 +449,7 @@ function mapDetailRow(
 export const EVENT_CARD_SELECT =
   "slug, title, starts_at, auto_approved, host_page:pages(name, verified, added_by_techhub), submitter:profiles!events_submitted_by_fkey(display_name, verified)";
 
-const FEED_CARD_SELECT = "id, slug, title, summary, starts_at, auto_approved, host_page:pages(handle, name, verified, logo_path, added_by_techhub), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified, avatar_url), ends_at, type, subtype, tags, city, mode, price_lkr, cover_path, event_type:event_types(name), event_subtype:event_subtypes!events_subtype_fk(name), event_city:cities(name), comments(id)";
+const FEED_CARD_SELECT = "id, registration_mode, slug, title, summary, starts_at, auto_approved, host_page:pages(id, handle, name, verified, logo_path, added_by_techhub), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified, avatar_url), ends_at, type, subtype, tags, city, mode, price_lkr, cover_path, event_type:event_types(name), event_subtype:event_subtypes!events_subtype_fk(name), event_city:cities(name), comments(id)";
 /** Cards show "99+" past this; keeps the embedded comment ids small. */
 const CARD_COMMENT_CAP = 100;
 
@@ -471,6 +474,7 @@ function mapFeedCardRow(row: RawFeedCardRow, counts: Map<string, { interested: n
   const now = Date.now();
   return {
     ...mapCardRow(row),
+    registrationMode: row.registration_mode,
     id: row.id,
     summary: row.summary,
     ongoing: Date.parse(row.starts_at) < now && now < Date.parse(row.ends_at),
@@ -484,6 +488,7 @@ function mapFeedCardRow(row: RawFeedCardRow, counts: Map<string, { interested: n
     mode: row.mode,
     priceLkr: row.price_lkr,
     coverPath: row.cover_path,
+    hostPageId: row.host_page?.id ?? null,
     hostHref: row.host_page?.handle ? `/p/${row.host_page.handle}` : row.submitter?.handle ? `/u/${row.submitter.handle}` : null,
     hostLogoPath: row.host_page ? row.host_page.logo_path : null,
     hostAvatarUrl: row.host_page ? null : row.submitter?.avatar_url ?? null,

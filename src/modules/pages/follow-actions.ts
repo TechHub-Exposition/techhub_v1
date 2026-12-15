@@ -1,10 +1,11 @@
 "use server";
 
 import { z } from "zod";
+import { postgresId } from "@/lib/postgres-id";
 import { messages } from "@/lib/messages/en";
 import { createUserClient } from "@/lib/supabase/server";
 
-const pageFollowSchema = z.object({ pageId: z.uuid() });
+const pageFollowSchema = z.object({ pageId: postgresId });
 
 type FollowActionResult =
   | { ok: true; following: boolean }

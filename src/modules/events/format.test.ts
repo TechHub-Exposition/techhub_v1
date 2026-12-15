@@ -4,7 +4,7 @@ import { formatCardDetails } from "./format";
 describe("event card details", () => {
   it("distinguishes an unspecified price from free and paid events", () => {
     const event = { mode: "online" as const, city: null };
-    expect(formatCardDetails({ ...event, priceLkr: null }).price).toBe("Price not specified");
+    expect(formatCardDetails({ ...event, priceLkr: null }).price).toBeNull();
     expect(formatCardDetails({ ...event, priceLkr: 0 }).price).toBe("Free");
     expect(formatCardDetails({ ...event, priceLkr: 1500 }).price).toBe("LKR 1,500");
   });

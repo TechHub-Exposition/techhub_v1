@@ -201,6 +201,10 @@ export const messages = {
   // FR-SUB-1..3, -7, FR-TYPE-1, -9 (#26): the submission form. Organisations, Prizes and FAQ/rules
   // sections, and per-type "details" fields (e.g. team size), are T1.5 - not rendered here yet.
   submit: {
+    steps: ["Event essentials", "Date and location", "Participation", "Event details", "Review and submit"],
+    optionalExtras: "Photo album and tags (optional)",
+    missingDetail: "Not entered",
+    reviewHelp: "Check the date, price and registration details before submitting.",
     heading: "Share your event",
     intro: "Help Sri Lanka’s tech community discover your event.",
     typePickerLabel: "What kind of event is this?",
@@ -226,7 +230,7 @@ export const messages = {
     onlineUrlHelp: "Leave empty and we'll show \"Link shared after registering\".",
     registrationMode: "Registration",
     registrationModeUrl: "Via a link",
-    registrationModeNone: "Free entry, no registration",
+    registrationModeNone: "No registration required",
     registrationUrl: "Registration link",
     subtype: "Subtype",
     subtypeNone: "None",
@@ -415,6 +419,9 @@ export const messages = {
   // FR-ORG-1..5: organiser accounts. Only admins and approved organisers create pages; only a
   // page's owners and admins submit events, under that page.
   organiser: {
+    progress: "Your publishing setup",
+    stages: ["Account created", "Organiser access", "Organisation page", "Submit an event"],
+    complete: "Complete",
     pageStep: {
       create: { title: "Create your organisation’s page", help: "Your organiser account is approved. Create a page for your organisation, then post your event once the page is approved." },
       pending: { title: "Your page is awaiting review", help: "Check My pages for an update. Once approved, choose Submit event beside the page." },
@@ -909,7 +916,6 @@ export const messages = {
     joinOnline: "Join online",
     priceLabel: "Price",
     freePrice: "Free",
-    priceNotSet: "Price not specified",
     noRegistration: "No registration required",
     registrationUnavailable: "Registration link unavailable",
     formatLabel: "Format",
@@ -957,6 +963,8 @@ export const messages = {
   },
   // FR-RX-1, FR-RX-2: Interested/Going reactions.
   reactions: {
+    goingReminder: "You’re marked as Going. Registration is separate.",
+    registrationLink: "View registration",
     interested: "Interested",
     going: "Going",
     closed: "This event is no longer open for reactions.",
@@ -1144,6 +1152,13 @@ export const messages = {
   },
   // FR-ADM-1..7, FR-ADM-9: the admin approval queue.
   admin: {
+    workload: "Waiting for review",
+    pendingEvents: "Pending events",
+    pendingPages: "Pending pages",
+    openRequests: "Organiser requests",
+    openReports: "Open reports",
+    countUnavailable: "Unavailable",
+    submittedOn: "Submitted",
     navTitle: "Admin",
     eventsTab: "Events",
     pagesTab: "Pages",

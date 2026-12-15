@@ -18,7 +18,7 @@ export const PENDING_KEY = "techhub:pending-action";
 export const PENDING_TTL_MS = 15 * 60 * 1000;
 
 const pendingActionSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("follow"), pageId: z.uuid() }),
+  z.object({ kind: z.literal("follow"), pageId: postgresId }),
   z.object({
     kind: z.literal("reaction"),
     eventId: postgresId,

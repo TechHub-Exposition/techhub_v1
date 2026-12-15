@@ -63,6 +63,14 @@ describe("page follow actions (FR-PAGE-9)", () => {
     expect(calls).toEqual([]);
   });
 
+  it("accepts seeded PostgreSQL page IDs", async () => {
+    const { client, calls } = mockClient({});
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+    const pageId = "00000000-0000-4000-c000-000000000011";
+    expect(await followPageAction({ pageId })).toEqual({ ok: true, following: true });
+    expect(calls).toContainEqual({ op: "insert", payload: { page_id: pageId } });
+  });
+
   it("requires authentication to follow or unfollow", async () => {
     const { client } = mockClient({ userId: null });
     vi.mocked(createUserClient).mockResolvedValue(client as never);

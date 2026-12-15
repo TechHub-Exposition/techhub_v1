@@ -33,6 +33,10 @@ test.describe("event submission form", () => {
       await page.goto(`/submit?page=${pageHandle}`);
 
       await page.getByRole("button", { name: "Meetup / Talk" }).click();
+      for (const name of messages.submit.steps) {
+        await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+      }
+      await expect(page.getByRole("radio", { name: messages.eventPricing.free })).toBeChecked();
       // The page from ?page= is preselected, and "Just me" is admin-only (FR-ORG-3).
       await expect(page.getByRole("option", { name: "Just me" })).toHaveCount(0);
       await expect(page.getByLabel("Hosted by").locator("option:checked")).toHaveText("E2E Club");
@@ -94,6 +98,7 @@ test.describe("event submission form", () => {
         values (${handle}, 'Review Club', 'community', 'A page waiting for review.', 'pending', ${user.id})`;
       await page.reload();
       await expect(notice).toContainText(messages.organiser.pageStep.pending.title);
+      await expect(notice.locator('[aria-current="step"]')).toContainText(messages.organiser.stages[2]);
       await expect(notice.getByRole("link")).toHaveAttribute("href", "/me/pages");
     } finally {
       await sql`delete from public.pages where handle = ${handle}`;

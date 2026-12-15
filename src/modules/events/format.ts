@@ -4,7 +4,7 @@ export function formatCardDetails(event: { mode: "in_person" | "online" | "hybri
   const format = messages.search.modes[event.mode];
   const location = event.mode !== "online" && event.city ? `${format} · ${event.city}` : format;
   const price = event.priceLkr === null
-    ? messages.eventDetail.priceNotSet
+    ? null
     : event.priceLkr === 0 ? messages.home.free : `LKR ${event.priceLkr.toLocaleString("en-LK")}`;
   return { location, price };
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { readFeedReturn } from "./feed-return";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { messages } from "@/lib/messages/en";
 import { eventSearchHref, searchDates, searchModes, type EventSearch } from "./search-params";
@@ -17,10 +18,59 @@ export function FeedDisplay({ children, options, search, filters = {} }: { child
   const [view, setView] = useState<"card" | "list">("card");
   const resultKey = search ? eventSearchHref(search) : feedHref(filters);
 
+  const results = useRef<HTMLDivElement>(null);
+
+  function remember(event: MouseEvent<HTMLDivElement>) {
+    if (event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const link = event.target instanceof Element ? event.target.closest("a") : null;
+    const card = link?.closest<HTMLElement>("[data-event-slug]");
+    if (!card || !link?.pathname.startsWith("/e/")) return;
+    const pages = Number(results.current?.querySelector<HTMLElement>("[data-loaded-pages]")?.dataset.loadedPages ?? 0);
+    const feedReturn = { url: location.href, slug: card.dataset.eventSlug, top: card.getBoundingClientRect().top, view, pages };
+    try {
+      history.replaceState({ ...history.state, feedReturn }, "");
+    } catch {
+      // Navigation can still use the browser’s default scroll restoration.
+    }
+  }
+
+  useEffect(() => {
+    const root = results.current;
+    const saved = readFeedReturn(history.state, location.href);
+    if (!root || !saved) return;
+    const { slug, top: previousTop } = saved;
+    const interrupts = ["wheel", "touchstart", "keydown", "pointerdown"];
+    // Additional cards can mount after the router has already restored scroll.
+    let frame: number;
+    const observer = new MutationObserver(restore);
+    function stop() {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timeout);
+      for (const name of interrupts) window.removeEventListener(name, stop);
+    }
+    function restore() {
+      const target = root?.querySelector<HTMLElement>(`[data-event-slug="${CSS.escape(slug)}"]`);
+      if (!target) return;
+      stop();
+      window.scrollBy({ top: target.getBoundingClientRect().top - previousTop, behavior: "instant" });
+    }
+    const timeout = window.setTimeout(stop, 20000);
+    for (const name of interrupts) window.addEventListener(name, stop);
+    frame = requestAnimationFrame(() => {
+      setView(saved.view);
+      frame = requestAnimationFrame(() => {
+        observer.observe(root, { childList: true, subtree: true });
+        restore();
+      });
+    });
+    return stop;
+  }, [resultKey]);
+
   return (
     <div className="feed-display" data-view={view}>
       <FeedControls key={resultKey} options={options} search={search} filters={filters} view={view} setView={setView} />
-      <div className="feed-results">{children}</div>
+      <div className="feed-results" ref={results} onClickCapture={remember}>{children}</div>
     </div>
   );
 }
