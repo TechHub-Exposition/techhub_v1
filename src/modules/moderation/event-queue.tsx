@@ -36,6 +36,7 @@ function currentSnapshot(item: EventQueueItem): Record<string, unknown> {
     registration_mode: item.registrationMode,
     registration_url: item.registrationUrl,
     photo_album_url: item.photoAlbumUrl,
+    social_links: item.socialLinks,
     price_lkr: item.priceLkr,
     capacity: item.capacity,
     tags: item.tags,
@@ -209,6 +210,12 @@ function EventCard({ item }: { item: EventQueueItem }) {
         <div>
           <dt className="font-medium text-fg">{m.photoAlbumLink}</dt>
           <dd>{isSafeHttpsUrl(item.photoAlbumUrl) ? getHostname(item.photoAlbumUrl) : "—"}</dd>
+        </div>
+        <div>
+          <dt className="font-medium text-fg">{m.socialLinks}</dt>
+          <dd className="[overflow-wrap:anywhere]">
+            {Object.values(item.socialLinks).filter(isSafeHttpsUrl).join(" · ") || "—"}
+          </dd>
         </div>
       </dl>
 

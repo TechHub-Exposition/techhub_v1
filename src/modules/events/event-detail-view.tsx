@@ -19,6 +19,7 @@ import { AddedByTechhubBadge } from "@/lib/added-by-techhub-badge";
 import { formatCalendarLocation, googleCalendarUrl } from "./calendar";
 import { EventCalendarMenu } from "./event-calendar-menu";
 import { EventShareMenu } from "./event-card-share";
+import { EventSocialLinksRow } from "./event-social-links";
 import { EventCover, coverUrlFor } from "./event-cover";
 import { eventDescriptionPreview } from "./description-preview";
 import { eventFacetLinks } from "./landing";
@@ -49,7 +50,7 @@ function RegistrationButton({
         rel="noopener noreferrer nofollow ugc"
         className={className ?? "btn-solid"}
       >
-        {messages.eventDetail.registerOn} {domain}
+        {messages.eventDetail.visit} {domain}
       </a>
     );
   }
@@ -252,6 +253,9 @@ export function EventDetailView({
             <span className="event-detail-cta-note">{messages.eventDetail.outboundNote}</span>
           </div>
         ) : null}
+
+        {/* Optional organiser social links, under the Visit button (or alone when there is none). */}
+        <EventSocialLinksRow links={event.socialLinks} />
 
         {/* FR-RX-1, FR-RX-2: Interested/Going, only for the publicly live event */}
         {event.status === "approved" && !event.cancelledAt && !ended ? (

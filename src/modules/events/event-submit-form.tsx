@@ -10,6 +10,7 @@ import { explainEventError } from "./event-form-error";
 import { messages } from "@/lib/messages/en";
 import { submitEventAction } from "./actions";
 import { CoverField } from "./cover-field";
+import { SocialLinksFields, type SocialLinksFormValue } from "./social-links-fields";
 import { eventEditPath, eventPath, eventPreviewPath } from "./paths";
 import type { FaqInput, OrgInput, PersonInput, PrizeInput, ScheduleItemInput } from "./schemas";
 import { fromSltInputValue } from "./slt-datetime";
@@ -71,6 +72,7 @@ type FormState = {
   registration_mode: "url" | "none";
   registration_url: string;
   photo_album_url: string;
+  social_links: SocialLinksFormValue;
   host: string; // "me" or a page id
   host_institution_id: string;
   cover_path: string;
@@ -103,6 +105,7 @@ const initialState: FormState = {
   registration_mode: "url",
   registration_url: "",
   photo_album_url: "",
+  social_links: {},
   host: "me",
   host_institution_id: "",
   cover_path: "",
@@ -322,6 +325,7 @@ export function EventSubmitForm({
         registration_mode: form.registration_mode,
         registration_url: form.registration_mode === "url" ? form.registration_url : "",
         photo_album_url: form.photo_album_url,
+        social_links: form.social_links,
         cover_path: form.cover_path,
         host_page_id: form.host === "me" ? null : form.host,
         host_institution_id: form.host_institution_id || null,
@@ -671,6 +675,7 @@ export function EventSubmitForm({
           <Field id="photo_album_url" label={f.photoAlbumUrl} help={f.photoAlbumUrlHelp}>
             <input id="photo_album_url" type="url" pattern="https://.+" className="input" value={form.photo_album_url} onChange={(e) => set("photo_album_url", e.target.value)} />
           </Field>
+          <SocialLinksFields value={form.social_links} onChange={(links) => set("social_links", links)} />
           <Field id="tags" label={f.tags} help={f.tagsHelp}>
             <input id="tags" className="input" value={form.tags} onChange={(e) => set("tags", e.target.value)} />
           </Field>
