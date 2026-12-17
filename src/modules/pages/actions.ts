@@ -92,7 +92,7 @@ export async function createPageAction(
  * Owners and Techhub admins edit a page. RLS (pages_update: is_page_owner or is_admin) and the
  * column grants are the real check. On an approved page, pages_before_update keeps the live name,
  * handle, logo, type, links and contact email and stores an owner's changes to them as a proposal
- * for admin review; the page stays public meanwhile (FR-PAGE-3, 20261218000000).
+ * for admin review; the page stays public meanwhile (FR-PAGE-3, 20261218010000).
  */
 export async function updatePageAction(
   input: UpdatePageInput,
