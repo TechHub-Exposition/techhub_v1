@@ -17,6 +17,7 @@ function mapPageError(rawMessage: string | undefined): string {
   if (msg) console.error("page action failed", msg);
   if (msg.includes("organiser_required")) return messages.organiser.errors.organiserRequired;
   if (msg.includes("reserved_handle")) return messages.errors.reservedHandle;
+  if (msg.includes("invalid_page_edit")) return messages.errors.invalidInput;
   if (msg.includes("duplicate key") || msg.includes("pages_handle_key")) return messages.errors.handleTaken;
   if (msg.includes("rate_limited")) return messages.errors.rateLimited;
   if (msg.includes("forbidden")) return messages.errors.forbidden;
@@ -89,12 +90,13 @@ export async function createPageAction(
 
 /**
  * Owners and Techhub admins edit a page. RLS (pages_update: is_page_owner or is_admin) and the
- * column grants are the real check; pages_before_update sends an approved page back to review
- * when an owner changes its name, handle, logo, type, links or contact email (FR-PAGE-3).
+ * column grants are the real check. On an approved page, pages_before_update keeps the live name,
+ * handle, logo, type, links and contact email and stores an owner's changes to them as a proposal
+ * for admin review; the page stays public meanwhile (FR-PAGE-3, 20261218000000).
  */
 export async function updatePageAction(
   input: UpdatePageInput,
-): Promise<ActionResult<{ handle: string; status: "pending" | "approved" | "rejected" }>> {
+): Promise<ActionResult<{ handle: string; status: "pending" | "approved" | "rejected"; proposalPending: boolean }>> {
   const parsed = updatePageSchema.safeParse(input);
   if (!parsed.success) {
     const path = parsed.error.issues[0]?.path[0];
@@ -147,5 +149,13 @@ export async function updatePageAction(
   revalidatePath("/sitemaps/[name]", "page");
   revalidatePath("/me/pages");
 
-  return { ok: true, handle: data.handle, status: data.status as "pending" | "approved" | "rejected" };
+  const { data: review } = await supabase.from("page_review").select("proposed").eq("page_id", pageId).maybeSingle();
+  const proposalPending = Boolean((review as { proposed: unknown } | null)?.proposed);
+
+  return {
+    ok: true,
+    handle: data.handle,
+    status: data.status as "pending" | "approved" | "rejected",
+    proposalPending,
+  };
 }

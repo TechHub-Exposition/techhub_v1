@@ -5,6 +5,7 @@
 export {
   getPageFollowerCount,
   getPageManageInfo,
+  getPageProposal,
   getPageVerificationStatus,
   getPublicPage,
   getRestrictedPage,
@@ -18,6 +19,7 @@ export {
   type DirectoryPage,
   type MyPage,
   type PageManageInfo,
+  type PageProposal,
   type PageMember,
   type MyPageWithStatus,
   type PageDetail,

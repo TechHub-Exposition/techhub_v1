@@ -6,7 +6,7 @@ import { messages } from "@/lib/messages/en";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { updatePageAction } from "./actions";
 import { LogoImageError, processBannerImage, processLogoImage, type LogoImageErrorReason } from "./logo-image";
-import type { PageDetail } from "./queries";
+import type { PageDetail, PageProposal } from "./queries";
 import { PAGE_LINK_KEYS, PAGE_TYPES, type PageType } from "./schemas";
 
 const c = messages.pageCreate;
@@ -43,7 +43,7 @@ type FormState = {
   city: string;
 };
 
-/** FR-PAGE-3: fields whose change on an approved page sends it back to review (pages_before_update). */
+/** FR-PAGE-3: fields an owner's change to an approved page holds for admin review (pages_before_update). */
 const REVIEW_FIELDS = ["name", "handle", "type", "logo_path", "contact_email"] as const;
 
 function Field({ id, label, help, children }: { id: string; label: string; help?: string; children: ReactNode }) {
@@ -88,8 +88,11 @@ export function PageEditForm({
   isAdmin,
   storageUrl,
   cities,
+  proposal,
 }: {
   page: PageDetail;
+  /** The owner's edit still waiting for review; the form starts from it so saving keeps it. */
+  proposal: PageProposal;
   userId: string;
   /** Techhub admins' edits never trigger re-review, so the warning is hidden for them. */
   isAdmin: boolean;
@@ -97,7 +100,7 @@ export function PageEditForm({
   cities: { slug: string; name: string }[];
 }) {
   const router = useRouter();
-  const initial: FormState = {
+  const live: FormState = {
     name: page.name,
     handle: page.handle,
     type: page.type,
@@ -108,10 +111,21 @@ export function PageEditForm({
     contact_email: page.contact_email ?? "",
     city: page.city ?? "",
   };
-  const [form, setForm] = useState<FormState>(initial);
+  // Admins edit the live page directly; an owner's proposal is reviewed on Admin > Pages.
+  const p = isAdmin ? {} : (proposal.proposed ?? {});
+  const str = (key: string, fallback: string) => (key in p ? String(p[key] ?? "") : fallback);
+  const [form, setForm] = useState<FormState>(() => ({
+    ...live,
+    name: str("name", live.name),
+    handle: str("handle", live.handle),
+    type: str("type", live.type) as PageType,
+    logo_path: str("logo_path", live.logo_path),
+    contact_email: str("contact_email", live.contact_email),
+    links: "links" in p ? { ...linksOf({ ...page, links: {} }), ...(p.links as Record<string, string>) } : live.links,
+  }));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState<{ handle: string; pending: boolean } | null>(null);
+  const [saved, setSaved] = useState<{ handle: string; message: string; live: boolean } | null>(null);
   const [uploading, setUploading] = useState<"logo" | "banner" | null>(null);
   const [imageError, setImageError] = useState<{ kind: "logo" | "banner"; message: string } | null>(null);
 
@@ -125,7 +139,8 @@ export function PageEditForm({
   const sendsToReview =
     !isAdmin &&
     page.status === "approved" &&
-    (REVIEW_FIELDS.some((key) => form[key].trim() !== initial[key].trim()) || !sameLinks(form.links, initial.links));
+    (REVIEW_FIELDS.some((key) => form[key].trim() !== live[key].trim()) || !sameLinks(form.links, live.links));
+  const pendingFields = Object.keys(p).map((key) => f.fieldLabels[key] ?? key);
 
   async function upload(kind: "logo" | "banner", e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -172,7 +187,11 @@ export function PageEditForm({
         setError(res.error);
         return;
       }
-      setSaved({ handle: res.handle, pending: res.status !== "approved" });
+      setSaved({
+        handle: res.handle,
+        live: res.status === "approved",
+        message: res.status !== "approved" ? f.savedPending : res.proposalPending ? f.savedProposal : f.saved,
+      });
       if (res.handle !== page.handle) router.replace(`/me/pages/${res.handle}/edit`);
       else router.refresh();
     });
@@ -186,6 +205,22 @@ export function PageEditForm({
         save();
       }}
     >
+      {pendingFields.length > 0 && !saved ? (
+        <div role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning" data-testid="page-edit-proposal">
+          <p>
+            {f.proposalPending}
+            {pendingFields.join(", ")}.
+          </p>
+          <p className="text-xs">{f.proposalPendingHelp}</p>
+        </div>
+      ) : null}
+      {!isAdmin && proposal.rejectionReason && pendingFields.length === 0 ? (
+        <p role="status" className="rounded-lg border border-danger/40 bg-danger/10 px-4 py-3 text-sm text-danger">
+          {f.proposalRejected}
+          {proposal.rejectionReason}
+        </p>
+      ) : null}
+
       <div className="flex flex-col gap-2">
         <span className="text-sm font-semibold text-fg">{f.banner}</span>
         <div className="page-hero-banner" data-testid="page-edit-banner">
@@ -337,9 +372,9 @@ export function PageEditForm({
       ) : null}
       {error && <p className="text-sm text-danger">{error}</p>}
       {saved ? (
-        <p role="status" className={saved.pending ? "text-sm text-warning" : "text-sm text-success"}>
-          {saved.pending ? f.savedPending : f.saved}{" "}
-          <Link href={saved.pending ? `/me/pages/${saved.handle}` : `/p/${saved.handle}`} prefetch={false} className="underline">
+        <p role="status" className="text-sm text-success">
+          {saved.message}{" "}
+          <Link href={saved.live ? `/p/${saved.handle}` : `/me/pages/${saved.handle}`} prefetch={false} className="underline">
             {f.viewPage}
           </Link>
         </p>

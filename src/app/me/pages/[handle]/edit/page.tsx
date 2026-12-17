@@ -5,7 +5,7 @@ import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
 import { listEventCities } from "@/modules/events";
 import { getCurrentUser, getPublishingRights } from "@/modules/identity";
-import { getRestrictedPage, listMyOwnedPageIds, PageEditForm } from "@/modules/pages";
+import { getPageProposal, getRestrictedPage, listMyOwnedPageIds, PageEditForm } from "@/modules/pages";
 
 export const metadata: Metadata = { title: messages.pageEdit.heading, robots: { index: false } };
 
@@ -23,10 +23,11 @@ export default async function EditPagePage({ params }: PageProps) {
 
   const page = await getRestrictedPage(handle.toLowerCase());
   if (!page) notFound();
-  const [rights, ownedIds, cities] = await Promise.all([
+  const [rights, ownedIds, cities, proposal] = await Promise.all([
     getPublishingRights(),
     listMyOwnedPageIds(user.id),
     listEventCities(),
+    getPageProposal(page.id),
   ]);
   if (!ownedIds.has(page.id) && !rights.isAdmin) notFound();
 
@@ -51,6 +52,7 @@ export default async function EditPagePage({ params }: PageProps) {
         isAdmin={rights.isAdmin}
         storageUrl={publicEnv().NEXT_PUBLIC_SUPABASE_URL}
         cities={cities}
+        proposal={proposal}
       />
     </div>
   );

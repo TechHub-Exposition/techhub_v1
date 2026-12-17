@@ -34,12 +34,17 @@ function mockClient({
   current = { handle: "club_one", logo_path: LOGO } as { handle: string; logo_path: string | null } | null,
   updated = { handle: "club_one", status: "approved" } as { handle: string; status: string } | null,
   updateError = null as { message: string } | null,
+  proposed = null as Record<string, unknown> | null,
 } = {}) {
   const updates: unknown[] = [];
   const client = {
     auth: { getClaims: async () => ({ data: userId ? { claims: { sub: userId } } : null, error: null }) },
-    from: () => ({
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: current, error: null }) }) }),
+    from: (table: string) => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => ({ data: table === "page_review" ? { proposed } : current, error: null }),
+        }),
+      }),
       update: (values: unknown) => {
         updates.push(values);
         return {
@@ -72,7 +77,7 @@ describe("updatePageAction (FR-PAGE-3, FR-PAGE-4)", () => {
     const { client, updates } = mockClient();
     vi.mocked(createUserClient).mockResolvedValue(client as never);
     const res = await updatePageAction({ ...input(), status: "approved", verified: true } as UpdatePageInput);
-    expect(res).toEqual({ ok: true, handle: "club_one", status: "approved" });
+    expect(res).toEqual({ ok: true, handle: "club_one", status: "approved", proposalPending: false });
     expect(updates[0]).not.toHaveProperty("status");
     expect(updates[0]).not.toHaveProperty("verified");
     expect(updates[0]).not.toHaveProperty("pageId");
@@ -98,6 +103,17 @@ describe("updatePageAction (FR-PAGE-3, FR-PAGE-4)", () => {
     expect(await updatePageAction(input({ logo_path: "" }))).toMatchObject({ ok: true });
   });
 
+  it("reports a proposal left for review on an approved page (FR-PAGE-3)", async () => {
+    const { client } = mockClient({ proposed: { name: "Club Two" } });
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+    expect(await updatePageAction(input({ name: "Club Two" }))).toEqual({
+      ok: true,
+      handle: "club_one",
+      status: "approved",
+      proposalPending: true,
+    });
+  });
+
   it("reports forbidden when RLS hides the row from a non-owner", async () => {
     const { client } = mockClient({ updated: null });
     vi.mocked(createUserClient).mockResolvedValue(client as never);
@@ -108,7 +124,12 @@ describe("updatePageAction (FR-PAGE-3, FR-PAGE-4)", () => {
   it("revalidates both the old and new public paths on a handle change", async () => {
     const { client } = mockClient({ updated: { handle: "club_two", status: "pending" } });
     vi.mocked(createUserClient).mockResolvedValue(client as never);
-    expect(await updatePageAction(input({ handle: "club_two" }))).toEqual({ ok: true, handle: "club_two", status: "pending" });
+    expect(await updatePageAction(input({ handle: "club_two" }))).toEqual({
+      ok: true,
+      handle: "club_two",
+      status: "pending",
+      proposalPending: false,
+    });
     expect(revalidatePath).toHaveBeenCalledWith("/p/club_one");
     expect(revalidatePath).toHaveBeenCalledWith("/p/club_two");
     expect(revalidatePath).toHaveBeenCalledWith("/pages");

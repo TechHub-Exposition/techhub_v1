@@ -356,3 +356,27 @@ export async function listApprovedPages(filters: {
     cities: (citiesRes.data ?? []) as { slug: string; name: string }[],
   };
 }
+
+export type PageProposal = {
+  /** FR-PAGE-3: identity fields the owner changed on an approved page, waiting for admin review. */
+  proposed: Record<string, unknown> | null;
+  proposedAt: string | null;
+  /** Why an admin turned down the owner's last proposal, until they propose again. */
+  rejectionReason: string | null;
+};
+
+/** The owner's pending edit of an approved page (RLS page_review_read: owners and admins). Dynamic only. */
+export async function getPageProposal(pageId: string): Promise<PageProposal> {
+  const supabase = await createUserClient();
+  const { data } = await supabase
+    .from("page_review")
+    .select("proposed, proposed_at, proposal_rejection_reason")
+    .eq("page_id", pageId)
+    .maybeSingle();
+  const row = data as { proposed: Record<string, unknown> | null; proposed_at: string | null; proposal_rejection_reason: string | null } | null;
+  return {
+    proposed: row?.proposed ?? null,
+    proposedAt: row?.proposed_at ?? null,
+    rejectionReason: row?.proposal_rejection_reason ?? null,
+  };
+}
