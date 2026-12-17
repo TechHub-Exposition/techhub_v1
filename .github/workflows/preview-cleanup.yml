@@ -1,0 +1,61 @@
+# Deletes the Worker Preview `pr-<N>` (preview.yml) when its PR closes. Every Preview owns its own
+# Durable Object namespace (DOQueueHandler), and Workers Free allows 100 per account (error 10067),
+# so previews of closed PRs must not pile up.
+# Run it by hand (Actions > Preview cleanup > Run workflow) to sweep the previews of every closed PR.
+
+name: Preview cleanup
+
+on:
+  pull_request:
+    types: [closed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: preview-cleanup-${{ github.event.number || 'sweep' }}
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: preview
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      GH_TOKEN: ${{ github.token }}
+      PR_NUMBER: ${{ github.event.number }}
+      WORKER: techhub-dev
+    steps:
+      - name: Delete previews
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::Skipped: Cloudflare credentials are not configured (or this PR gets no secrets)."
+            exit 0
+          fi
+          if [ -n "$PR_NUMBER" ]; then
+            numbers="$PR_NUMBER"
+          else
+            numbers=""
+            page=1
+            while :; do
+              batch=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&per_page=100&page=$page" --jq '.[].number')
+              [ -z "$batch" ] && break
+              numbers="$numbers $batch"
+              page=$((page + 1))
+            done
+          fi
+          deleted=0
+          for n in $numbers; do
+            status=$(curl -sS -o /tmp/resp.json -w '%{http_code}' -X DELETE \
+              -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/workers/$WORKER/previews/pr-$n")
+            case "$status" in
+              2??) echo "Deleted preview pr-$n"; deleted=$((deleted + 1)) ;;
+              404) ;; # never had a preview, or already gone
+              *) echo "::warning::pr-$n: HTTP $status $(jq -c '.errors' /tmp/resp.json 2>/dev/null)" ;;
+            esac
+          done
+          echo "::notice::Deleted $deleted preview(s)."
