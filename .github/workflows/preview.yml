@@ -5,6 +5,7 @@
 # NEXT_PUBLIC_TURNSTILE_SITE_KEY is Cloudflare's published always-passes test key, not a secret.
 # Until the Cloudflare token exists, `gate` passes and `deploy-preview` and `e2e` show as skipped.
 # Fork and Dependabot PRs get no environment secrets, so they skip the same way.
+# preview-cleanup.yml deletes each preview when its PR closes (Workers Free: 100 DO namespaces).
 
 name: Preview
 
