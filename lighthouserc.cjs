@@ -30,12 +30,16 @@ module.exports = {
           matchingUrlPattern: ".*",
           aggregationMethod: "median-run",
           assertions: {
-            "categories:performance": [PENDING, { minScore: 0.9 }],
+            // CI baseline on #187's preview: 0.95 to 0.99 on all four pages (median of 3).
+            "categories:performance": ["error", { minScore: 0.9 }],
             "categories:seo": ["error", { minScore: 1 }],
             "resource-summary:script:size": [PENDING, { maxNumericValue: 150 * KB }],
             "resource-summary:total:size": ["error", { maxNumericValue: 500 * KB }],
             "resource-summary:font:count": ["error", { maxNumericValue: 2 }],
             "unsized-images": "error",
+            // LCP image discoverable, not lazy, fetchpriority=high (NFR-PERF-7 "LCP image
+            // preloaded"). The home feed's first cover is lazy and has no priority hint yet.
+            "lcp-discovery-insight": PENDING,
           },
         },
         {
