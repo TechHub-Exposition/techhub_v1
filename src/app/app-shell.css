@@ -185,3 +185,36 @@ body { padding-left: var(--rail-w); }
 .app-topbar { padding-inline: max(var(--gut), calc((100% - 80rem) / 2)); }
 .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 1.5rem; align-items: center; }
 .section-head:has(> .subnav) { flex-direction: column; align-items: stretch; gap: var(--sp-5); }
+
+/* ---- Install sheet (phones; src/app/install-prompt.tsx) -------------------------------- */
+.install-sheet { display: none; }
+@media (width < 48rem) {
+  .install-sheet {
+    position: fixed;
+    inset: auto .75rem calc(var(--tabbar-h) + env(safe-area-inset-bottom) + .75rem);
+    z-index: 40;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: .75rem .85rem;
+    padding: 1rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface);
+    box-shadow: 0 18px 48px rgb(0 0 0 / 0.45);
+    animation: install-sheet-in .28s cubic-bezier(.2, .8, .2, 1);
+  }
+}
+@keyframes install-sheet-in { from { opacity: 0; transform: translateY(1rem); } }
+@media (prefers-reduced-motion: reduce) { .install-sheet { animation: none; } }
+.install-sheet-icon { width: 3rem; height: 3rem; border-radius: .75rem; }
+.install-sheet-title { color: var(--color-fg); font-size: 1rem; font-weight: 500; line-height: 1.3; }
+.install-sheet-body, .install-sheet-steps { margin-top: .2rem; color: var(--color-fg-muted); font-size: .875rem; line-height: 1.45; }
+.install-sheet-steps { padding-left: 1.1rem; list-style: decimal; }
+.install-sheet-share { display: inline-block; width: 1.1rem; height: 1.1rem; margin-left: .3rem; vertical-align: -.2rem; color: var(--color-info); }
+.install-sheet-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: .5rem; }
+.install-sheet-actions button { min-height: 44px; padding-inline: 1.1rem; border-radius: 999px; font-size: .875rem; font-weight: 500; }
+.install-sheet-later { color: var(--color-fg-soft); }
+.install-sheet-later:is(:hover, :focus-visible) { background: var(--color-surface-2); }
+.install-sheet-install { background: var(--color-gold-400); color: var(--color-on-brand); }
+:root[data-theme="light"] .install-sheet { box-shadow: 0 18px 48px rgb(20 17 13 / 0.18); }
+:root[data-theme="light"] .install-sheet-install { color: #fff; }

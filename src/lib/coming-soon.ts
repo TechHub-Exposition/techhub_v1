@@ -26,10 +26,11 @@ const COOKIE_MAX_AGE = 60 * 60 * 24 * 30;
 
 // Paths that work for everyone while the gate is on. robots.txt stays reachable so crawlers can
 // read the gate's noindex; /api/revalidate is how `make seed-import` refreshes prod's cache; the
-// IndexNow key file is rewritten from /{key}.txt (next.config.ts). Static files under /images and
-// /og and /fonts are served by Workers Assets before the Worker runs; they are listed for local `next dev`.
-const OPEN_PATHS = new Set(["/robots.txt", "/api/revalidate"]);
-const OPEN_PREFIXES = ["/images/", "/og/", "/fonts/"];
+// IndexNow key file is rewritten from /{key}.txt (next.config.ts). The web app manifest is fetched
+// without cookies, so testers' installs need it open. Static files under /images, /og, /fonts and
+// /icons are served by Workers Assets before the Worker runs; they are listed for local `next dev`.
+const OPEN_PATHS = new Set(["/robots.txt", "/api/revalidate", "/manifest.webmanifest"]);
+const OPEN_PREFIXES = ["/images/", "/og/", "/fonts/", "/icons/"];
 const INDEXNOW_KEY_FILE = /^\/[A-Za-z0-9-]{8,128}\.txt$/;
 
 export function isGateEnabled(key: string | undefined): key is string {
