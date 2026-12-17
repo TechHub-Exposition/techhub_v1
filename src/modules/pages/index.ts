@@ -70,7 +70,7 @@ export {
   type UpdatePageInput,
 } from "./schemas";
 export { PageCreateForm } from "./page-create-form";
-export { PageEditForm } from "./page-edit-form";
+export { PageEditForm } from "./page-edit-form-lazy";
 export { PageDetailView } from "./page-detail-view";
 
 // FR-SER-1..3: event series pages and their past-edition stories.
