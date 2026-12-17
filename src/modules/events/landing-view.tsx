@@ -8,6 +8,7 @@ import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/json-ld";
 import { messages } from "@/lib/messages/en";
 import { SafeMarkdown } from "@/lib/safe-markdown";
 import { VerifiedBadge } from "@/lib/verified-badge";
+import { CardArrow } from "./card-arrow";
 import { AddedByTechhubBadge } from "@/lib/added-by-techhub-badge";
 import { EventCover, coverUrlFor } from "./event-cover";
 import { formatEventDate } from "./format";
@@ -61,6 +62,7 @@ function EventRows({ events }: { events: LandingEvent[] }) {
             <Link href={`/e/${e.slug}`} prefetch={false} tabIndex={-1} aria-hidden="true" className="landing-card-media">
               {coverUrl && <EventCover coverUrl={coverUrl} type={e.type} width={480} height={300} className="landing-card-backdrop" />}
               <EventCover coverUrl={coverUrl} type={e.type} width={480} height={300} className="landing-card-cover" title={e.title} typeName={e.typeName} startsAt={e.startsAt} />
+              <CardArrow />
             </Link>
             <div className="landing-card-body">
               <h3 className="landing-card-title">

@@ -411,3 +411,18 @@
 .social-card-cover img, .explore-grid img { transition: transform 420ms var(--ease-out); }
 :is(.social-card, .explore-grid > *):hover .social-card-cover img { transform: scale(1.025); }
 }
+
+/* Card "open" arrow: round button in the cover's bottom-right corner (card shape unchanged). */
+.card-arrow {
+  position: absolute; right: .75rem; bottom: .75rem; z-index: 1;
+  display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+  border-radius: 999px; background: rgb(244 241 235 / .94); color: #14110d;
+  box-shadow: 0 2px 12px rgb(0 0 0 / .28);
+  transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out), transform 300ms var(--ease-out);
+}
+.card-arrow svg { width: 1.25rem; height: 1.25rem; transition: transform 300ms var(--ease-out); }
+.social-card:not(.social-post) .card-arrow { right: .625rem; bottom: .625rem; width: 2.5rem; height: 2.5rem; }
+:is(.social-card, .landing-card):hover .card-arrow { background: #e8c896; color: #14110d; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(.social-card, .landing-card):hover .card-arrow svg { transform: rotate(45deg); }
+}

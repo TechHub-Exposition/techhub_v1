@@ -7,6 +7,7 @@ import { AddedByTechhubBadge } from "@/lib/added-by-techhub-badge";
 import { CardReactions } from "@/modules/engagement";
 import { EventShareMenu } from "./event-card-share";
 import { landingPath } from "./landing";
+import { CardArrow } from "./card-arrow";
 import { EventCover, coverUrlFor } from "./event-cover";
 import { formatCardDetails, formatEventDay, formatEventTime } from "./format";
 import { eventPath } from "./paths";
@@ -51,6 +52,7 @@ export function EventCardView({ event, urls, focusTitle, follow, post = false, e
       <Link href={path} prefetch={false} tabIndex={-1} aria-hidden="true" className="social-card-media">
         {coverUrl && <EventCover coverUrl={coverUrl} type={event.type} width={640} height={360} className="social-card-backdrop" />}
         <EventCover coverUrl={coverUrl} type={event.type} width={640} height={360} className="social-card-cover" title={event.title} typeName={event.typeName} startsAt={date} />
+        <CardArrow />
       </Link>
       <div className="social-card-body">
         <div className="social-card-heading">
