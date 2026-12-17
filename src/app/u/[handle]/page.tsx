@@ -5,7 +5,6 @@ import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
 import { eventPath, formatEventDate, listHostedEvents, type HostedEvent } from "@/modules/events";
 import { Avatar, formatJoinedMonth, getPublicProfile, normalizeHandle, ProfileOwnerActions } from "@/modules/identity";
-import "../../submit/submit-background.css";
 import "./profile.css";
 
 // FR-PRO-1: public, server-rendered, ISR-cached. Never reads cookies or the session (SEC-14); the

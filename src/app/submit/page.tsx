@@ -4,7 +4,6 @@ import { messages } from "@/lib/messages/en";
 import { EventSubmitForm, getSubmitFormLookups } from "@/modules/events";
 import { getCurrentUser, getMyOrganiserRequest, getPublishingRights, PublishingNotice } from "@/modules/identity";
 import { SubmitBackground } from "./submit-background";
-import "./submit-background.css";
 
 export const metadata: Metadata = { title: messages.submit.heading, robots: { index: false } };
 

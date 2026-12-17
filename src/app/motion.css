@@ -16,120 +16,118 @@
   --dur-hover: 180ms;
   --dur-pop: 200ms;
   --dur-modal: 260ms;
+}
+/* ---- 1. Press feedback ------------------------------------------------------------------- */
+:is(.btn-primary, .btn-secondary, .btn-solid, .btn-danger, .home-compose-btn, .social-card-action,
+    .event-action-trigger, .event-action-tray :is(a, button), .app-theme-toggle,
+    .post-follow button, .feed-chip-menu summary, .feed-chip-clear, .submit-type-option) {
+  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-duration: var(--dur-hover), var(--dur-hover), var(--dur-hover), var(--dur-hover), var(--dur-hover), var(--dur-press);
+  transition-timing-function: var(--ease-out);
+}
+:is(.btn-primary, .btn-secondary, .btn-solid, .btn-danger, .home-compose-btn, .social-card-action,
+    .event-action-trigger, .event-action-tray :is(a, button), .app-theme-toggle,
+    .post-follow button, .feed-chip-menu summary, .feed-chip-clear, .submit-type-option):not(:disabled):active {
+  transform: scale(.97);
+}
+/* Buttons no longer jump on hover: the colour change says "pressable", the press says "heard you". */
+:is(.btn-primary, .btn-secondary, .btn-solid, .btn-danger):not(:disabled):hover { transform: none; }
+:is(.btn-primary, .btn-secondary, .btn-solid, .btn-danger):not(:disabled):hover:active { transform: scale(.97); }
 
-  /* ---- 1. Press feedback ------------------------------------------------------------------- */
+/* Rail links and tabs: colour only, fast; they are used dozens of times a day. */
+:is(.app-rail-link, .app-rail-link-slot > a, .app-tabbar a, .subnav-link, .home-tab, .pages-dir-tab) {
+  transition: color 140ms var(--ease-out), background-color 140ms var(--ease-out), border-color 140ms var(--ease-out);
+}
+
+/* ---- 2. Underlines draw from the left ---------------------------------------------------- */
+.subnav-link::after, :is(.home-tab, .pages-dir-tab)::after {
+  content: ""; position: absolute; inset: auto 0 -1px; height: 2px; border-radius: 2px;
+  background: var(--color-gold-400); transform-origin: left center;
+  transform: scaleX(0); opacity: 0;
+  transition: transform 220ms var(--ease-out), opacity 160ms var(--ease-out);
+}
+:is(.home-tab, .pages-dir-tab) { position: relative; }
+/* The current tab carries the full line (its old bottom border is transparent in pages.css and social-feed.css). */
+:is(.subnav-link, .home-tab, .pages-dir-tab)[aria-current="page"]::after { transform: scaleX(1); opacity: 1; }
+
+/* ---- 3. Trays (share, add to calendar) open from their trigger ---------------------------- */
+.event-action { transition: width 220ms var(--ease-out); }
+.event-action-tray {
+  transform-origin: left center; transform: scale(.96);
+  transition: opacity 160ms var(--ease-out), transform 200ms var(--ease-out), visibility 0s linear 160ms;
+}
+.event-action:is([data-open="true"], :has(.event-action-tray :focus-visible)) .event-action-tray { transform: none; }
+.event-action-tray :is(a, button) { transform: translateX(-8px); transition: opacity 180ms var(--ease-out), transform 200ms var(--ease-out), background-color 140ms var(--ease-out); }
+.event-action:is([data-open="true"], :has(.event-action-tray :focus-visible)) .event-action-tray :is(a, button) { transform: none; }
+/* A short, uneven stagger: the icons arrive as one gesture, not one by one. */
+.event-action-tray > :nth-child(2) { transition-delay: 30ms; }
+.event-action-tray > :nth-child(3) { transition-delay: 55ms; }
+.event-action-tray > :nth-child(4) { transition-delay: 75ms; }
+
+/* Feed filter menu (a native <details>): the panel drops 4px from the chip as it opens. */
+.feed-chip-menu[open] > :not(summary) {
+  transform-origin: top left;
+  transition: opacity var(--dur-pop) var(--ease-out), transform var(--dur-pop) var(--ease-out);
+  @starting-style { opacity: 0; transform: translateY(-4px) scale(.98); }
+}
+
+/* ---- 4. Dialogs ------------------------------------------------------------------------- */
+:is(.login-sheet, .legal-dialog, .feed-filter-dialog)[open] {
+  transition: opacity var(--dur-modal) var(--ease-out), transform var(--dur-modal) var(--ease-out);
+  @starting-style { opacity: 0; transform: scale(.96); }
+}
+:is(.login-sheet, .legal-dialog, .feed-filter-dialog)[open]::backdrop {
+  transition: opacity var(--dur-modal) var(--ease-out);
+  @starting-style { opacity: 0; }
+}
+/* On phones the login sheet and the filter sheet rise from the bottom edge, like a native sheet. */
+@media (width < 40rem) {
+  :is(.login-sheet, .feed-filter-dialog)[open] {
+    transition: transform 380ms var(--ease-drawer), opacity 200ms var(--ease-out);
+    @starting-style { opacity: 1; transform: translateY(100%); }
+  }
+}
+
+/* ---- 5. Page entrance: once, short, and only where a form is the page -------------------- */
+form:has(.input) { animation: none; }
+form:is(.form-enter, .event-form) { animation: form-enter 280ms var(--ease-out) both; }
+
+/* ---- 6. Hover, for real pointers only ---------------------------------------------------- */
+@media (hover: hover) and (pointer: fine) {
+  .subnav-link:not([aria-current="page"]):hover::after,
+  :is(.home-tab, .pages-dir-tab):not([aria-current="page"]):hover::after {
+    transform: scaleX(1); opacity: .35;
+  }
+  /* Linked cards lift 2px; their pictures zoom a touch inside the frame. */
+  :is(.page-card, .landing-card) { transition: border-color var(--dur-hover) var(--ease-out), transform 220ms var(--ease-out); }
+  :is(.page-card, .landing-card):hover { transform: translateY(-2px); }
+  :is(.social-card-cover img, .explore-grid img, img.landing-card-cover, .social-card-media img.social-card-cover) {
+    transition: transform 500ms var(--ease-out);
+  }
+  :is(.social-card, .explore-grid > *):hover .social-card-cover img,
+  .social-card:hover .social-card-media img.social-card-cover,
+  .landing-card:hover img.landing-card-cover { transform: scale(1.025); }
+  .event-row-all span { transition: transform 200ms var(--ease-out); }
+  .event-row-all:hover span { transform: translateX(3px); }
+}
+/* Touch: no hover lift is left behind after a tap. */
+@media not ((hover: hover) and (pointer: fine)) {
+  :is(.page-card, .landing-card):hover { transform: none; }
+  :is(.social-card, .explore-grid > *, .landing-card):hover img { transform: none; }
+}
+
+/* ---- 7. Reduced motion: keep fades and colour, drop every movement ----------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; }
   :is(.btn-primary, .btn-secondary, .btn-solid, .btn-danger, .home-compose-btn, .social-card-action,
       .event-action-trigger, .event-action-tray :is(a, button), .app-theme-toggle,
-      .post-follow button, .feed-chip-menu summary, .feed-chip-clear, .submit-type-option) {
-    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
-    transition-duration: var(--dur-hover), var(--dur-hover), var(--dur-hover), var(--dur-hover), var(--dur-hover), var(--dur-press);
-    transition-timing-function: var(--ease-out);
-  }
-  :is(.btn-primary, .btn-secondary, .btn-solid, .btn-danger, .home-compose-btn, .social-card-action,
-      .event-action-trigger, .event-action-tray :is(a, button), .app-theme-toggle,
-      .post-follow button, .feed-chip-menu summary, .feed-chip-clear, .submit-type-option):not(:disabled):active {
-    transform: scale(.97);
-  }
-  /* Buttons no longer jump on hover: the colour change says "pressable", the press says "heard you". */
-  :is(.btn-primary, .btn-secondary, .btn-solid, .btn-danger):not(:disabled):hover { transform: none; }
-  :is(.btn-primary, .btn-secondary, .btn-solid, .btn-danger):not(:disabled):hover:active { transform: scale(.97); }
-
-  /* Rail links and tabs: colour only, fast; they are used dozens of times a day. */
-  :is(.app-rail-link, .app-rail-link-slot > a, .app-tabbar a, .subnav-link, .home-tab, .pages-dir-tab) {
-    transition: color 140ms var(--ease-out), background-color 140ms var(--ease-out), border-color 140ms var(--ease-out);
-  }
-
-  /* ---- 2. Underlines draw from the left ---------------------------------------------------- */
-  .subnav-link::after, :is(.home-tab, .pages-dir-tab)::after {
-    content: ""; position: absolute; inset: auto 0 -1px; height: 2px; border-radius: 2px;
-    background: var(--color-gold-400); transform-origin: left center;
-    transform: scaleX(0); opacity: 0;
-    transition: transform 220ms var(--ease-out), opacity 160ms var(--ease-out);
-  }
-  :is(.home-tab, .pages-dir-tab) { position: relative; }
-  /* The current tab carries the full line; the border it used before steps aside for it. */
-  :is(.subnav-link, .home-tab, .pages-dir-tab)[aria-current="page"]::after { transform: scaleX(1); opacity: 1; }
-  :is(.home-tab, .pages-dir-tab)[aria-current="page"] { border-block-end-color: transparent; }
-
-  /* ---- 3. Trays (share, add to calendar) open from their trigger ---------------------------- */
-  .event-action { transition: width 220ms var(--ease-out); }
-  .event-action-tray {
-    transform-origin: left center; transform: scale(.96);
-    transition: opacity 160ms var(--ease-out), transform 200ms var(--ease-out), visibility 0s linear 160ms;
-  }
-  .event-action:is([data-open="true"], :has(.event-action-tray :focus-visible)) .event-action-tray { transform: none; }
-  .event-action-tray :is(a, button) { transform: translateX(-8px); transition: opacity 180ms var(--ease-out), transform 200ms var(--ease-out), background-color 140ms var(--ease-out); }
-  .event-action:is([data-open="true"], :has(.event-action-tray :focus-visible)) .event-action-tray :is(a, button) { transform: none; }
-  /* A short, uneven stagger: the icons arrive as one gesture, not one by one. */
-  .event-action-tray > :nth-child(2) { transition-delay: 30ms; }
-  .event-action-tray > :nth-child(3) { transition-delay: 55ms; }
-  .event-action-tray > :nth-child(4) { transition-delay: 75ms; }
-
-  /* Feed filter menu (a native <details>): the panel drops 4px from the chip as it opens. */
-  .feed-chip-menu[open] > :not(summary) {
-    transform-origin: top left;
-    transition: opacity var(--dur-pop) var(--ease-out), transform var(--dur-pop) var(--ease-out);
-    @starting-style { opacity: 0; transform: translateY(-4px) scale(.98); }
-  }
-
-  /* ---- 4. Dialogs ------------------------------------------------------------------------- */
+      .post-follow button, .feed-chip-menu summary, .feed-chip-clear, .submit-type-option):active { transform: none; }
+  .event-action, .event-action-tray, .event-action-tray :is(a, button) { transform: none; transition-property: opacity, background-color; }
+  :is(.page-card, .landing-card):hover, :is(.social-card, .explore-grid > *, .landing-card):hover img { transform: none; }
+  .subnav-link::after, :is(.home-tab, .pages-dir-tab)::after { transition: opacity 160ms var(--ease-out); }
   :is(.login-sheet, .legal-dialog, .feed-filter-dialog)[open] {
-    transition: opacity var(--dur-modal) var(--ease-out), transform var(--dur-modal) var(--ease-out);
-    @starting-style { opacity: 0; transform: scale(.96); }
+    transition: opacity 200ms var(--ease-out);
+    @starting-style { opacity: 0; transform: none; }
   }
-  :is(.login-sheet, .legal-dialog, .feed-filter-dialog)[open]::backdrop {
-    transition: opacity var(--dur-modal) var(--ease-out);
-    @starting-style { opacity: 0; }
-  }
-  /* On phones the login sheet and the filter sheet rise from the bottom edge, like a native sheet. */
-  @media (width < 40rem) {
-    :is(.login-sheet, .feed-filter-dialog)[open] {
-      transition: transform 380ms var(--ease-drawer), opacity 200ms var(--ease-out);
-      @starting-style { opacity: 1; transform: translateY(100%); }
-    }
-  }
-
-  /* ---- 5. Page entrance: once, short, and only where a form is the page -------------------- */
-  form:has(.input) { animation: none; }
-  form:is(.form-enter, .event-form) { animation: form-enter 280ms var(--ease-out) both; }
-
-  /* ---- 6. Hover, for real pointers only ---------------------------------------------------- */
-  @media (hover: hover) and (pointer: fine) {
-    .subnav-link:not([aria-current="page"]):hover::after,
-    :is(.home-tab, .pages-dir-tab):not([aria-current="page"]):hover::after {
-      transform: scaleX(1); opacity: .35;
-    }
-    /* Linked cards lift 2px; their pictures zoom a touch inside the frame. */
-    :is(.page-card, .landing-card) { transition: border-color var(--dur-hover) var(--ease-out), transform 220ms var(--ease-out); }
-    :is(.page-card, .landing-card):hover { transform: translateY(-2px); }
-    :is(.social-card-cover img, .explore-grid img, img.landing-card-cover, .social-card-media img.social-card-cover) {
-      transition: transform 500ms var(--ease-out);
-    }
-    :is(.social-card, .explore-grid > *):hover .social-card-cover img,
-    .social-card:hover .social-card-media img.social-card-cover,
-    .landing-card:hover img.landing-card-cover { transform: scale(1.025); }
-    .event-row-all span { transition: transform 200ms var(--ease-out); }
-    .event-row-all:hover span { transform: translateX(3px); }
-  }
-  /* Touch: no hover lift is left behind after a tap. */
-  @media not ((hover: hover) and (pointer: fine)) {
-    :is(.page-card, .landing-card):hover { transform: none; }
-    :is(.social-card, .explore-grid > *, .landing-card):hover img { transform: none; }
-  }
-
-  /* ---- 7. Reduced motion: keep fades and colour, drop every movement ----------------------- */
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { scroll-behavior: auto !important; }
-    :is(.btn-primary, .btn-secondary, .btn-solid, .btn-danger, .home-compose-btn, .social-card-action,
-        .event-action-trigger, .event-action-tray :is(a, button), .app-theme-toggle,
-        .post-follow button, .feed-chip-menu summary, .feed-chip-clear, .submit-type-option):active { transform: none; }
-    .event-action, .event-action-tray, .event-action-tray :is(a, button) { transform: none; transition-property: opacity, background-color; }
-    :is(.page-card, .landing-card):hover, :is(.social-card, .explore-grid > *, .landing-card):hover img { transform: none; }
-    .subnav-link::after, :is(.home-tab, .pages-dir-tab)::after { transition: opacity 160ms var(--ease-out); }
-    :is(.login-sheet, .legal-dialog, .feed-filter-dialog)[open] {
-      transition: opacity 200ms var(--ease-out);
-      @starting-style { opacity: 0; transform: none; }
-    }
-    form:is(.form-enter, .event-form) { animation: none; }
-  }
+  form:is(.form-enter, .event-form) { animation: none; }
 }

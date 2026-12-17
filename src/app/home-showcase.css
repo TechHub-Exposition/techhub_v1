@@ -460,12 +460,9 @@
 }
 
 /* Carry the hero background into the introduction for a continuous transition. */
-.home-discovery { row-gap: 0; }
 .home-discovery > :not(.home-stage):not(.home-about):not(.hero-flow) { margin-block-start: clamp(2rem, 6vw, 6rem); }
 .home-discovery > .home-about { position: relative; z-index: 4; width: 100%; margin: -30svh auto 0; background: #080807; }
 .home-about-inner { width: min(calc(100% - 2 * var(--site-gutter)), 80rem); margin-inline: auto; padding-block: clamp(1.5rem, 3vw, 3rem) clamp(6rem, 10vw, 10rem); text-align: center; }
-.home-about h2 { margin-bottom: clamp(2rem, 4vw, 4rem); color: #d8b47d; font-size: clamp(2.5rem, 6vw, 6rem); font-weight: 500; line-height: 1; letter-spacing: -.04em; text-transform: uppercase; text-wrap: balance; }
-.home-about-text { max-width: 56rem; margin-inline: auto; color: #f7f3ec; font-size: clamp(1.125rem, 1.55vw, 1.625rem); font-weight: 500; line-height: 1.55; letter-spacing: -.015em; text-wrap: pretty; }
 @media (prefers-reduced-motion: reduce) { .home-discovery > .home-about { margin-top: 0; } .home-about-text span { opacity: 1 !important; } }
 
 /* One continuous backdrop sits behind both moments of the hero. */
@@ -515,3 +512,5 @@
   .hero-flow[data-photos-complete="false"] .home-intro h1 .home-wordmark { translate: 0 -50%; }
 }
 @keyframes hero-content-appear { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+.home-about h2 { color: #d8b47d; line-height: 1; text-wrap: balance; margin-bottom: clamp(1.25rem, 2.5vw, 2rem); font-size: clamp(2rem, 4.2vw, 3.5rem); font-weight: 500; letter-spacing: -.035em; text-transform: none; }
+.home-about-text { margin-inline: auto; color: #f7f3ec; letter-spacing: -.015em; text-wrap: pretty; max-width: 44rem; font-size: clamp(1.0625rem, 1.3vw, 1.3125rem); font-weight: 500; line-height: 1.6; }

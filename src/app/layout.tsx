@@ -14,9 +14,6 @@ import "./site-shell.css";
 import "./discovery.css";
 import "./app-shell.css";
 import "./social-feed.css";
-import "./polish.css";
-import "./refine.css";
-import "./frame.css";
 import "./motion.css";
 
 const satoshi = localFont({

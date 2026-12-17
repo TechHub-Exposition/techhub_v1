@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { messages } from "@/lib/messages/en";
-import "../submit/submit-background.css";
 import { AccountNav } from "./account-nav";
 import {
   getCurrentUser,
@@ -23,9 +22,8 @@ export default async function MePage() {
   if (!profile) redirect("/login?next=/me");
   // The age confirmation is collected once, at onboarding (NFR-PRIV-6).
   if (!profile.onboarded) redirect(onboardingPath("/me"));
-  
+
   return (
-    <>
     <div className="submit-page submit-content flex flex-col gap-6">
       <AccountNav />
       <div className="section-head">
@@ -51,6 +49,5 @@ export default async function MePage() {
         </Link>
       </section>
     </div>
-    </>
   );
 }
