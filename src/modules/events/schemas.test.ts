@@ -43,6 +43,24 @@ describe("submitEventSchema", () => {
     },
   );
 
+  it("drops blank social links and keeps filled ones", () => {
+    const r = submitEventSchema.safeParse({
+      ...valid,
+      social_links: { facebook: " https://facebook.com/colomboai ", instagram: "", x: "" },
+    });
+    expect(r.success && r.data.social_links).toEqual({ facebook: "https://facebook.com/colomboai" });
+  });
+
+  it.each([
+    [{ linkedin: "http://linkedin.com/x" }, "social_links.linkedin"],
+    [{ youtube: "javascript:alert(1)" }, "social_links.youtube"],
+    [{ github: `https://github.com/${"a".repeat(300)}` }, "social_links.github"],
+    [{ tiktok: "https://tiktok.com/@x" }, "social_links"],
+  ])("rejects bad social links %j (rule 8, DB CHECK)", (links, path) => {
+    const r = submitEventSchema.safeParse({ ...valid, social_links: links });
+    expect(issuePaths(r)).toContain(path);
+  });
+
   it("rejects a non-https online link", () => {
     const r = submitEventSchema.safeParse({ ...valid, mode: "online", online_url: "http://x.com" });
     expect(issuePaths(r)).toContain("online_url");
