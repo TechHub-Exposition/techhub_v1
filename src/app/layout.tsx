@@ -110,6 +110,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <LegalDialogLink href="/privacy" title={messages.legal.footerPrivacy} doc="privacy" />
                 <LegalDialogLink href="/terms" title={messages.legal.footerTerms} doc="terms" />
                 <LegalDialogLink href="/guidelines" title={messages.legal.footerGuidelines} doc="guidelines" />
+                <Link href="/faq">{messages.nav.faq}</Link>
                 <Link href="/contact">{messages.legal.footerContact}</Link>
               </nav>
             </div>

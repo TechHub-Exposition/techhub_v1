@@ -1,0 +1,23 @@
+/* FR-LEGAL-4: /faq. Accordions are native <details>; the marker is drawn like the rail's Event types chevron. */
+.faq-page { display: flex; flex-direction: column; gap: 2rem; max-width: var(--measure); }
+.faq-page > h1 { padding-block-end: 1.25rem; border-block-end: 1px solid var(--color-line); color: var(--color-fg); font-size: 1.875rem; font-weight: 500; letter-spacing: -.02em; }
+/* Beats the global `.site-main h2:not(...)` size. */
+.site-main .faq-page :is(.faq-section, .faq-contact) > h2 { margin-block-end: .5rem; color: var(--color-fg-subtle); font-size: .8125rem; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
+.faq-item { border-block-end: 1px solid var(--color-line); }
+.faq-item > summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; padding-block: .85rem; cursor: pointer; color: var(--color-fg); font-size: 1rem; font-weight: 500; list-style: none; }
+.faq-item > summary::-webkit-details-marker { display: none; }
+.faq-item > summary::after { content: ""; flex: 0 0 .5rem; height: .5rem; border-right: 1.5px solid var(--color-fg-muted); border-bottom: 1.5px solid var(--color-fg-muted); transform: rotate(45deg); transition: transform 160ms; }
+.faq-item[open] > summary::after { transform: rotate(225deg); }
+.faq-item > summary:hover { color: var(--color-gold-200); }
+.faq-answer { display: grid; gap: .5rem; padding-block-end: 1rem; color: var(--color-fg-soft); font-size: .9375rem; line-height: 1.6; }
+.faq-answer a, .faq-contact a { color: var(--color-gold-400); text-decoration: underline; text-underline-offset: .2em; }
+.faq-answer a:hover, .faq-contact a:hover { color: var(--color-gold-200); }
+.faq-contact { display: grid; gap: .5rem; padding: clamp(1.25rem, 2.4vw, 1.75rem); border: 1px solid var(--color-line); border-radius: 1.125rem; background: var(--color-surface); }
+.faq-contact > p { color: var(--color-fg-soft); font-size: .9375rem; }
+.faq-contact ul { display: grid; gap: .25rem; }
+.faq-contact li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; min-height: 44px; border-block-start: 1px solid var(--color-line); }
+.faq-contact li:first-child { border-block-start: 0; }
+.faq-contact-name { color: var(--color-fg); font-weight: 500; }
+.faq-contact a { font-family: var(--font-mono); font-size: .9375rem; }
+@media (width < 30rem) { .faq-contact li { flex-direction: column; align-items: flex-start; justify-content: center; padding-block: .5rem; } }
+@media (prefers-reduced-motion: reduce) { .faq-item > summary::after { transition: none; } }

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { messages } from "@/lib/messages/en";
 
-type IconName = "home" | "explore" | "calendar" | "search" | "pages" | "profile";
+type IconName = "home" | "explore" | "calendar" | "search" | "pages" | "profile" | "faq";
 
 const ICONS: Record<IconName, ReactNode> = {
   home: <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /><path d="M9 21v-7h6v7" /></>,
@@ -14,6 +14,7 @@ const ICONS: Record<IconName, ReactNode> = {
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
   pages: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 13h8M8 16h5" /></>,
   profile: <><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></>,
+  faq: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.6M12 16.8v.01" /></>,
 };
 
 export function NavIcon({ name, className = "app-nav-icon" }: { name: IconName; className?: string }) {
@@ -32,13 +33,14 @@ const eventTypes = [
   { slug: "exhibitions", label: messages.nav.eventTypes.exhibitions, path: "M4 5h16v14H4z M7 16l4-4 3 3 2-2 3 3 M9 9h.01" },
 ] as const;
 
-type Section = "home" | "explore" | "calendar" | "search" | "pages" | "profile" | null;
+type Section = "home" | "explore" | "calendar" | "search" | "pages" | "profile" | "faq" | null;
 
 function sectionFor(pathname: string): Section {
   if (pathname === "/") return "home";
   if (pathname === "/explore") return "explore";
   if (pathname === "/calendar" || pathname.startsWith("/calendar/")) return "calendar";
   if (pathname === "/search") return "search";
+  if (pathname === "/faq") return "faq";
   if (pathname === "/pages" || pathname.startsWith("/p/")) return "pages";
   if (pathname === "/me" || pathname.startsWith("/me/") || pathname.startsWith("/u/")) return "profile";
   return null;
@@ -77,6 +79,9 @@ export function SiteRail({ profile, homeBadge }: { profile: ReactNode; homeBadge
         <NavIcon name="pages" /><span className="app-rail-label">{messages.nav.pages}</span>
       </Link>
       <div className="app-rail-link-slot" data-current={section === "profile" || undefined}>{profile}</div>
+      <Link className="app-rail-link" href="/faq" prefetch={false} aria-current={current("faq")} title={messages.nav.faq}>
+        <NavIcon name="faq" /><span className="app-rail-label">{messages.nav.faq}</span>
+      </Link>
       <details className="app-rail-categories" open>
         <summary className="app-rail-heading">{messages.nav.eventTypesHeading}</summary>
       <div className="app-rail-types">
