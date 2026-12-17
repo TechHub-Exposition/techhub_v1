@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Avatar } from "@/lib/avatar";
+import { avatarInitials } from "@/lib/avatar";
 import { canonicalUrl } from "@/lib/canonical";
 import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
@@ -9,6 +9,23 @@ import { FollowButton, listApprovedPages, listFollowedPageIds, PAGE_TYPES } from
 import "./pages.css";
 
 const p = messages.pages;
+
+/** Card band tones, taken in turn so neighbouring cards never share one. */
+const HOST_TONES = ["gold", "ink", "champagne", "bronze", "cream"] as const;
+
+/** The host's mark: its logo, or its initials. Decorative; the name sits beside it. */
+function HostMark({ name, logoUrl }: { name: string; logoUrl: string | null }) {
+  return (
+    <span className="host-mark" aria-hidden="true">
+      {logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- images.unoptimized; decorative
+        <img src={logoUrl} alt="" width={64} height={64} loading="lazy" />
+      ) : (
+        <span className="host-mark-initials">{avatarInitials(name)}</span>
+      )}
+    </span>
+  );
+}
 
 type PagesSearchParams = Promise<{ type?: string; city?: string; tab?: string }>;
 
@@ -107,15 +124,16 @@ export default async function PagesDirectoryPage({
         </p>
       ) : (
         <div className="pages-dir-grid">
-          {pages.map((page) => (
-            <article key={page.id} className="page-card">
+          {pages.map((page, index) => (
+            <article key={page.id} className="page-card" data-tone={HOST_TONES[index % HOST_TONES.length]} data-type={page.type}>
               <div className="page-card-banner" aria-hidden="true">
+                <span className="host-mark-motif" />
                 {/* eslint-disable-next-line @next/next/no-img-element -- images.unoptimized; decorative */}
                 {page.bannerPath && <img src={storagePublicUrl(page.bannerPath)} alt="" width={600} height={150} loading="lazy" />}
               </div>
               <div className="page-card-body">
                 <Link href={`/p/${page.handle}`} prefetch={false} tabIndex={-1} aria-hidden="true" className="page-card-logo">
-                  <Avatar src={page.logoPath ? storagePublicUrl(page.logoPath) : null} name={page.name} size={56} />
+                  <HostMark name={page.name} logoUrl={page.logoPath ? storagePublicUrl(page.logoPath) : null} />
                 </Link>
                 <h2 className="page-card-name">
                   <Link href={`/p/${page.handle}`} prefetch={false}>{page.name}</Link>

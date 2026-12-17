@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { messages } from "@/lib/messages/en";
 import { getCurrentUser, getMyOrganiserRequest, getPublishingRights, OrganiserRequestForm } from "@/modules/identity";
+import { AccountNav } from "../account-nav";
 
 const o = messages.organiser;
 
@@ -16,7 +17,8 @@ export default async function OrganiserRequestPage() {
   const canCreate = rights.isAdmin || rights.isOrganiser;
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
+      <AccountNav />
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold text-fg">{o.heading}</h1>
         <p className="text-fg-muted">{o.intro}</p>

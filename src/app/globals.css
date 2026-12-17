@@ -124,7 +124,7 @@
  * Dark islands: the sidebar rail and the event page hero stay dark in light mode. Same values as
  * @theme above; keep the two in sync.
  */
-:root[data-theme="light"] :is(.app-rail, .event-detail-header, .event-fact:nth-child(-n+2), .event-sidebar-registration) {
+:root[data-theme="light"] :is(.app-rail, .event-sidebar-registration) {
   color-scheme: dark;
   color: var(--color-fg-body);
   --color-bg: #0c0c0c;
@@ -154,9 +154,9 @@
 :root[data-theme="light"] .theme-toggle-sun, :root:not([data-theme="light"]) .theme-toggle-moon { display: none; }
 
 .event-empty-state { display: flex; min-height: 16rem; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; padding: 2.5rem 1.5rem; border: 1px solid var(--color-line); border-radius: 1.25rem; background: var(--color-surface); text-align: center; }
-.event-empty-state h2 { color: var(--color-fg); font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
+.event-empty-state h2 { color: var(--color-fg); font-size: 1.35rem; font-weight: 500; line-height: 1.2; }
 .event-empty-state p { max-width: 32ch; color: var(--color-fg-muted); line-height: 1.5; }
-.event-empty-state a { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; margin-top: .5rem; padding: .65rem 1.25rem; border-radius: 999px; background: var(--color-fg); color: var(--color-bg); font-size: .875rem; font-weight: 700; }
+.event-empty-state a { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; margin-top: .5rem; padding: .65rem 1.25rem; border-radius: 999px; background: var(--color-fg); color: var(--color-bg); font-size: .875rem; font-weight: 500; }
 .event-empty-state a:hover { opacity: .8; }
 .event-empty-state a:focus-visible { outline: 2px solid var(--color-gold-400); outline-offset: 3px; }
 

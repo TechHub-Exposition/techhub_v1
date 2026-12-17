@@ -111,6 +111,7 @@ export const messages = {
   me: {
     title: "Me",
     viewProfile: "View public profile",
+    profileTab: "Profile",
     mySubmissions: "My submissions",
     myPages: "My pages",
     organiser: "Organiser account",
@@ -607,7 +608,7 @@ export const messages = {
     titleLead: "Tech Hub",
     wordmarkTech: "TECH",
     wordmarkHub: "HUB",
-    titlePlace: "Tech Events in Sri Lanka.",
+    titlePlace: "Tech events in Sri Lanka.",
     introduction: "Find your next meetup, workshop, hackathon, or conference.",
     explore: "Explore events",
     upcoming: "Upcoming events",

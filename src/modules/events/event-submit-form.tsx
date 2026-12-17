@@ -472,7 +472,7 @@ export function EventSubmitForm({
 
       <fieldset>
         <legend className="text-sm font-semibold text-fg">{f.topics}</legend>
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="flex flex-wrap gap-2">
           {lookups.topics.map((t, index) => (
             <label key={t.slug} className="chip flex items-center gap-1.5">
               <input id={index === 0 ? "topics" : undefined} type="checkbox" checked={form.topics.includes(t.slug)} onChange={() => toggleTopic(t.slug)} />

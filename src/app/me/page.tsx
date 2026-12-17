@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { messages } from "@/lib/messages/en";
-import { SubmitBackground } from "../submit/submit-background";
 import "../submit/submit-background.css";
+import { AccountNav } from "./account-nav";
 import {
   getCurrentUser,
   getMyProfile,
   getProfileOptions,
-  isCurrentUserAdmin,
   onboardingPath,
   ProfileEditor,
   signOut,
@@ -24,35 +23,18 @@ export default async function MePage() {
   if (!profile) redirect("/login?next=/me");
   // The age confirmation is collected once, at onboarding (NFR-PRIV-6).
   if (!profile.onboarded) redirect(onboardingPath("/me"));
-  const isAdmin = await isCurrentUserAdmin();
-
+  
   return (
     <>
-    <SubmitBackground />
     <div className="submit-page submit-content flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <AccountNav />
+      <div className="section-head">
         <h1 className="text-3xl font-bold text-fg" data-testid="me-name">
           {messages.profileForm.editTitle}
         </h1>
-        <nav className="profile-actions flex flex-wrap gap-2">
-          <Link href="/me/submissions" className="btn-secondary">
-            {messages.me.mySubmissions}
-          </Link>
-          <Link href="/me/pages" className="btn-secondary">
-            {messages.me.myPages}
-          </Link>
-          <Link href="/me/organiser" className="btn-secondary">
-            {messages.me.organiser}
-          </Link>
-          <Link href={`/u/${profile.handle}`} className="btn-secondary">
-            {messages.me.viewProfile}
-          </Link>
-          {isAdmin && (
-            <Link href="/admin" className="btn-secondary" data-testid="admin-link">
-              {messages.admin.navTitle}
-            </Link>
-          )}
-        </nav>
+        <Link href={`/u/${profile.handle}`} className="section-head-link">
+          {messages.me.viewProfile}
+        </Link>
       </div>
       <ProfileEditor profile={profile} options={options} />
       <form action={signOut}>

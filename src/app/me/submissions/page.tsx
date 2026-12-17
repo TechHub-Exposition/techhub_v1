@@ -19,6 +19,7 @@ import {
   TransferInbox,
   TransferMovedList,
 } from "@/modules/pages";
+import { AccountNav } from "../account-nav";
 
 export const metadata: Metadata = { title: messages.submissions.title, robots: { index: false } };
 
@@ -46,6 +47,7 @@ export default async function MySubmissionsPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <AccountNav />
       <h1 className="text-3xl font-bold text-fg">{messages.submissions.title}</h1>
       <TransferInbox transfers={incomingTransfers} />
       <TransferMovedList transfers={movedTransfers} />
@@ -61,7 +63,7 @@ export default async function MySubmissionsPage() {
           {submissions.map((s) => {
             const live = s.status === "approved" || s.status === "cancelled";
             return (
-              <li key={s.slug} className="card flex flex-col gap-3 !p-5" data-testid="submission">
+              <li key={s.slug} className="card flex flex-col gap-3" data-testid="submission">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <Link href={live ? eventPath(s.slug) : eventPreviewPath(s.slug)} className="font-medium text-fg hover:underline">
                     {s.title}

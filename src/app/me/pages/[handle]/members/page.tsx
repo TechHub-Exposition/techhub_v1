@@ -19,7 +19,7 @@ export default async function ManagePageMembersPage({
   if (!page) notFound();
 
   return (
-    <div className="wrap flex flex-col gap-6 py-8">
+    <div className="page-column flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold text-fg">
           {page.name} — {messages.pageMembers.heading}

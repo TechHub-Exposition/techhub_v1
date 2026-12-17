@@ -11,6 +11,7 @@ import {
   type MyPageWithStatus,
 } from "@/modules/pages";
 import { getCurrentUser, getMyOrganiserRequest, getPublishingRights, PublishingNotice } from "@/modules/identity";
+import { AccountNav } from "../account-nav";
 
 export const metadata: Metadata = { title: messages.pageCreate.myPagesHeading, robots: { index: false } };
 
@@ -42,6 +43,7 @@ export default async function MyPagesPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <AccountNav />
       <h1 className="text-3xl font-bold text-fg">{messages.pageCreate.myPagesHeading}</h1>
 
       {pages.length === 0 ? (

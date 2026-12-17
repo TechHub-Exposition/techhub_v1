@@ -1,0 +1,262 @@
+/*
+ * Frame pass (December 2026): one frame, one grid, one spacing scale, one type scale.
+ * Same structure and theme. Loaded after refine.css; rules sit under :root like the files before it.
+ *
+ *   Frame   one content column, 80rem at most, gutter 24px on phones to 48px on wide screens.
+ *           Every page starts on its left line. Splits use a 12-column grid with 24px gutters and
+ *           always open the side column on column 9.
+ *   Space   8 / 12 / 16 / 24 / 32 / 48 / 64. Page top 48, sections 32 (48 between hairline
+ *           sections), heading to its content 16.
+ *   Type    page title 32-44, section title 20-24, post title 17-20, body 16, small 14, labels 13.
+ *           Weights 400 and 500 only. Nothing smaller than 13px.
+ */
+:root {
+  --gut: clamp(1.5rem, 3.34vw, 3rem);
+  --sp-1: .5rem; --sp-2: .75rem; --sp-3: 1rem; --sp-4: 1.5rem; --sp-5: 2rem; --sp-6: 3rem; --sp-7: 4rem;
+  --col-gap: 1.5rem;
+  --measure: 46rem;
+  --page-title: clamp(2rem, 1.35rem + 1.75vw, 2.75rem);
+  --t-h2: clamp(1.25rem, 1.05rem + .55vw, 1.5rem);
+  --t-card: clamp(1.0625rem, 1rem + .3vw, 1.25rem);
+
+  /* Tailwind utilities read these: .text-xs becomes 13px, bold and semibold become 500. */
+  --text-xs: .8125rem;
+  --text-xs--line-height: 1.5;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 500;
+  --font-weight-extrabold: 500;
+  --font-weight-black: 500;
+
+  /* ---- 1. The frame ---------------------------------------------------------------------- */
+  .site-wrap, .site-main { --site-gutter: var(--gut); }
+  .site-main { padding-block: var(--sp-6) var(--sp-7); }
+  .site-main:has(> .home-discovery) { padding-block-start: var(--sp-6); }
+  .site-main:has(> .home-discovery .home-stage) { padding-block-start: 0; }
+  .home-discovery { gap: var(--sp-6); }
+  .home-social { padding-top: 0; }
+
+  /* Every page sits on the frame's left line; nothing is centred in the leftover space. */
+  .site-main > :not(.discovery, .login-page) { width: 100%; max-width: none; margin-inline: 0; }
+  .site-main > :has(> .section-head > .subnav) { max-width: none; }
+  .site-main > [class*="max-w-"]:not(.text-center) { max-width: var(--measure); }
+  /* A page that is itself a card (onboarding, guidelines) opens on the frame like every other page. */
+  .site-main > .card.card:not(.submit-type-option, li.card) { padding-block-start: 0; border-block-start: 0; }
+  .site-main > .event-detail-layout { max-width: none; }
+
+  /* The top bar shares the frame's lines. */
+  .app-topbar { padding-inline: max(var(--gut), calc((100% - 80rem) / 2)); }
+
+  /* Forms and reading pages: the tabs run the full frame, the content keeps an 8-column measure. */
+  .site-main > :has(> .subnav) > :not(.subnav),
+  .site-main > .page-column > :not(.subnav),
+  .site-main > .submit-page:not(.public-profile) > :not(.section-head, .subnav),
+  .site-main > .legal-page > * { max-width: var(--measure); }
+  .site-main .prose, .legal-page p, .legal-page li { max-width: 62ch; }
+
+  /* The event article opens on its host row, level with the side column. */
+  .site-main .event-detail > header.card.event-detail-header { padding-block-start: 0; border-block-start: 0; }
+
+  /* The submit type picker opens on the frame like every page: left line, same top, measure wide. */
+  .site-main:has(.submit-type-picker) { display: block; padding-block: var(--sp-6) var(--sp-7); }
+  .site-main > .submit-page:has(.submit-type-picker) { width: 100%; max-width: var(--measure); margin-inline: 0; }
+  .submit-page:has(.submit-type-picker) .submit-heading, .submit-type-legend { text-align: start; }
+  .submit-type-legend { margin-bottom: var(--sp-3); color: var(--color-fg-muted); font-size: .875rem; font-weight: 500; }
+  .submit-type-grid { gap: var(--sp-2); }
+  .submit-type-grid .submit-type-option { justify-content: flex-start; padding-inline: 1.25rem; text-align: start; }
+
+  /* ---- 2. Vertical rhythm ------------------------------------------------------------------ */
+  :is(.explore, .pages-dir, .cal, .landing, .public-profile, .submit-page, .discovery-results, .page-column),
+  .site-main > .flex-col { gap: var(--sp-5); }
+  .site-main .flex-col > .card:not(.submit-type-option) + .card { margin-block-start: var(--sp-3); }
+  .site-main .card:not(.submit-type-option, .event-form, li.card) { padding-block-start: var(--sp-5); gap: var(--sp-4); }
+  .site-main li.card:not(.submit-type-option) { padding-block: 1.25rem; }
+  .site-main > .legal-page.card:not(li.card) { padding: 0; border: 0; background: none; gap: var(--sp-3); }
+  .explore { gap: var(--sp-6); }
+  .explore-section { gap: var(--sp-3); }
+  .pages-dir { gap: var(--sp-4); }
+  .section-head { align-items: center; }
+  .section-head:has(> .subnav) { gap: var(--sp-5); }
+  :is(.explore-head, .pages-dir-head, .cal-head, .landing > header) p { margin-top: var(--sp-2); }
+
+  /* Tabs stay on one line and scroll sideways on narrow screens, never wrap. */
+  :is(.home-tabs, .pages-dir-tabs) { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  :is(.home-tabs, .pages-dir-tabs) > * { flex: none; grid-column: auto; }
+  @media (width < 48rem) {
+    .explore-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--gut)); padding-inline: var(--gut); }
+    .explore-chips > * { flex: none; }
+  }
+
+  /* ---- 3. The grid --------------------------------------------------------------------- */
+  @media (width >= 72rem) {
+    .home-social { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); justify-content: stretch; }
+    .home-social-main { grid-column: 1 / span 7; }
+    .home-social-aside { grid-column: 9 / span 4; }
+    .cal-layout { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); }
+    .cal-layout > :first-child { grid-column: 1 / span 8; }
+    .cal-layout > :nth-child(2) { grid-column: 9 / span 4; }
+  }
+  @media (width < 72rem) {
+    .home-social { grid-template-columns: minmax(0, var(--measure)); justify-content: start; }
+  }
+  @media (width >= 64rem) {
+    .event-detail-layout { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); row-gap: var(--sp-5); }
+    .event-detail-layout > .event-detail { grid-column: 1 / span 8; }
+    .event-detail-layout > .event-detail-sidebar { grid-column: 9 / span 4; }
+  }
+  @media (width >= 72rem) {
+    .event-detail-layout > .event-detail { grid-column: 1 / span 7; }
+  }
+  @media (width >= 48rem) {
+    .explore-grid { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--sp-5) var(--col-gap); }
+    .pages-dir-grid { gap: 0 var(--col-gap); }
+  }
+
+  .site-footer { margin-block-start: 0; }
+
+  /* Footer on the same 12 columns: the statement on 1-6, the lists from column 9. */
+  @media (width >= 48rem) {
+    .site-footer-inner { grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); }
+    .site-footer-statement { grid-column: 1 / span 6; }
+    .site-footer-inner > nav:nth-of-type(1) { grid-column: 9 / span 2; }
+    .site-footer-inner > nav:nth-of-type(2) { grid-column: 11 / span 2; }
+  }
+
+  /* ---- 4. One type scale ------------------------------------------------------------------- */
+  :is(.home-social-heading, .explore-head, .cal-head, .pages-dir-head) h1,
+  .site-main h1:not(.event-detail-header-content h1, #login-heading, .about-title) {
+    font-size: var(--page-title);
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -.035em;
+  }
+  .site-main h2:not(.home-panel h2, .event-sidebar-panel h2, .eyebrow, .feed-filter-form h2, .sr-only, [class*="text-sm"], [class*="text-xs"], .social-card h2, .social-card-title, .page-card-name) {
+    font-size: var(--t-h2);
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -.025em;
+  }
+  .site-main .card:not(.submit-type-option) > h2:first-child:not(.eyebrow, .sr-only, [class*="text-sm"], [class*="text-xs"]) { font-size: var(--t-h2); letter-spacing: -.025em; }
+  .site-main :is(.social-card-title, .social-card h2, .social-card h3) { font-size: var(--t-card); font-weight: 500; line-height: 1.25; letter-spacing: -.02em; }
+  .explore-grid :is(.social-card-title, .social-card h2, .social-card h3) { font-size: 1.0625rem; }
+  .social-post-text { font-size: 1rem; line-height: 1.6; }
+  .site-main :is(strong, b, th) { font-weight: 500; }
+  .event-poster-meta { font-size: clamp(.8125rem, 2.5cqi, .9375rem); }
+  /* Small posters keep only the title: the type and date already sit beside them. */
+  @container (width < 24rem) {
+    .event-poster-meta { display: none; }
+    .event-detail-poster .event-poster-meta { display: flex; }
+  }
+  .eyebrow { font-size: .8125rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+
+  /* Admin numbers: open stats, a label over a large figure, no boxes. */
+  .site-main section.grid > a.rounded-xl.border { padding: var(--sp-3) 0 0; border: 0; border-block-start: 1px solid var(--color-line); border-radius: 0; background: none; }
+
+  .site-main section.grid > a.rounded-xl.border strong.text-2xl { display: block; margin-top: var(--sp-1); font-size: clamp(2rem, 1.6rem + 1vw, 2.5rem); font-weight: 400; line-height: 1; letter-spacing: -.03em; }
+  .site-main > :has(> .section-head > .subnav) :is(form.card, .card > p, section > p):not(:has(table, ul)) { max-width: var(--measure); }
+  /* A one-field form with a hint under the field: the button lines up with the field, not the hint. */
+  .site-main form.items-end:has(> div > .input + p) { align-items: flex-start; }
+  .site-main form.items-end:has(> div > .input + p) > button { margin-top: calc(1.25rem + .375rem); }
+
+  /* ---- 6. Pages directory: one quiet filter bar and an index of hosts -------------------- */
+  .pages-dir { gap: 0; }
+  .pages-dir-head { align-items: last baseline; margin-block-end: var(--sp-5); }
+  .pages-dir-manage { min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--color-gold-200); font-size: .875rem; font-weight: 500; }
+  .pages-dir-manage:is(:hover, :focus-visible) { border: 0; background: none; color: var(--color-gold-50); text-decoration: underline; text-underline-offset: .3em; }
+  /* Tabs and filters read as one bar: tabs on the hairline, type words and city beneath. */
+  .pages-dir-filters { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: var(--sp-4); padding-block: var(--sp-3) var(--sp-4); }
+  .pages-dir-chips { flex: 1 1 auto; gap: 0 var(--sp-4); }
+  .pages-dir-chip { color: var(--color-fg-muted); font-size: .875rem; }
+  .pages-dir-city { flex: none; align-items: center; gap: var(--sp-3); }
+  .pages-dir-city label { display: flex; align-items: center; }
+  .pages-dir-city .input {
+    height: 40px; min-height: 40px; width: auto; padding: 0 1.75rem 0 0; line-height: 40px; border: 0; border-radius: 0; background-color: transparent;
+    color: var(--color-fg-muted); font-size: .875rem; box-shadow: none; cursor: pointer;
+  }
+  .pages-dir-city .input:is(:hover, :focus-visible) { color: var(--color-fg); }
+  .pages-dir-city-go { min-height: 40px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--color-gold-200); font-size: .875rem; font-weight: 500; }
+  .pages-dir-city-go:is(:hover, :focus-visible) { border: 0; background: none; color: var(--color-gold-50); text-decoration: underline; text-underline-offset: .3em; }
+
+  /* Each host is a card with its own colour band (tones in turn) and a pattern for its kind, so cards tell apart at a glance. */
+  .pages-dir-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--col-gap); margin: 0; border: 0; }
+  @media (width >= 64rem) { .pages-dir-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .page-card {
+    --m-bg: #171512; --m-fg: #e8c896; --m-line: rgb(232 200 150 / .36);
+    display: flex; flex-direction: column; overflow: hidden; padding: 0;
+    border: 1px solid var(--color-line); border-radius: 1rem; background: var(--color-surface);
+    transition: border-color 180ms var(--ease-out), transform 200ms var(--ease-out);
+  }
+  .page-card[data-tone="bronze"] { --m-bg: #46331f; --m-fg: #f5e6c8; --m-line: rgb(245 230 200 / .28); }
+  .page-card[data-tone="gold"] { --m-bg: #b8904f; --m-fg: #1b1610; --m-line: rgb(27 22 16 / .24); }
+  .page-card[data-tone="champagne"] { --m-bg: #e3c28d; --m-fg: #1b1610; --m-line: rgb(27 22 16 / .22); }
+  .page-card[data-tone="cream"] { --m-bg: #f3e7cf; --m-fg: #46331f; --m-line: rgb(70 51 31 / .2); }
+  .page-card:hover { border-color: var(--color-line-strong); }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) { .page-card:hover { transform: translateY(-2px); } }
+  .page-card-banner { position: relative; display: block; height: 5.5rem; overflow: hidden; isolation: isolate; background: var(--m-bg); }
+  .page-card-banner img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; }
+  .host-mark-motif { position: absolute; inset: 0; mask-image: linear-gradient(110deg, transparent 30%, #000 75%); }
+  .page-card[data-type="university_club"] .host-mark-motif { background: repeating-radial-gradient(circle at 100% 0, transparent 0 9px, var(--m-line) 9px 10px); }
+  .page-card[data-type="company"] .host-mark-motif { background: linear-gradient(var(--m-line) 1px, transparent 1px) 0 0 / 14px 14px, linear-gradient(90deg, var(--m-line) 1px, transparent 1px) 0 0 / 14px 14px; }
+  .page-card[data-type="community"] .host-mark-motif { background: repeating-linear-gradient(-45deg, var(--m-line) 0 1px, transparent 1px 9px); }
+  .page-card[data-type="event_series"] .host-mark-motif { background: repeating-linear-gradient(90deg, var(--m-line) 0 3px, transparent 3px 12px); }
+  .page-card-body { display: flex; flex: 1; flex-direction: column; gap: .25rem; padding: 0 1.25rem 1.25rem; }
+  .page-card-logo { position: relative; z-index: 2; display: block; width: 3.5rem; height: 3.5rem; margin: -1.75rem 0 0; border-radius: .875rem; box-shadow: 0 0 0 3px var(--color-surface); }
+  .host-mark { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: inherit; background: var(--color-surface-2); color: var(--color-gold-200); }
+  .host-mark-initials { font-size: 1.125rem; font-weight: 500; letter-spacing: -.01em; line-height: 1; }
+  .host-mark img { width: 100%; height: 100%; object-fit: cover; }
+  .site-main h2.page-card-name { margin: .875rem 0 0; font-size: 1.0625rem; line-height: 1.35; letter-spacing: -.01em; }
+  .page-card-name a { display: -webkit-box; overflow: hidden; white-space: normal; text-overflow: clip; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .page-card-meta { font-size: .875rem; }
+  .page-card-bio { display: none; }
+  .page-card-upcoming { margin-top: .125rem; font-size: .8125rem; }
+  .page-card-follow { margin-top: auto; padding-top: 1rem; }
+  .page-card-follow > div { flex-wrap: nowrap; justify-content: space-between; gap: var(--sp-3); }
+  .page-card-follow .text-sm.text-fg-muted { font-size: .8125rem; white-space: nowrap; }
+  @media (width < 40rem) {
+    .pages-dir-filters { flex-wrap: wrap; row-gap: 0; }
+    .pages-dir-chips { flex-basis: 100%; overflow-x: auto; margin-inline: calc(-1 * var(--gut)); padding-inline: var(--gut); }
+  }
+
+  /* ---- 7. Landing pages (event type, institution, city): each event is its own card ------ */
+  .landing-rows.landing-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--col-gap); margin-top: var(--sp-4); }
+  .landing-rows.landing-cards > li { padding: 0; border: 0; }
+  .landing-rows.landing-cards > li + li { border: 0; }
+  .landing-card {
+    display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--color-line); border-radius: 1rem;
+    background: var(--color-surface); transition: border-color 180ms var(--ease-out), transform 200ms var(--ease-out);
+  }
+  .landing-card:hover { border-color: var(--color-line-strong); }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .landing-card:hover { transform: translateY(-2px); }
+    .landing-card:hover img.landing-card-cover { transform: scale(1.025); }
+  }
+  .landing-card-media { position: relative; display: block; aspect-ratio: 16 / 10; overflow: hidden; background: #100f0e; }
+  .landing-card-cover, .landing-card-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; }
+  img.landing-card-cover { object-fit: contain; transition: transform 420ms var(--ease-out); }
+  .landing-card-backdrop { object-fit: cover; filter: blur(16px); opacity: .45; }
+  .landing-card-body { display: flex; flex: 1; flex-direction: column; gap: .25rem; padding: 1rem 1.25rem 1.25rem; }
+  .landing-card-title { font-size: 1.0625rem; font-weight: 500; line-height: 1.3; letter-spacing: -.01em; }
+  .landing-card-title a { color: var(--color-fg); font-weight: 500; }
+  .landing-card-title a:is(:hover, :focus-visible) { color: var(--color-gold-200); }
+  .landing-card-when { margin-top: .25rem; color: var(--color-fg-soft); font-size: .875rem; }
+  .landing-card-place { color: var(--color-fg-muted); font-size: .875rem; }
+  .landing-card-host { display: flex; align-items: center; gap: .375rem; margin-top: auto; padding-top: .875rem; color: var(--color-fg-muted); font-size: .8125rem; }
+  /* A poster already carries the title, so the heading under it is kept for screen readers only. */
+  .landing-card:has(.event-poster) .landing-card-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .landing-card:has(.event-poster) .landing-card-when { margin-top: 0; }
+  /* Past events: the same cards, quieter. */
+  .landing > section:last-of-type .landing-card-media { opacity: .8; }
+  @media (width < 40rem) { .landing-rows.landing-cards { grid-template-columns: minmax(0, 1fr); } }
+
+  /* ---- 5. Pointer feedback ----------------------------------------------------------------- */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    :is(.btn-primary, .btn-secondary, .btn-solid):not(:disabled):hover { transform: translateY(-1px); }
+    :is(.btn-primary, .btn-secondary, .btn-solid, .btn-danger):not(:disabled):active { transform: translateY(0) scale(.98); }
+    :is(.site-footer-inner nav a, .section-head-link, .home-panel-more, .landing-links a, .event-row-header a) {
+      text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: .3em;
+      text-decoration-color: transparent; transition: text-decoration-color 180ms var(--ease-out), color 160ms var(--ease-out);
+    }
+    :is(.site-footer-inner nav a, .section-head-link, .home-panel-more, .landing-links a, .event-row-header a):hover { text-decoration-color: currentColor; }
+    .social-card-cover img, .explore-grid img { transition: transform 420ms var(--ease-out); }
+    :is(.social-card, .explore-grid > *):hover .social-card-cover img { transform: scale(1.025); }
+  }
+}

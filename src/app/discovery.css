@@ -9,7 +9,7 @@
   border-radius: 999px;
   padding-inline: 1.2rem;
   font-size: .89rem;
-  font-weight: 680;
+  font-weight: 500;
   transition: background-color 170ms, border-color 170ms, transform 170ms;
 }
 
@@ -42,14 +42,14 @@
   color: var(--color-gold-50);
   font-size: clamp(1.95rem, 4.1vw, 3.5rem);
   line-height: 1.02;
-  font-weight: 800;
+  font-weight: 500;
   letter-spacing: -.055em;
 }
 
 .feed-heading > span {
   color: var(--color-fg-muted);
   font-family: var(--font-mono);
-  font-size: .73rem;
+  font-size: .8125rem;
   letter-spacing: .03em;
 }
 
@@ -74,7 +74,7 @@
   background: var(--color-surface);
   color: var(--color-fg-body);
   font-size: .82rem;
-  font-weight: 600;
+  font-weight: 500;
   transition: color 170ms, background-color 170ms, border-color 170ms;
 }
 
@@ -118,7 +118,7 @@
 
 .weekend-panel h3 {
   color: var(--color-gold-50);
-  font-weight: 750;
+  font-weight: 500;
 }
 
 .weekend-panel p,
