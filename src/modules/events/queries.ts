@@ -176,6 +176,8 @@ export type RawCardRow = {
   title: string;
   starts_at: string;
   auto_approved: boolean;
+  /** Admin posted it without a host page (events.added_by_techhub, trigger-derived). */
+  added_by_techhub?: boolean;
   host_page: { name: string; verified: boolean; added_by_techhub: boolean } | null;
   submitter: { display_name: string | null; verified: boolean } | null;
 };
@@ -229,6 +231,7 @@ type RawDetailRow = {
   status: "pending" | "approved" | "rejected";
   cancelled_at: string | null;
   approved_at: string | null;
+  added_by_techhub?: boolean;
   event_type: { name: string; schema_org_type: string } | null;
   host_page: { id: string; handle: string; name: string; verified: boolean; logo_path: string | null; added_by_techhub: boolean } | null;
   submitter: { handle: string | null; display_name: string | null; verified: boolean; avatar_url: string | null } | null;
@@ -237,7 +240,7 @@ type RawDetailRow = {
 };
 
 const DETAIL_SELECT =
-  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, previous_starts_at, previous_mode, mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, approved_at, event_type:event_types(name, schema_org_type), host_page:pages(id, handle, name, verified, logo_path, added_by_techhub), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified, avatar_url), institution:institutions(name, slug), city_row:cities(name)";
+  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, previous_starts_at, previous_mode, mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, approved_at, added_by_techhub, event_type:event_types(name, schema_org_type), host_page:pages(id, handle, name, verified, logo_path, added_by_techhub), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified, avatar_url), institution:institutions(name, slug), city_row:cities(name)";
 
 async function resolveLookupLabels(
   supabase: ReturnType<typeof createPublicClient>,
@@ -432,7 +435,7 @@ function mapDetailRow(
     hostHandle,
     hostIsPage,
     hostVerified,
-    addedByTechhub: Boolean(row.host_page?.added_by_techhub),
+    addedByTechhub: addedByTechhub(row),
     hostPageId: row.host_page?.id ?? null,
     hostLogoPath: row.host_page?.logo_path ?? null,
     hostAvatarUrl: row.host_page ? null : row.submitter?.avatar_url ?? null,
@@ -445,11 +448,19 @@ function mapDetailRow(
   };
 }
 
+/**
+ * FR-PAGE-6, OI-8: "Added by Techhub" when the host page is a seeded page Techhub still runs, or
+ * when an admin posted the event without a page. Both flags are DB-derived, never client-set.
+ */
+function addedByTechhub(row: { added_by_techhub?: boolean; host_page: { added_by_techhub: boolean } | null }): boolean {
+  return row.host_page ? Boolean(row.host_page.added_by_techhub) : Boolean(row.added_by_techhub);
+}
+
 /** Shared by the feed and the landing pages so both show the same host and verified state. */
 export const EVENT_CARD_SELECT =
-  "slug, title, starts_at, auto_approved, host_page:pages(name, verified, added_by_techhub), submitter:profiles!events_submitted_by_fkey(display_name, verified)";
+  "slug, title, starts_at, auto_approved, added_by_techhub, host_page:pages(name, verified, added_by_techhub), submitter:profiles!events_submitted_by_fkey(display_name, verified)";
 
-const FEED_CARD_SELECT = "id, registration_mode, slug, title, summary, starts_at, auto_approved, host_page:pages(id, handle, name, verified, logo_path, added_by_techhub), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified, avatar_url), ends_at, type, subtype, tags, city, mode, price_lkr, cover_path, event_type:event_types(name), event_subtype:event_subtypes!events_subtype_fk(name), event_city:cities(name), comments(id)";
+const FEED_CARD_SELECT = "id, registration_mode, slug, title, summary, starts_at, auto_approved, added_by_techhub, host_page:pages(id, handle, name, verified, logo_path, added_by_techhub), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified, avatar_url), ends_at, type, subtype, tags, city, mode, price_lkr, cover_path, event_type:event_types(name), event_subtype:event_subtypes!events_subtype_fk(name), event_city:cities(name), comments(id)";
 /** Cards show "99+" past this; keeps the embedded comment ids small. */
 const CARD_COMMENT_CAP = 100;
 
@@ -524,7 +535,7 @@ export function mapCardRow(row: RawCardRow): EventSummary {
     startsAt: row.starts_at,
     hostName,
     hostVerified,
-    addedByTechhub: Boolean(row.host_page?.added_by_techhub),
+    addedByTechhub: addedByTechhub(row),
     autoApproved: Boolean(row.auto_approved),
   };
 }
