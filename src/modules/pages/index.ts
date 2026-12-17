@@ -5,6 +5,7 @@
 export {
   getPageFollowerCount,
   getPageManageInfo,
+  getPageProposal,
   getPageVerificationStatus,
   getPublicPage,
   getRestrictedPage,
@@ -18,6 +19,7 @@ export {
   type DirectoryPage,
   type MyPage,
   type PageManageInfo,
+  type PageProposal,
   type PageMember,
   type MyPageWithStatus,
   type PageDetail,
@@ -55,8 +57,8 @@ export { TransferControl } from "./transfer-control";
 export { TransferInbox } from "./transfer-inbox";
 export { TransferMovedList } from "./transfer-moved-list";
 
-// FR-PAGE-2 (#31): create a page.
-export { createPageAction } from "./actions";
+// FR-PAGE-2 (#31): create a page; FR-PAGE-3, -4: edit it.
+export { createPageAction, updatePageAction } from "./actions";
 export {
   createPageSchema,
   PAGE_LINK_KEYS,
@@ -64,8 +66,11 @@ export {
   type ActionResult as CreatePageActionResult,
   type CreatePageInput,
   type PageType,
+  updatePageSchema,
+  type UpdatePageInput,
 } from "./schemas";
 export { PageCreateForm } from "./page-create-form";
+export { PageEditForm } from "./page-edit-form-lazy";
 export { PageDetailView } from "./page-detail-view";
 
 // FR-SER-1..3: event series pages and their past-edition stories.

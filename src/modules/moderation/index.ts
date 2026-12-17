@@ -19,6 +19,8 @@ export {
   mergePageAction,
   rejectEventAction,
   rejectPageAction,
+  approvePageEditAction,
+  rejectPageEditAction,
   revertEventEditAction,
   setAdminNoteAction,
   setVerifiedAction,

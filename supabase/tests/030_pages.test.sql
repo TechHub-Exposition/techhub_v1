@@ -67,15 +67,27 @@ select throws_ok($$ update public.page_members set role = 'owner' where page_id 
   '42501', null, 'owner cannot directly update page_members (FR-PAGE-7)');
 update public.pages set description = 'A clearer description.' where handle = 'bob_club';
 select is((select status from public.pages where handle = 'bob_club'), 'approved', 'a description edit stays approved');
-update public.pages set logo_path = 'page-logos/10000000-0000-4000-8000-000000000003/50000000-0000-4000-8000-000000000002.webp'
+-- FR-PAGE-3 (2026-12-17): identity edits on an approved page wait as a proposal; the page stays live.
+update public.pages set logo_path = 'page-logos/10000000-0000-4000-8000-000000000003/50000000-0000-4000-8000-000000000002.webp',
+                        handle = 'bob_society'
   where handle = 'bob_club';
-select is((select status from public.pages where handle = 'bob_club'), 'pending', 'a logo change returns the page to review');
-update public.pages set handle = 'bob_society' where handle = 'bob_club';
+select is((select status from public.pages where id = '20000000-0000-4000-8000-000000000001'), 'approved',
+  'a logo and handle change keeps the page approved and public');
+select is((select handle from public.pages where id = '20000000-0000-4000-8000-000000000001'), 'bob_club',
+  'the live handle is unchanged until review');
+select is((select proposed ->> 'handle' from public.page_review where page_id = '20000000-0000-4000-8000-000000000001'),
+  'bob_society', 'the owner sees the proposed handle');
+reset role;
+select is((select count(*) from public.audit_log where target_id = '20000000-0000-4000-8000-000000000001'
+           and action = 'page.edited_unreviewed')::int, 1, 'the unreviewed description edit is audited');
+
+-- admin applies the proposal: the handle change adds a 301 (FR-SEO-7).
+select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000001", "role": "authenticated"}', true);
+set local role authenticated;
+select lives_ok($$ select public.approve_page_edit('20000000-0000-4000-8000-000000000001') $$, 'admin approves the proposed edit');
 reset role;
 select is((select new_path from public.slug_redirects where old_path = '/p/bob_club'), '/p/bob_society',
   'a handle change of a public page adds a 301 (FR-SEO-7)');
-select is((select count(*) from public.audit_log where target_id = '20000000-0000-4000-8000-000000000001'
-           and action = 'page.edited_unreviewed')::int, 1, 'the unreviewed description edit is audited');
 
 -- admin
 select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000002", "role": "authenticated"}', true);
@@ -87,7 +99,6 @@ select throws_ok($$ select public.set_verified('page', '20000000-0000-4000-8000-
 reset role;
 select set_config('request.jwt.claims', '{"sub": "10000000-0000-4000-8000-000000000001", "role": "authenticated"}', true);
 set local role authenticated;
-select lives_ok($$ select public.approve_page('20000000-0000-4000-8000-000000000001') $$, 'admin approves the page');
 select lives_ok($$ select public.link_page_institution('20000000-0000-4000-8000-000000000001',
                      (select id from public.institutions where slug = 'university-of-moratuwa')) $$,
   'admin links an institution');

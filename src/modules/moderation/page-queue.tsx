@@ -1,12 +1,64 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { startTransition, useState } from "react";
+import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
 import type { Institution } from "@/modules/institutions";
-import { approvePageAction, linkPageInstitutionAction, mergePageAction, rejectPageAction } from "./actions";
+import {
+  approvePageAction,
+  approvePageEditAction,
+  linkPageInstitutionAction,
+  mergePageAction,
+  rejectPageAction,
+  rejectPageEditAction,
+} from "./actions";
 import type { PageQueueItem } from "./queue";
 
 const m = messages.admin;
+const fieldLabel = messages.pageEdit.fieldLabels;
+
+function liveValue(item: PageQueueItem, key: string): unknown {
+  switch (key) {
+    case "name":
+      return item.name;
+    case "handle":
+      return item.handle;
+    case "type":
+      return item.type;
+    case "logo_path":
+      return item.logoPath;
+    case "links":
+      return item.links;
+    case "contact_email":
+      return item.contactEmail;
+    default:
+      return null;
+  }
+}
+
+/** Plain text only: proposed values are user content (AGENTS.md rule 8), never HTML. */
+function ProposalValue({ field, value }: { field: string; value: unknown }) {
+  if (value === null || value === undefined || value === "") return <span className="text-fg-muted">—</span>;
+  if (field === "logo_path" && typeof value === "string") {
+    const src = `${publicEnv().NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${value}`;
+    // eslint-disable-next-line @next/next/no-img-element -- images.unoptimized (AGENTS.md Workers constraints)
+    return <img src={src} alt="" width={48} height={48} className="rounded-full object-cover" />;
+  }
+  if (field === "links" && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, string>).filter(([, url]) => url);
+    if (entries.length === 0) return <span className="text-fg-muted">—</span>;
+    return (
+      <ul className="flex flex-col gap-0.5">
+        {entries.map(([key, url]) => (
+          <li key={key} className="break-all">
+            {key}: {url}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return <span className="break-all">{String(value)}</span>;
+}
 
 function PageCard({
   item,
@@ -22,6 +74,7 @@ function PageCard({
   const [error, setError] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [mergeTarget, setMergeTarget] = useState("");
+  const [editReason, setEditReason] = useState("");
 
   function run(action: () => Promise<{ ok: boolean; error?: string }>) {
     setPending(true);
@@ -46,6 +99,68 @@ function PageCard({
       <p className="text-sm text-fg-muted">{m.owner}: {item.ownerHandle ?? "—"}</p>
 
       {error && <p className="text-sm text-danger">{error}</p>}
+
+      {item.proposed ? (
+        <div className="flex flex-col gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3" data-testid="admin-page-edit">
+          <div>
+            <h4 className="font-semibold text-fg">{m.pageEditHeading}</h4>
+            <p className="text-xs text-fg-muted">{m.pageEditIntro}</p>
+          </div>
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="text-fg-muted">
+                <th className="pr-3 font-normal">{m.pageEditField}</th>
+                <th className="pr-3 font-normal">{m.pageEditLive}</th>
+                <th className="font-normal">{m.pageEditProposed}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(item.proposed).map(([field, value]) => (
+                <tr key={field} className="align-top">
+                  <td className="pr-3 text-fg-muted">{fieldLabel[field] ?? field}</td>
+                  <td className="pr-3 text-fg">
+                    <ProposalValue field={field} value={liveValue(item, field)} />
+                  </td>
+                  <td className="text-fg">
+                    <ProposalValue field={field} value={value} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="flex flex-wrap items-end gap-2">
+            <button
+              type="button"
+              className="btn-primary"
+              disabled={pending}
+              onClick={() => run(() => approvePageEditAction({ pageId: item.id }))}
+            >
+              {m.approvePageEdit}
+            </button>
+            <input
+              className="input"
+              placeholder={m.reasonLabel}
+              value={editReason}
+              onChange={(ev) => setEditReason(ev.target.value)}
+              disabled={pending}
+            />
+            <button
+              type="button"
+              className="btn-danger"
+              disabled={pending}
+              onClick={() => {
+                if (editReason.trim().length < 3) {
+                  setError(m.reasonRequired);
+                  return;
+                }
+                run(() => rejectPageEditAction({ pageId: item.id, reason: editReason }));
+              }}
+            >
+              {m.rejectPageEdit}
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {item.status === "pending" && (
         <div className="flex flex-wrap items-end gap-2">

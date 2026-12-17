@@ -9,6 +9,9 @@ export const LOGO_MAX_WIDTH = 512;
 /** FR-SER-3: past-edition covers follow the event cover rules (16:9, at most 1280 px wide). */
 export const EDITION_COVER_MAX_WIDTH = 1280;
 export const EDITION_COVER_ASPECT = 16 / 9;
+/** FR-PAGE-2: the page banner is a wide strip (shown at up to 1200 x 300) cropped to 4:1. */
+export const BANNER_MAX_WIDTH = 1600;
+export const BANNER_ASPECT = 4;
 export const LOGO_MAX_BYTES = 2 * 1024 * 1024;
 export const LOGO_MAX_INPUT_BYTES = 20 * 1024 * 1024;
 
@@ -159,4 +162,9 @@ export function processLogoImage(file: File): Promise<Blob> {
 /** FR-SER-3: 16:9 past-edition cover, at most 1280 px wide; uploaded to the event-covers bucket. */
 export function processEditionCover(file: File): Promise<Blob> {
   return processImage(file, EDITION_COVER_ASPECT, EDITION_COVER_MAX_WIDTH);
+}
+
+/** FR-PAGE-2: 4:1 page banner, at most 1600 px wide; uploaded to the page-logos bucket. */
+export function processBannerImage(file: File): Promise<Blob> {
+  return processImage(file, BANNER_ASPECT, BANNER_MAX_WIDTH);
 }
