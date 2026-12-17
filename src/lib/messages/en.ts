@@ -68,6 +68,7 @@ export const messages = {
     profile: "Profile",
     explore: "Explore",
     calendar: "Calendar",
+    faq: "FAQs",
     themeToLight: "Switch to light mode",
     themeToDark: "Switch to dark mode",
     eventTypesHeading: "Event types",
@@ -1397,6 +1398,91 @@ export const messages = {
     removeForAbuse: "Remove for abuse",
     removeForAbuseConfirm:
       "Remove this event for abuse? It goes back to pending and its link answers \"gone\" until it is approved again.",
+  },
+  // FR-LEGAL-4: /faq. Plain text answers; `link` renders as an internal link after the answer.
+  faq: {
+    title: "Frequently asked questions",
+    description: "Answers to common questions about browsing, listing events and your Techhub account.",
+    sections: [
+      {
+        heading: "Using Techhub",
+        items: [
+          {
+            q: "What is Techhub?",
+            a: "Techhub lists tech events in Sri Lanka in one place: meetups, workshops, hackathons, conferences, career fairs, webinars, networking nights and exhibitions. It is run by the Exposition team.",
+          },
+          {
+            q: "Do I need an account?",
+            a: "No. Anyone can browse events, pages and the calendar without logging in. You need an account to comment, mark events as Interested or Going, follow pages, or manage a page.",
+          },
+          {
+            q: "How do I sign up or log in?",
+            a: "Choose Log in and continue with your Google or LinkedIn account. There is no separate Techhub password. You must be 16 or older to create an account.",
+          },
+          {
+            q: "How do I register for an event?",
+            a: "Techhub doesn't take registrations. Open the event and use its Register button, which takes you to the organiser's own registration page. Questions about tickets, fees or changes to the event go to the organiser.",
+          },
+          {
+            q: "Can I add an event to my calendar?",
+            a: "Yes. On any event page choose Add to calendar, then Google Calendar or Download .ics for Apple Calendar, Outlook and others.",
+          },
+        ],
+      },
+      {
+        heading: "For organisers",
+        items: [
+          {
+            q: "How do I list my event?",
+            a: "Events are posted from an approved page by its owners and admins. If your club, company or community doesn't have a page yet, request an organiser account. Once a Techhub admin approves it, create your page. When the page is approved, choose Submit event on it.",
+            link: { href: "/me/organiser", label: "Request an organiser account" },
+          },
+          {
+            q: "My club already has a page. How do I post on it?",
+            a: "Ask one of the page's owners to add you as a page admin from the page's Manage members screen. You can then submit events for that page.",
+          },
+          {
+            q: "How long does review take?",
+            a: "A Techhub admin reviews every organiser request, new page and new event before it goes live. Organiser requests usually take a few days. You can follow the status under My pages and My submissions on your profile.",
+          },
+          {
+            q: "Why did my event go back to review after I edited it?",
+            a: "Changes that affect where people go or what they see first, such as the dates, the registration link or the cover image, are checked again before they go live. Pages with the Verified badge skip this for most edits.",
+          },
+          {
+            q: "A page says \"Added by Techhub\". It's our event. Can we take it over?",
+            a: "Yes. We added some events ourselves so the calendar is complete. Contact us below and we'll hand the page over to your team.",
+          },
+        ],
+      },
+      {
+        heading: "Safety and your account",
+        items: [
+          {
+            q: "I spotted a scam, wrong details or a duplicate. What do I do?",
+            a: "Use Report this event on the event page, or report the comment. Our admins review every report.",
+            link: { href: "/guidelines", label: "Read the community guidelines" },
+          },
+          {
+            q: "What do you do with my data?",
+            a: "We keep only what we need to run your account. Your email is never shown to other users. The privacy policy lists everything we collect and why.",
+            link: { href: "/privacy", label: "Read the privacy policy" },
+          },
+          {
+            q: "How do I delete my account?",
+            a: "Open your profile and choose Delete account. If you own any pages, transfer them to another member first.",
+          },
+        ],
+      },
+    ],
+    contactHeading: "Still need help?",
+    contactIntro: "Call the Techhub team, or email us.",
+    contacts: [
+      { name: "Roshini Premathilaka", phone: "+94 75 897 9040" },
+      { name: "Dulaj Malporu", phone: "+94 71 544 6007" },
+    ],
+    callLabel: (name: string, phone: string) => `Call ${name} on ${phone}`,
+    emailLabel: "Email",
   },
   // FR-LEGAL-1, FR-LEGAL-2, NFR-PRIV-4: legal pages. Draft text against the SRS and Sri Lanka
   // PDPA No. 9 of 2022; the lead reviews the actual wording before launch (see
