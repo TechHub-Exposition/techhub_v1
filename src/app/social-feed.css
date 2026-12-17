@@ -280,7 +280,7 @@
 .social-card .post-follow button { min-height: 36px; padding: 0 .25rem; border: 0; background: none; color: var(--color-gold-200); font-size: .875rem; font-weight: 500; }
 .social-card .post-follow button > span { padding: 0; border: 0; background: none; color: inherit; font: inherit; }
 .social-card .post-follow button[aria-pressed="true"] { color: var(--color-fg-muted); }
-.social-card .post-follow button:enabled:is(:hover, :focus-visible) > span { background: none; }
+.social-card .post-follow button:enabled:is(:hover, :focus-visible) > span { border-color: currentcolor; background: none; color: inherit; }
 .social-card .post-follow button:is(:hover, :focus-visible) { background: none; color: var(--color-gold-50); text-decoration: underline; text-underline-offset: .25em; }
 .social-card-media {
   position: relative;
