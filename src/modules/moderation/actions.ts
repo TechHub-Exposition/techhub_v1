@@ -24,12 +24,14 @@ import {
 } from "./verification";
 import {
   approveEventSchema,
+  approvePageEditSchema,
   approvePageSchema,
   getAdminNoteSchema,
   getSubmitterContactSchema,
   linkPageInstitutionSchema,
   mergePageSchema,
   rejectEventSchema,
+  rejectPageEditSchema,
   rejectPageSchema,
   revertEventEditSchema,
   setAdminNoteSchema,
@@ -46,6 +48,7 @@ import {
   type RejectPageInput,
   type RevertEventEditInput,
   type SetAdminNoteInput,
+  type RejectPageEditInput,
 } from "./queue";
 
 export type ActionResult<T = void> =
@@ -75,6 +78,8 @@ function mapModerationError(rawMessage: string | undefined): string {
   if (msg.includes("not_found")) return messages.errors.notFound;
   if (msg.includes("nothing_to_revert")) return messages.admin.nothingToRevert;
   if (msg.includes("not_owner")) return messages.admin.reassignNotOwner;
+  if (msg.includes("no_proposal")) return messages.admin.noPageEdit;
+  if (msg.includes("pages_handle_key") || msg.includes("duplicate key")) return messages.errors.handleTaken;
   if (msg.includes("invalid_recipient")) return messages.admin.reassignAlreadyOwner;
   if (msg.includes("reason_required") || msg.includes("invalid_target_type")) {
     return messages.errors.invalidInput;
@@ -437,8 +442,13 @@ function mapPageQueueRow(row: {
     status: string;
     institution_id: string | null;
     created_at: string;
+    logo_path: string | null;
+    links: Record<string, string> | null;
+    contact_email: string | null;
   };
   owner_handle: string | null;
+  proposed?: Record<string, unknown> | null;
+  proposed_at?: string | null;
 }): PageQueueItem {
   const p = row.page;
   return {
@@ -451,6 +461,11 @@ function mapPageQueueRow(row: {
     ownerHandle: row.owner_handle,
     institutionId: p.institution_id,
     createdAt: p.created_at,
+    logoPath: p.logo_path,
+    links: p.links ?? {},
+    contactEmail: p.contact_email,
+    proposed: row.proposed ?? null,
+    proposedAt: row.proposed_at ?? null,
   };
 }
 
@@ -501,6 +516,51 @@ export async function rejectPageAction(input: RejectPageInput): Promise<ActionRe
   }
 
   const { error } = await supabase.rpc("reject_page", {
+    p_page_id: parsed.data.pageId,
+    p_reason: parsed.data.reason,
+  });
+  if (error) return { ok: false, error: mapModerationError(error.message) };
+  return { ok: true };
+}
+
+/** FR-PAGE-3: apply an owner's proposed edit to an approved page (it stayed live meanwhile). */
+export async function approvePageEditAction(input: ApprovePageInput): Promise<ActionResult> {
+  const parsed = approvePageEditSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { data: before } = await supabase.from("pages").select("handle").eq("id", parsed.data.pageId).maybeSingle();
+  const { error } = await supabase.rpc("approve_page_edit", { p_page_id: parsed.data.pageId });
+  if (error) return { ok: false, error: mapModerationError(error.message) };
+  const { data: after } = await supabase.from("pages").select("handle").eq("id", parsed.data.pageId).maybeSingle();
+
+  // A handle change moves the page, so both public paths and the directory drop their copies.
+  for (const row of [before, after]) {
+    const handle = (row as { handle: string } | null)?.handle;
+    if (handle) revalidatePath(`/p/${handle}`);
+  }
+  revalidatePath("/pages");
+  revalidatePath("/sitemaps/[name]", "page");
+  return { ok: true };
+}
+
+/** FR-PAGE-3: drop an owner's proposed edit with a reason the owner sees on the edit form. */
+export async function rejectPageEditAction(input: RejectPageEditInput): Promise<ActionResult> {
+  const parsed = rejectPageEditSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: messages.errors.invalidInput };
+
+  const supabase = await createUserClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) {
+    return { ok: false, error: messages.errors.authRequired };
+  }
+
+  const { error } = await supabase.rpc("reject_page_edit", {
     p_page_id: parsed.data.pageId,
     p_reason: parsed.data.reason,
   });

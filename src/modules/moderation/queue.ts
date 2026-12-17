@@ -15,6 +15,10 @@ export const rejectEventSchema = z.object({
 export type RejectEventInput = z.output<typeof rejectEventSchema>;
 
 export const approvePageSchema = z.object({ pageId: z.string().uuid() });
+/** FR-PAGE-3: apply or drop an owner's proposed edit to an approved page. */
+export const approvePageEditSchema = approvePageSchema;
+export const rejectPageEditSchema = z.object({ pageId: z.string().uuid(), reason: z.string().trim().min(3).max(1000) });
+export type RejectPageEditInput = z.output<typeof rejectPageEditSchema>;
 export type ApprovePageInput = z.output<typeof approvePageSchema>;
 
 export const rejectPageSchema = z.object({
@@ -85,6 +89,12 @@ export type PageQueueItem = {
   ownerHandle: string | null;
   institutionId: string | null;
   createdAt: string;
+  /** FR-PAGE-3: live values of the fields an owner proposed to change, and the proposed values. */
+  logoPath: string | null;
+  links: Record<string, string>;
+  contactEmail: string | null;
+  proposed: Record<string, unknown> | null;
+  proposedAt: string | null;
 };
 
 /** FR-ADM-11: revert the single audit row's changed columns back to their "before" values. */

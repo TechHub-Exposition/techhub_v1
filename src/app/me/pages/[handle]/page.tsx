@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { publicEnv } from "@/lib/env";
+import { messages } from "@/lib/messages/en";
 import { listPageHostedEvents } from "@/modules/events";
-import { getRestrictedPage, PageDetailView } from "@/modules/pages";
+import { getCurrentUser, getPublishingRights } from "@/modules/identity";
+import { getRestrictedPage, listMyOwnedPageIds, PageDetailView } from "@/modules/pages";
 
 export const metadata: Metadata = { robots: { index: false } };
 
@@ -19,7 +22,27 @@ export default async function RestrictedPagePreview({ params }: PageProps) {
   const { handle } = await params;
   const page = await getRestrictedPage(handle.toLowerCase());
   if (!page) notFound();
-  const events = await listPageHostedEvents(page.id);
+  const user = await getCurrentUser();
+  const [events, rights, ownedIds] = await Promise.all([
+    listPageHostedEvents(page.id),
+    getPublishingRights(),
+    user ? listMyOwnedPageIds(user.id) : Promise.resolve(new Set<string>()),
+  ]);
+  // FR-PAGE-4: owners (and Techhub admins) fix a pending or rejected page from here.
+  const canEdit = ownedIds.has(page.id) || rights.isAdmin;
 
-  return <PageDetailView page={page} storageUrl={publicEnv().NEXT_PUBLIC_SUPABASE_URL} events={events} />;
+  return (
+    <PageDetailView
+      page={page}
+      storageUrl={publicEnv().NEXT_PUBLIC_SUPABASE_URL}
+      events={events}
+      actions={
+        canEdit ? (
+          <Link href={`/me/pages/${page.handle}/edit`} prefetch={false} className="btn-secondary">
+            {messages.pageEdit.editLink}
+          </Link>
+        ) : undefined
+      }
+    />
+  );
 }
