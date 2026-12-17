@@ -11,9 +11,13 @@ set -euo pipefail
 base=${1:?usage: lighthouse.sh BASE_URL}
 base=${base%/}
 
+# Workers Free answers 503 (1102) now and then on a cold isolate (#151): retry, or one transient
+# error would silently drop a page type from the run.
+get() { curl -fsS --max-time 30 --retry 4 --retry-all-errors --retry-delay 3 "$1"; }
+
 # First path in a sitemap that matches a regex (sitemap <loc>s hold the production host: drop it).
 first_in_sitemap() { # $1 = sitemap name, $2 = path regex
-  curl -fsS --max-time 30 "$base/sitemaps/$1" \
+  get "$base/sitemaps/$1" \
     | grep -oE '<loc>[^<]+</loc>' \
     | sed -E 's#<loc>https?://[^/]+##; s#</loc>##' \
     | grep -E "$2" | head -1 || true
@@ -21,7 +25,7 @@ first_in_sitemap() { # $1 = sitemap name, $2 = path regex
 
 urls=("$base/")
 
-event=$(curl -fsS --max-time 30 "$base/" | grep -oE 'href="/e/[a-z0-9-]+"' | head -1 | sed -E 's#href="##; s#"$##' || true)
+event=$(get "$base/" | grep -oE 'href="/e/[a-z0-9-]+"' | head -1 | sed -E 's#href="##; s#"$##' || true)
 landing=$(first_in_sitemap landing.xml '^/events/')
 page=$(first_in_sitemap pages.xml '^/p/')
 

@@ -108,7 +108,10 @@ jobs:
 
   lighthouse:
     name: Lighthouse CI (preview)
-    needs: deploy-preview
+    # After e2e, not beside it: both jobs hitting one fresh Workers Free preview at once pushes
+    # isolates past the 10 ms CPU limit (1102/503, #151) and fails both. Runs even if e2e fails.
+    needs: [deploy-preview, e2e]
+    if: ${{ !cancelled() && needs.deploy-preview.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
