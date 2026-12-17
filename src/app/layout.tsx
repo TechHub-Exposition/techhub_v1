@@ -8,6 +8,7 @@ import { InstitutionBadge } from "@/modules/institutions";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { LegalDialogLink } from "./legal-dialog-link";
 import { NavIcon, SiteRail, SiteTabBar } from "./site-navigation";
+import { InstallPrompt } from "./install-prompt";
 import { ThemeToggle } from "./theme-toggle";
 import "./globals.css";
 import "./site-shell.css";
@@ -43,9 +44,26 @@ export const metadata: Metadata = {
     imageSize: OG_SIZE,
     imageAlt: `${messages.brand.name}: ${messages.brand.tagline}`,
   }),
+  // Static files in public/ (Workers Assets serve them before the Worker runs). The manifest is
+  // src/app/manifest.ts; Next links it from every page.
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
+  appleWebApp: { title: messages.brand.name, statusBarStyle: "black" },
 };
 
-export const viewport: Viewport = { viewportFit: "cover" };
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  // Browser chrome and the installed app's title bar match the page background.
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0c0c0c" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f4ef" },
+  ],
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -101,6 +119,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <p>{messages.legal.footerCopyright}</p>
             </div>
           </footer>
+          <InstallPrompt />
           <SiteTabBar
             profile={<LoginRequiredLink href="/me"><NavIcon name="profile" /><span>{messages.nav.profile}</span></LoginRequiredLink>}
           />

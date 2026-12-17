@@ -28,8 +28,8 @@ describe("comingSoonGate", () => {
     }
   });
 
-  it("lets robots.txt, revalidation, the IndexNow key file and static images through", async () => {
-    for (const path of ["/robots.txt", "/api/revalidate", "/abcdef1234567890.txt", "/images/x.webp", "/og/default.png"]) {
+  it("lets robots.txt, revalidation, the IndexNow key file, the manifest and static images through", async () => {
+    for (const path of ["/robots.txt", "/api/revalidate", "/abcdef1234567890.txt", "/images/x.webp", "/og/default.png", "/manifest.webmanifest", "/icons/icon-192.png"]) {
       expect(isOpenPath(path), path).toBe(true);
       expect(await comingSoonGate(req(path), KEY), path).toBeNull();
     }

@@ -75,6 +75,16 @@ export const messages = {
   accessibility: {
     skipToContent: "Skip to content",
   },
+  // Phone "add to home screen" sheet (src/app/install-prompt.tsx).
+  installPrompt: {
+    label: "Install Techhub",
+    title: "Get the Techhub app",
+    body: "Add Techhub to your home screen. It opens full screen, like an app.",
+    install: "Install",
+    notNow: "Not now",
+    iosStepShare: "Tap the Share button",
+    iosStepAdd: "Then choose Add to Home Screen",
+  },
   notFound: {
     title: "Page not found",
     description: "The page you're looking for may have moved or no longer exists.",
