@@ -124,7 +124,7 @@
  * Dark islands: the sidebar rail and the event page hero stay dark in light mode. Same values as
  * @theme above; keep the two in sync.
  */
-:root[data-theme="light"] :is(.app-rail, .event-detail-header, .event-fact:nth-child(-n+2), .event-sidebar-registration) {
+:root[data-theme="light"] :is(.app-rail, .event-sidebar-registration) {
   color-scheme: dark;
   color: var(--color-fg-body);
   --color-bg: #0c0c0c;
@@ -154,9 +154,9 @@
 :root[data-theme="light"] .theme-toggle-sun, :root:not([data-theme="light"]) .theme-toggle-moon { display: none; }
 
 .event-empty-state { display: flex; min-height: 16rem; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; padding: 2.5rem 1.5rem; border: 1px solid var(--color-line); border-radius: 1.25rem; background: var(--color-surface); text-align: center; }
-.event-empty-state h2 { color: var(--color-fg); font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
+.event-empty-state h2 { color: var(--color-fg); font-size: 1.35rem; font-weight: 500; line-height: 1.2; }
 .event-empty-state p { max-width: 32ch; color: var(--color-fg-muted); line-height: 1.5; }
-.event-empty-state a { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; margin-top: .5rem; padding: .65rem 1.25rem; border-radius: 999px; background: var(--color-fg); color: var(--color-bg); font-size: .875rem; font-weight: 700; }
+.event-empty-state a { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; margin-top: .5rem; padding: .65rem 1.25rem; border-radius: 999px; background: var(--color-fg); color: var(--color-bg); font-size: .875rem; font-weight: 500; }
 .event-empty-state a:hover { opacity: .8; }
 .event-empty-state a:focus-visible { outline: 2px solid var(--color-gold-400); outline-offset: 3px; }
 
@@ -166,6 +166,29 @@
   padding: 0 1.5rem;
   border-radius: 999px;
   justify-content: center;
+}
+
+:root {
+  /* Frame: one content column, spacing steps 8/12/16/24/32/48/64, one type scale, weights 400 and 500. */
+  --page-title: clamp(2rem, 1.35rem + 1.75vw, 2.75rem);
+  --gut: clamp(1.5rem, 3.34vw, 3rem);
+  --sp-1: .5rem;
+  --sp-2: .75rem;
+  --sp-3: 1rem;
+  --sp-4: 1.5rem;
+  --sp-5: 2rem;
+  --sp-6: 3rem;
+  --sp-7: 4rem;
+  --col-gap: 1.5rem;
+  --measure: 46rem;
+  --t-h2: clamp(1.25rem, 1.05rem + .55vw, 1.5rem);
+  --t-card: clamp(1.0625rem, 1rem + .3vw, 1.25rem);
+  --text-xs: .8125rem;
+  --text-xs--line-height: 1.5;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 500;
+  --font-weight-extrabold: 500;
+  --font-weight-black: 500;
 }
 
 @layer base {
@@ -360,6 +383,59 @@
 .event-form :is(fieldset, .input) { min-width: 0; max-width: 100%; }
 @media (width < 40rem) {
   .card.event-form { padding: 1rem; }
-  .event-form .input { font-size: 1rem; }
   .event-form button[type="submit"] { width: 100%; min-height: 44px; }
+}
+.btn-primary, .btn-secondary, .btn-solid, .btn-danger {
+    min-height: 44px;
+    padding: 0 1.25rem;
+    gap: .5rem;
+    font-size: .9rem;
+    font-weight: 500;
+    letter-spacing: -.005em;
+    line-height: 1.2;
+    text-transform: none;
+    white-space: nowrap;
+    box-shadow: none;
+    transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 120ms var(--ease-out);
+  }
+.btn-solid { background: var(--color-brand-200); color: var(--color-on-brand); }
+.btn-solid:hover { background: var(--color-brand-50); filter: none; }
+.btn-primary { border-color: var(--color-line-gold); background: transparent; color: var(--color-gold-200); }
+.btn-primary:hover { border-color: var(--color-gold-400); background: rgb(201 162 95 / .1); }
+.btn-secondary { border-color: var(--color-line-strong); background: transparent; color: var(--color-fg); }
+.btn-secondary:hover { border-color: var(--color-fg-muted); background: var(--color-veil); }
+.btn-primary:not(:disabled):hover, .btn-secondary:not(:disabled):hover, .btn-solid:not(:disabled):hover, .btn-danger:not(:disabled):hover { transform: none; }
+.btn-primary:not(:disabled):active, .btn-secondary:not(:disabled):active, .btn-solid:not(:disabled):active, .btn-danger:not(:disabled):active { transform: scale(.97); }
+.btn-primary:disabled, .btn-secondary:disabled, .btn-solid:disabled, .btn-danger:disabled { opacity: .5; cursor: not-allowed; }
+.meta-mono { font-family: var(--font-sans); font-size: .8125rem; letter-spacing: 0; text-transform: none; }
+.card { padding: clamp(1.25rem, 2.4vw, 1.75rem); border-radius: 1.125rem; border-color: var(--color-line); background: var(--color-surface); backdrop-filter: none; }
+.input { min-height: 44px; border-radius: .7rem; background: var(--color-bg); font-size: .95rem; }
+.input:hover:not(:disabled, :focus) { border-color: var(--color-line-strong); }
+.input:focus-visible { box-shadow: 0 0 0 3px rgb(201 162 95 / .18); }
+textarea.input { padding-block: .7rem; line-height: 1.55; }
+.card > h2.eyebrow, section > h2.eyebrow { color: var(--color-fg); font-size: 1.0625rem; font-weight: 500; letter-spacing: -.015em; text-transform: none; }
+.card > h2.eyebrow.text-danger { color: var(--color-danger); }
+.chip { min-height: 2rem; padding: .25rem .8rem; font-size: .8125rem; }
+.chip:has(input) { cursor: pointer; transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), color 160ms var(--ease-out); }
+.chip:has(input):hover { border-color: var(--color-line-strong); color: var(--color-fg); }
+.chip:has(input:checked) { border-color: var(--color-line-gold); background: rgb(201 162 95 / .12); color: var(--color-gold-200); }
+.chip.text-success { border-color: color-mix(in srgb, var(--color-success) 35%, transparent); }
+.chip.text-warning { border-color: color-mix(in srgb, var(--color-warning) 35%, transparent); }
+.chip.text-danger { border-color: color-mix(in srgb, var(--color-danger) 35%, transparent); }
+.nav-link { padding: 0; font-size: .875rem; font-weight: 500; letter-spacing: 0; color: var(--color-gold-200); }
+.nav-link:hover { background: none; color: var(--color-gold-50); text-decoration: underline; text-underline-offset: .25em; }
+.site-main .card:not(.submit-type-option) { padding: 1.5rem 0 0; border: 0; border-block-start: 1px solid var(--color-line); border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; }
+.site-main li.card + li.card { margin-block-start: 0; }
+.site-main .card.event-form { padding: clamp(1.25rem, 3vw, 2.25rem); border: 0; border-radius: 1.25rem; background: var(--color-surface); }
+.site-main .card:not(.submit-type-option) > h2:first-child { font-size: 1.125rem; font-weight: 500; letter-spacing: -.015em; }
+.site-main > .card.card:not(.submit-type-option, li.card) { padding-block-start: 0; border-block-start: 0; }
+.site-main .flex-col > .card:not(.submit-type-option) + .card { margin-block-start: var(--sp-3); }
+.site-main .card:not(.submit-type-option, .event-form, li.card) { padding-block-start: var(--sp-5); gap: var(--sp-4); }
+.site-main li.card:not(.submit-type-option) { padding-block: 1.25rem; }
+.site-main .card:not(.submit-type-option) > h2:first-child:not(.eyebrow, .sr-only, [class*="text-sm"], [class*="text-xs"]) { font-size: var(--t-h2); letter-spacing: -.025em; }
+.eyebrow { font-size: .8125rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.site-main > :has(> .section-head > .subnav) :is(form.card, .card > p, section > p):not(:has(table, ul)) { max-width: var(--measure); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference){
+.btn-primary:not(:disabled):hover, .btn-secondary:not(:disabled):hover, .btn-solid:not(:disabled):hover { transform: translateY(-1px); }
+.btn-primary:not(:disabled):active, .btn-secondary:not(:disabled):active, .btn-solid:not(:disabled):active, .btn-danger:not(:disabled):active { transform: translateY(0) scale(.98); }
 }

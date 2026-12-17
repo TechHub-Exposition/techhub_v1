@@ -14,6 +14,7 @@ import "./site-shell.css";
 import "./discovery.css";
 import "./app-shell.css";
 import "./social-feed.css";
+import "./motion.css";
 
 const satoshi = localFont({
   src: "./fonts/satoshi-variable.woff2",
@@ -79,10 +80,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {/* FR-LEGAL-1, FR-LEGAL-2 */}
           <footer className="site-footer">
             <div className="site-wrap site-footer-inner">
-              <div className="site-footer-intro">
-                <p className="site-footer-label">{messages.legal.footerCopyright}</p>
-                <p className="site-footer-tagline">{messages.brand.tagline}</p>
-              </div>
+              <p className="site-footer-statement">{messages.brand.tagline}</p>
               <nav aria-label={messages.nav.discover}>
                 <p className="site-footer-label">{messages.nav.discover}</p>
                 <Link href="/">{messages.notFound.home}</Link>
@@ -97,7 +95,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <Link href="/contact">{messages.legal.footerContact}</Link>
               </nav>
             </div>
-            <div className="site-wrap site-footer-wordmark" aria-hidden="true"><span>{messages.brand.name.slice(0, 4)}</span><strong>{messages.brand.name.slice(4)}</strong></div>
+            <div className="site-wrap site-footer-base">
+              {/* eslint-disable-next-line @next/next/no-img-element -- images.unoptimized; static wordmark */}
+              <img src="/images/techhub-wordmark.webp" alt="" width={480} height={114} className="site-footer-logo" />
+              <p>{messages.legal.footerCopyright}</p>
+            </div>
           </footer>
           <SiteTabBar
             profile={<LoginRequiredLink href="/me"><NavIcon name="profile" /><span>{messages.nav.profile}</span></LoginRequiredLink>}

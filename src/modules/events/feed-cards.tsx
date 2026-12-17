@@ -50,7 +50,7 @@ export function EventCardView({ event, urls, focusTitle, follow, post = false, e
       </header>
       <Link href={path} prefetch={false} tabIndex={-1} aria-hidden="true" className="social-card-media">
         {coverUrl && <EventCover coverUrl={coverUrl} type={event.type} width={640} height={360} className="social-card-backdrop" />}
-        <EventCover coverUrl={coverUrl} type={event.type} width={640} height={360} className="social-card-cover" />
+        <EventCover coverUrl={coverUrl} type={event.type} width={640} height={360} className="social-card-cover" title={event.title} typeName={event.typeName} startsAt={date} />
       </Link>
       <div className="social-card-body">
         <div className="social-card-heading">

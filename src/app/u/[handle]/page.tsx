@@ -5,8 +5,6 @@ import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
 import { eventPath, formatEventDate, listHostedEvents, type HostedEvent } from "@/modules/events";
 import { Avatar, formatJoinedMonth, getPublicProfile, normalizeHandle, ProfileOwnerActions } from "@/modules/identity";
-import { SubmitBackground } from "../../submit/submit-background";
-import "../../submit/submit-background.css";
 import "./profile.css";
 
 // FR-PRO-1: public, server-rendered, ISR-cached. Never reads cookies or the session (SEC-14); the
@@ -42,7 +40,6 @@ export default async function ProfilePage({ params }: PageProps<"/u/[handle]">) 
 
   return (
     <>
-    <SubmitBackground />
     <div className="public-profile submit-page submit-content">
       <section className="profile-header">
         <div className="profile-identity">
@@ -124,7 +121,7 @@ export default async function ProfilePage({ params }: PageProps<"/u/[handle]">) 
           <h2 className="text-xl font-bold text-fg">{messages.profile.comments}</h2>
           <ul className="flex flex-col gap-2">
             {profile.recentComments.map((c) => (
-              <li key={c.id} className="card flex flex-col gap-1 !p-5">
+              <li key={c.id} className="card flex flex-col gap-1">
                 <p className="line-clamp-3 whitespace-pre-line text-fg">{c.body}</p>
                 <p className="meta-mono">
                   {formatEventDate(c.createdAt)} {messages.profile.commentOn}{" "}

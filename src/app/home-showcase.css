@@ -405,7 +405,7 @@
 .tunnel-card { position: absolute; width: clamp(8rem, 15vw, 15rem); aspect-ratio: 4 / 5; overflow: hidden; border: 1px solid #ffffff30; border-radius: 1rem; background: #29231d; box-shadow: 0 20px 50px #0009; }
 .tunnel-card img { object-fit: cover; }
 .tunnel-card::after { content: ""; position: absolute; inset: 30% 0 0; background: linear-gradient(transparent, #000c); }
-.tunnel-card span { position: absolute; z-index: 1; bottom: 0; left: 0; right: 0; padding: .9rem; color: #fff; font-size: clamp(.7rem, 1vw, .95rem); font-weight: 700; line-height: 1.2; }
+.tunnel-card span { position: absolute; z-index: 1; bottom: 0; left: 0; right: 0; padding: .9rem; color: #fff; font-size: clamp(.7rem, 1vw, .95rem); font-weight: 500; line-height: 1.2; }
 .tunnel-card-1 { left: 3%; top: 12%; rotate: -8deg; }
 .tunnel-card-2 { left: 20%; top: -10%; rotate: 6deg; }
 .tunnel-card-3 { right: 21%; top: -14%; rotate: -6deg; }
@@ -446,7 +446,7 @@
 .tunnel-viewport { min-height: 0; transform-style: preserve-3d; }
 .tunnel-card { left: 50%; top: 50%; rotate: none; max-width: none; will-change: transform, opacity; }
 .tunnel-copy:focus-within { transform: none !important; opacity: 1 !important; }
-.tunnel-prompt { position: absolute; z-index: 10; bottom: 2rem; left: 50%; translate: -50% 0; display: grid; justify-items: center; gap: .5rem; color: #c9bba8; font-size: .75rem; pointer-events: none; }
+.tunnel-prompt { position: absolute; z-index: 10; bottom: 2rem; left: 50%; translate: -50% 0; display: grid; justify-items: center; gap: .5rem; color: #c9bba8; font-size: .8125rem; pointer-events: none; }
 .tunnel-prompt i { width: 1px; height: 1.5rem; background: linear-gradient(#d8b47d, transparent); }
 @media (width < 48rem) {
   .home-stage { height: 240svh; }
@@ -460,12 +460,9 @@
 }
 
 /* Carry the hero background into the introduction for a continuous transition. */
-.home-discovery { row-gap: 0; }
 .home-discovery > :not(.home-stage):not(.home-about):not(.hero-flow) { margin-block-start: clamp(2rem, 6vw, 6rem); }
 .home-discovery > .home-about { position: relative; z-index: 4; width: 100%; margin: -30svh auto 0; background: #080807; }
 .home-about-inner { width: min(calc(100% - 2 * var(--site-gutter)), 80rem); margin-inline: auto; padding-block: clamp(1.5rem, 3vw, 3rem) clamp(6rem, 10vw, 10rem); text-align: center; }
-.home-about h2 { margin-bottom: clamp(2rem, 4vw, 4rem); color: #d8b47d; font-size: clamp(2.5rem, 6vw, 6rem); font-weight: 900; line-height: 1; letter-spacing: -.04em; text-transform: uppercase; text-wrap: balance; }
-.home-about-text { max-width: 56rem; margin-inline: auto; color: #f7f3ec; font-size: clamp(1.125rem, 1.55vw, 1.625rem); font-weight: 600; line-height: 1.55; letter-spacing: -.015em; text-wrap: pretty; }
 @media (prefers-reduced-motion: reduce) { .home-discovery > .home-about { margin-top: 0; } .home-about-text span { opacity: 1 !important; } }
 
 /* One continuous backdrop sits behind both moments of the hero. */
@@ -515,3 +512,5 @@
   .hero-flow[data-photos-complete="false"] .home-intro h1 .home-wordmark { translate: 0 -50%; }
 }
 @keyframes hero-content-appear { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+.home-about h2 { color: #d8b47d; line-height: 1; text-wrap: balance; margin-bottom: clamp(1.25rem, 2.5vw, 2rem); font-size: clamp(2rem, 4.2vw, 3.5rem); font-weight: 500; letter-spacing: -.035em; text-transform: none; }
+.home-about-text { margin-inline: auto; color: #f7f3ec; letter-spacing: -.015em; text-wrap: pretty; max-width: 44rem; font-size: clamp(1.0625rem, 1.3vw, 1.3125rem); font-weight: 500; line-height: 1.6; }

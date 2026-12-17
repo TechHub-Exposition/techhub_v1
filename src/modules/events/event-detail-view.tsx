@@ -277,7 +277,7 @@ export function EventDetailView({
         </div>
         </div>
         <div className="event-detail-media">
-          <div className="event-detail-poster"><EventCover coverUrl={coverUrl} type={event.type} alt={coverUrl ? `${event.title} · ${event.typeName}` : ""} width={600} height={600} lazy={false} /></div>
+          <div className="event-detail-poster"><EventCover coverUrl={coverUrl} type={event.type} alt={coverUrl ? `${event.title} · ${event.typeName}` : ""} width={600} height={600} lazy={false} title={event.title} typeName={event.typeName} startsAt={event.startsAt} /></div>
           {event.status === "approved" && !event.cancelledAt && <div className="event-detail-media-actions">
             <EventShareMenu title={event.title} url={canonicalEventUrl} />
             {!ended && <EventCalendarMenu title={event.title} icsPath={eventIcsPath(event.slug)} googleUrl={calendarUrl} />}
@@ -454,7 +454,7 @@ export function EventDetailView({
           <div className="event-sidebar-list">
             {related.map((item) => (
               <Link key={item.slug} href={`/e/${item.slug}`} className="event-sidebar-event">
-                <span className="event-sidebar-image"><EventCover coverUrl={coverUrlFor(env.NEXT_PUBLIC_SUPABASE_URL, item.coverPath)} type={item.type} width={96} height={96} /></span>
+                <span className="event-sidebar-image"><EventCover coverUrl={coverUrlFor(env.NEXT_PUBLIC_SUPABASE_URL, item.coverPath)} type={item.type} width={96} height={96} title={item.title} /></span>
                 <span><strong>{item.title}</strong><small>{item.subtypeName ?? item.typeName}</small></span>
               </Link>
             ))}

@@ -9,16 +9,17 @@ import { messages } from "@/lib/messages/en";
 import { SafeMarkdown } from "@/lib/safe-markdown";
 import { VerifiedBadge } from "@/lib/verified-badge";
 import { AddedByTechhubBadge } from "@/lib/added-by-techhub-badge";
+import { EventCover, coverUrlFor } from "./event-cover";
 import { formatEventDate } from "./format";
 import { ogImageForType } from "./paths";
 import type { LandingFilter } from "./landing";
 import {
   getHubLinks,
   getLandingPage,
+  type LandingEvent,
   type LandingLink,
   type LandingPageData,
 } from "./landing-queries";
-import type { EventSummary } from "./queries";
 
 /** The page, or a 404 for a facet value that isn't in the admin-managed lists (FR-SEO-8). */
 export async function loadLandingPage(filter: LandingFilter | null): Promise<LandingPageData> {
@@ -46,33 +47,45 @@ export async function landingMetadata(filter: LandingFilter | null): Promise<Met
   };
 }
 
-function EventRows({ events }: { events: EventSummary[] }) {
+/** Each event as its own card: its cover or typographic poster, then title, date, place and host. */
+function EventRows({ events }: { events: LandingEvent[] }) {
+  const storageUrl = publicEnv().NEXT_PUBLIC_SUPABASE_URL;
+  const modes = messages.search.modes as Record<string, string>;
   return (
-    <ul className="mt-4 flex flex-col gap-2">
-      {events.map((e) => (
-        <li key={e.slug} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <span className="flex flex-col">
-            <Link href={`/e/${e.slug}`} className="font-medium text-fg hover:text-gold-200">
-              {e.title}
+    <ul className="landing-rows landing-cards mt-4">
+      {events.map((e) => {
+        const coverUrl = coverUrlFor(storageUrl, e.coverPath);
+        const place = [e.mode && e.mode !== "in_person" ? modes[e.mode] : null, e.cityName].filter(Boolean).join(" · ");
+        return (
+          <li key={e.slug} className="landing-card">
+            <Link href={`/e/${e.slug}`} prefetch={false} tabIndex={-1} aria-hidden="true" className="landing-card-media">
+              {coverUrl && <EventCover coverUrl={coverUrl} type={e.type} width={480} height={300} className="landing-card-backdrop" />}
+              <EventCover coverUrl={coverUrl} type={e.type} width={480} height={300} className="landing-card-cover" title={e.title} typeName={e.typeName} startsAt={e.startsAt} />
             </Link>
-            <span className="text-xs text-fg-muted">{formatEventDate(e.startsAt)}</span>
-          </span>
-          {e.hostName ? (
-            <span className="inline-flex items-center gap-1.5 text-sm text-fg-muted">
-              <span>{e.hostName}</span>
-              <VerifiedBadge verified={e.hostVerified} />
-              <AddedByTechhubBadge added={e.addedByTechhub} />
-            </span>
-          ) : null}
-        </li>
-      ))}
+            <div className="landing-card-body">
+              <h3 className="landing-card-title">
+                <Link href={`/e/${e.slug}`} prefetch={false}>{e.title}</Link>
+              </h3>
+              <p className="landing-card-when">{formatEventDate(e.startsAt)}</p>
+              {place ? <p className="landing-card-place">{place}</p> : null}
+              {e.hostName ? (
+                <p className="landing-card-host">
+                  <span>{e.hostName}</span>
+                  <VerifiedBadge verified={e.hostVerified} />
+                  <AddedByTechhubBadge added={e.addedByTechhub} />
+                </p>
+              ) : null}
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }
 
 function LinkList({ links }: { links: LandingLink[] }) {
   return (
-    <ul className="mt-2 flex flex-wrap gap-2">
+    <ul className="landing-links mt-2 flex flex-wrap gap-2">
       {links.map((l) => (
         <li key={l.path}>
           <Link href={l.path} className="rounded-md bg-surface-2 px-2.5 py-1 text-xs text-fg-muted hover:text-fg">
@@ -115,7 +128,7 @@ export function LandingView({ data }: { data: LandingPageData }) {
   );
 
   return (
-    <article className="flex flex-col gap-6">
+    <article className="landing flex flex-col gap-6">
       {/* FR-SEO-12: BreadcrumbList; the last crumb is the page itself. */}
       <script type="application/ld+json">{serializeJsonLd(breadcrumbLd)}</script>
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">

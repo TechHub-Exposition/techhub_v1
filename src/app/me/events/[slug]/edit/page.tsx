@@ -25,7 +25,7 @@ export default async function EditEventPage({ params }: PageProps) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="page-column flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold text-fg">{messages.eventEdit.heading}</h1>
         <Link href="/me/submissions" prefetch={false} className="nav-link !px-0">

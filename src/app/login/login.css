@@ -20,15 +20,13 @@
   white-space: nowrap;
   color: var(--color-fg);
   font-size: clamp(1.35rem, 4.6vw, 4rem);
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: -.04em;
   line-height: 1.08;
 }
 
 .login-page .login-heading-brand { flex: none; width: 5em; }
-.login-intro { margin-top: 1.25rem; color: var(--color-fg-muted); }
 .login-page .login-form { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 1.5rem; }
-.login-form button { gap: .7rem; }
 .login-form img { flex: none; }
 
 @media (width < 40rem) {
@@ -36,3 +34,6 @@
   .login-page h1 { max-width: 100%; gap: .16em; font-size: clamp(1.1rem, 5.8vw, 2rem); }
   .login-page .login-form { width: min(100%, 22rem); flex-direction: column; }
 }
+.login-intro { margin-top: 1.25rem; color: var(--color-fg-muted); font-size: .95rem; }
+.login-form .btn-secondary, .login-form .btn-primary { min-height: 48px; padding-inline: 1.4rem; background: var(--color-surface); }
+.login-form .btn-secondary:hover, .login-form .btn-primary:hover { background: var(--color-surface-2); }

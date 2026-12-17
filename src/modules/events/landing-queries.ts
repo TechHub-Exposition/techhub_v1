@@ -42,8 +42,8 @@ export type LandingPageData = {
   introMd: string | null;
   /** Templated intro with live facts, shown when there is no admin copy and for month/combo pages. */
   introFacts: string;
-  upcoming: EventSummary[];
-  past: EventSummary[];
+  upcoming: LandingEvent[];
+  past: LandingEvent[];
   upcomingCount: number;
   past12mCount: number;
   /** FR-SEO-9: false renders `noindex, follow` and keeps the page out of sitemaps. */
@@ -191,8 +191,36 @@ const countsForFilter = cache(async (key: string): Promise<ListCounts | null> =>
   return found ? countsOf(db, found.resolved) : null;
 });
 
-type ListRow = RawCardRow & { topics: string[]; ends_at: string };
-const LIST_SELECT = `${EVENT_CARD_SELECT}, topics, ends_at`;
+type ListRow = RawCardRow & {
+  topics: string[];
+  ends_at: string;
+  type: string;
+  cover_path: string | null;
+  mode: string | null;
+  event_type: { name: string } | null;
+  event_city: { name: string } | null;
+};
+const LIST_SELECT = `${EVENT_CARD_SELECT}, topics, ends_at, type, cover_path, mode, event_type:event_types(name), event_city:cities(name)`;
+
+/** A listed event with what its card shows: cover or poster, type, and where it happens. */
+export type LandingEvent = EventSummary & {
+  type: string;
+  typeName: string;
+  coverPath: string | null;
+  mode: string | null;
+  cityName: string | null;
+};
+
+function mapListRow(row: ListRow): LandingEvent {
+  return {
+    ...mapCardRow(row),
+    type: row.type,
+    typeName: row.event_type?.name ?? row.type,
+    coverPath: row.cover_path,
+    mode: row.mode,
+    cityName: row.event_city?.name ?? null,
+  };
+}
 
 async function listEvents(db: Db, r: ResolvedFilter, range: "upcoming" | "past") {
   const now = Date.now();
@@ -456,8 +484,8 @@ async function buildLandingPage(filter: LandingFilter): Promise<LandingPageData 
     breadcrumbs: breadcrumbsFor(kind, labels, filter, h1),
     introMd,
     introFacts: facts.join(" "),
-    upcoming: upcomingRows.map(mapCardRow),
-    past: pastRows.map(mapCardRow),
+    upcoming: upcomingRows.map(mapListRow),
+    past: pastRows.map(mapListRow),
     upcomingCount: counts.upcoming,
     past12mCount: counts.past12m,
     indexable,
