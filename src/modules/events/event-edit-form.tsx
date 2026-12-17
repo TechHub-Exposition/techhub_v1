@@ -15,6 +15,7 @@ import { PrizesEditor } from "./prizes-editor";
 import { FaqsEditor } from "./faqs-editor";
 import { DetailsEditor } from "./details-editor";
 import { CoverField } from "./cover-field";
+import { SocialLinksFields, type SocialLinksFormValue } from "./social-links-fields";
 import type { FaqInput, OrgInput, PersonInput, PrizeInput, ScheduleItemInput } from "./schemas";
 
 const f = messages.eventEdit;
@@ -46,6 +47,7 @@ type FormState = {
   registration_mode: "url" | "none";
   registration_url: string;
   photo_album_url: string;
+  social_links: SocialLinksFormValue;
   cover_path: string;
   pricing: Pricing;
   capacity: string;
@@ -117,6 +119,7 @@ function initialState(event: EventDetail): FormState {
     registration_mode: event.registrationMode,
     registration_url: event.registrationUrl ?? "",
     photo_album_url: event.photoAlbumUrl ?? "",
+    social_links: { ...event.socialLinks },
     cover_path: event.coverPath ?? "",
     pricing: pricingFromLkr(event.priceLkr),
     capacity: event.capacity === null ? "" : String(event.capacity),
@@ -242,6 +245,7 @@ export function EventEditForm({ event, cities, userId }: { event: EventDetail; c
         registration_mode: form.registration_mode,
         registration_url: form.registration_mode === "url" ? form.registration_url : "",
         photo_album_url: form.photo_album_url,
+        social_links: form.social_links,
         // Only when changed: a cover change sends an approved event back to review (FR-SUB-8).
         ...(form.cover_path !== (event.coverPath ?? "") ? { cover_path: form.cover_path } : {}),
         price_lkr: price,
@@ -441,6 +445,7 @@ export function EventEditForm({ event, cities, userId }: { event: EventDetail; c
             onChange={(e) => set("photo_album_url", e.target.value)}
           />
         </Field>
+        <SocialLinksFields value={form.social_links} onChange={(links) => set("social_links", links)} />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <PriceField value={form.pricing} onChange={value => set("pricing", value)} />
           <Field id="capacity" label={f.capacity}>

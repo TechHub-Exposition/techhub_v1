@@ -5,6 +5,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { createUserClient } from "@/lib/supabase/server";
 import { mapCommentRow, type CommentRow, type RawListCommentsRow } from "@/modules/engagement";
 import { feedCursorSchema, sriLankaWeekEnd, sriLankaWeekend, type FeedCursor, type FeedFilters } from "./feed-params";
+import type { EventSocialLinks } from "./field-rules";
 
 export type EventSummary = {
   slug: string;
@@ -130,6 +131,8 @@ export type EventDetail = {
   registrationMode: "url" | "none";
   registrationUrl: string | null;
   photoAlbumUrl: string | null;
+  /** Optional social media links, already https-checked by the DB. */
+  socialLinks: EventSocialLinks;
   priceLkr: number | null;
   capacity: number | null;
   tags: string[];
@@ -223,6 +226,7 @@ type RawDetailRow = {
   registration_mode: "url" | "none";
   registration_url: string | null;
   photo_album_url: string | null;
+  social_links: EventSocialLinks | null;
   price_lkr: number | null;
   capacity: number | null;
   tags: string[];
@@ -240,7 +244,7 @@ type RawDetailRow = {
 };
 
 const DETAIL_SELECT =
-  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, previous_starts_at, previous_mode, mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, approved_at, added_by_techhub, event_type:event_types(name, schema_org_type), host_page:pages(id, handle, name, verified, logo_path, added_by_techhub), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified, avatar_url), institution:institutions(name, slug), city_row:cities(name)";
+  "id, slug, type, subtype, topics, title, summary, description_md, starts_at, ends_at, previous_starts_at, previous_mode, mode, venue_name, address, city, online_url, registration_mode, registration_url, photo_album_url, social_links, price_lkr, capacity, tags, details, cover_path, status, cancelled_at, approved_at, added_by_techhub, event_type:event_types(name, schema_org_type), host_page:pages(id, handle, name, verified, logo_path, added_by_techhub), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified, avatar_url), institution:institutions(name, slug), city_row:cities(name)";
 
 async function resolveLookupLabels(
   supabase: ReturnType<typeof createPublicClient>,
@@ -421,6 +425,7 @@ function mapDetailRow(
     registrationMode: row.registration_mode,
     registrationUrl: row.registration_url,
     photoAlbumUrl: row.photo_album_url,
+    socialLinks: row.social_links ?? {},
     priceLkr: row.price_lkr,
     capacity: row.capacity,
     tags: row.tags ?? [],

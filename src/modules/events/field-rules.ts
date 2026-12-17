@@ -22,6 +22,23 @@ export const isoDateTime = () => z.iso.datetime({ offset: true });
 
 export const slug = () => z.string().trim().regex(SLUG_RE, "must be a slug");
 
+/** Keys of events.social_links, in display order (same set as pages.links minus `website`). */
+export const EVENT_SOCIAL_KEYS = ["linkedin", "facebook", "instagram", "x", "youtube", "github"] as const;
+export type EventSocialKey = (typeof EVENT_SOCIAL_KEYS)[number];
+export type EventSocialLinks = Partial<Record<EventSocialKey, string>>;
+
+const socialUrl = () => httpsUrl(300).optional().or(z.literal(""));
+
+/** Keep only filled-in links, so a cleared field is removed rather than stored as "". */
+function dropBlankLinks(links: Partial<Record<string, string | undefined>>): EventSocialLinks {
+  const out: EventSocialLinks = {};
+  for (const key of EVENT_SOCIAL_KEYS) {
+    const value = links[key]?.trim();
+    if (value) out[key] = value;
+  }
+  return out;
+}
+
 export const eventFields = {
   type: slug(),
   subtype: slug().optional().or(z.literal("")),
@@ -48,6 +65,19 @@ export const eventFields = {
   registration_url: httpsUrl().optional().or(z.literal("")),
   /** Link to an external album of past editions; Techhub hosts no event photos (FR-SUB-1). */
   photo_album_url: httpsUrl().optional().or(z.literal("")),
+  /** Optional social media links shown under the Visit button (DB CHECK: these keys, https, 300). */
+  social_links: z
+    .object({
+      linkedin: socialUrl(),
+      facebook: socialUrl(),
+      instagram: socialUrl(),
+      x: socialUrl(),
+      youtube: socialUrl(),
+      github: socialUrl(),
+    } satisfies Record<EventSocialKey, unknown>)
+    .strict()
+    .optional()
+    .transform((links) => (links === undefined ? undefined : dropBlankLinks(links))),
   price_lkr: z.number().int().nonnegative().nullable().optional(),
   capacity: z.number().int().min(1).max(100000).nullable().optional(),
   tags: z

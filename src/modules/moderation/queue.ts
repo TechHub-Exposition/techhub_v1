@@ -56,6 +56,7 @@ export type EventQueueItem = {
   registrationUrl: string | null;
   registrationMode: string;
   photoAlbumUrl: string | null;
+  socialLinks: Record<string, string>;
   priceLkr: number | null;
   capacity: number | null;
   tags: string[];
