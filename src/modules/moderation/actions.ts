@@ -270,6 +270,7 @@ type EventRow = {
   registration_url: string | null;
   registration_mode: string;
   photo_album_url: string | null;
+  social_links: Record<string, string> | null;
   price_lkr: number | null;
   capacity: number | null;
   tags: string[];
@@ -307,6 +308,7 @@ function mapEventQueueRow(row: {
     registrationUrl: e.registration_url,
     registrationMode: e.registration_mode,
     photoAlbumUrl: e.photo_album_url,
+    socialLinks: e.social_links ?? {},
     priceLkr: e.price_lkr,
     capacity: e.capacity,
     tags: e.tags,

@@ -393,3 +393,9 @@ body:has(.event-detail-layout) .site-footer { display: block; }
 .site-main section.grid > a.rounded-xl.border strong.text-2xl { display: block; margin-top: var(--sp-1); font-size: clamp(2rem, 1.6rem + 1vw, 2.5rem); font-weight: 400; line-height: 1; letter-spacing: -.03em; }
 .site-main form.items-end:has(> div > .input + p) { align-items: flex-start; }
 .site-main form.items-end:has(> div > .input + p) > button { margin-top: calc(1.25rem + .375rem); }
+
+/* Event social media links under the Visit button. */
+.event-social-links { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .25rem; padding: 0; list-style: none; }
+.event-social-link { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid var(--color-line-strong); border-radius: 999px; color: var(--color-fg-soft); transition: border-color .15s, color .15s; }
+.event-social-link svg { width: 20px; height: 20px; }
+.event-social-link:is(:hover, :focus-visible) { border-color: var(--color-line-gold); color: var(--color-gold-200); }

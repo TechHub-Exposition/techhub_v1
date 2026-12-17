@@ -62,7 +62,7 @@ export function SeriesNextEdition({
             <div className="flex flex-wrap gap-2">
               {event.registrationMode === "url" && isSafeHttpsUrl(event.registrationUrl) ? (
                 <a href={event.registrationUrl} target="_blank" rel="noopener noreferrer nofollow ugc" className="btn-solid">
-                  {s.register} {getHostname(event.registrationUrl)}
+                  {s.visit} {getHostname(event.registrationUrl)}
                 </a>
               ) : null}
               <Link href={eventPath(event.slug)} prefetch={false} className="btn-secondary">

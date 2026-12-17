@@ -1,6 +1,6 @@
 /**
  * SEC-8 / FR-EVT-2: Enforces https://-only external URLs and extracts clean hostnames
- * for registration buttons ("Register on eventbrite.com").
+ * for outbound buttons ("Visit eventbrite.com").
  */
 export function isSafeHttpsUrl(value: string | null | undefined): value is string {
   if (!value) return false;
