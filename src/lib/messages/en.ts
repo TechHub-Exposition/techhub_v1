@@ -413,6 +413,11 @@ export const messages = {
     contactEmailHelp: "Optional. Shown on your page's profile.",
     city: "City",
     cityHelp: "Optional, lowercase slug, e.g. colombo.",
+    admins: "Page admins (optional)",
+    adminsHelp:
+      "Up to 5 @handles, separated by commas or spaces. Admins can post and edit the page's events but can't edit the page, change members or transfer it. You can change this later from Manage members.",
+    adminsFailed: "Page created, but we couldn't add these admins (check the handles): ",
+    adminsFailedHint: "Add them from Manage members on My pages.",
     submit: "Create page",
     submitting: "Creating…",
     submittedPending: "Submitted - usually reviewed within 24 hours.",
@@ -423,6 +428,31 @@ export const messages = {
     statusPending: "Pending review",
     statusApproved: "Approved",
     statusRejected: "Rejected",
+  },
+  // FR-PAGE-3, FR-PAGE-4: owners (and Techhub admins) edit a page at /me/pages/[handle]/edit.
+  pageEdit: {
+    heading: "Edit page",
+    editLink: "Edit page",
+    backToPage: "Back to page",
+    logo: "Profile image",
+    logoHelp: "JPEG, PNG or WebP. We crop to a square and convert to WebP. A page always needs one, so you can replace it but not remove it.",
+    logoNone: "No profile image yet.",
+    logoReplace: "Replace profile image",
+    banner: "Cover image",
+    bannerHelp: "Optional. JPEG, PNG or WebP. We crop to a wide 4:1 strip (at least 1200 x 300 looks sharp) and convert to WebP.",
+    bannerNone: "No cover image. The page shows a pattern instead.",
+    bannerAdd: "Add cover image",
+    bannerReplace: "Replace cover image",
+    bannerRemove: "Remove cover image",
+    imageAlt: "Current image",
+    cityNone: "No city",
+    reviewWarning:
+      "Changing the name, handle, type, profile image, links or contact email sends this page back to review. It is hidden from visitors until an admin approves it again. Description, cover image and city changes publish straight away.",
+    save: "Save changes",
+    saving: "Saving…",
+    saved: "Saved. Your changes are live.",
+    savedPending: "Saved. The page is back in review and hidden from visitors until an admin approves it.",
+    viewPage: "View page",
   },
   // FR-ORG-1..5: organiser accounts. Only admins and approved organisers create pages; only a
   // page's owners and admins submit events, under that page.

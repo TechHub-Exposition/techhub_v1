@@ -70,6 +70,12 @@ export default async function MyPagesPage() {
                       {messages.series.manage}
                     </Link>
                   ) : null}
+                  {/* FR-PAGE-4: the owner edits the page (RLS: is_page_owner or is_admin). */}
+                  {ownedIds.has(p.id) || rights.isAdmin ? (
+                    <Link href={`/me/pages/${p.handle}/edit`} prefetch={false} className="btn-secondary">
+                      {messages.pageEdit.editLink}
+                    </Link>
+                  ) : null}
                   <Link href={`/me/pages/${p.handle}/members`} prefetch={false} className="btn-secondary">
                     {messages.hostEvents.manageMembers}
                   </Link>

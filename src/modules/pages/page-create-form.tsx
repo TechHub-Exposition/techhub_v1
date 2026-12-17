@@ -60,7 +60,13 @@ type FormState = {
   links: Partial<Record<(typeof LINK_FIELDS)[number], string>>;
   contact_email: string;
   city: string;
+  admins: string;
 };
+
+/** "@ann, bob carl" -> ["ann", "bob", "carl"]; the schema validates each handle. */
+function parseAdmins(raw: string): string[] {
+  return [...new Set(raw.split(/[\s,]+/).map((h) => h.trim().replace(/^@/, "").toLowerCase()).filter(Boolean))];
+}
 
 const initialState = (): FormState => ({
   name: "",
@@ -71,6 +77,7 @@ const initialState = (): FormState => ({
   links: {},
   contact_email: "",
   city: "",
+  admins: "",
 });
 
 export function PageCreateForm({ userId }: { userId: string }) {
@@ -79,7 +86,7 @@ export function PageCreateForm({ userId }: { userId: string }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ handle: string; pending: boolean } | null>(null);
+  const [result, setResult] = useState<{ handle: string; pending: boolean; failedAdmins: string[] } | null>(null);
   const [logoUploading, setLogoUploading] = useState(false);
   const [logoError, setLogoError] = useState<string | null>(null);
   const [turnstileToken, setTurnstileToken] = useState("");
@@ -169,6 +176,7 @@ export function PageCreateForm({ userId }: { userId: string }) {
         links: form.links,
         contact_email: form.contact_email,
         city: form.city,
+        admins: parseAdmins(form.admins),
       });
       setPending(false);
       resetTurnstile();
@@ -177,7 +185,7 @@ export function PageCreateForm({ userId }: { userId: string }) {
         if (res.field) setFieldError(res.field);
         return;
       }
-      setResult({ handle: res.handle, pending: res.status === "pending" });
+      setResult({ handle: res.handle, pending: res.status === "pending", failedAdmins: res.failedAdmins });
       router.refresh();
     });
   }
@@ -186,6 +194,12 @@ export function PageCreateForm({ userId }: { userId: string }) {
     return (
       <div className="card flex flex-col gap-3">
         <p className="text-success">{result.pending ? f.submittedPending : f.submittedPending}</p>
+        {result.failedAdmins.length > 0 ? (
+          <p className="text-sm text-warning" role="status">
+            {f.adminsFailed}
+            {result.failedAdmins.map((h) => `@${h}`).join(", ")}. {f.adminsFailedHint}
+          </p>
+        ) : null}
         <button type="button" className="btn-secondary self-start" onClick={() => setResult(null)}>
           {f.viewPage}
         </button>
@@ -293,6 +307,17 @@ export function PageCreateForm({ userId }: { userId: string }) {
 
       <Field id="page-city" label={f.city} help={f.cityHelp}>
         <input id="page-city" className="input" value={form.city} onChange={(e) => set("city", e.target.value)} />
+      </Field>
+
+      <Field id="page-admins" label={f.admins} help={f.adminsHelp}>
+        <input
+          id="page-admins"
+          className="input"
+          value={form.admins}
+          onChange={(e) => set("admins", e.target.value)}
+          placeholder="@handle, @handle"
+          autoComplete="off"
+        />
       </Field>
 
       <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" onReady={() => setTurnstileLoaded(true)} />
