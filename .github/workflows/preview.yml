@@ -106,3 +106,37 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  lighthouse:
+    name: Lighthouse CI (preview)
+    # After e2e, not beside it: both jobs hitting one fresh Workers Free preview at once pushes
+    # isolates past the 10 ms CPU limit (1102/503, #151) and fails both. Runs even if e2e fails.
+    needs: [deploy-preview, e2e]
+    if: ${{ !cancelled() && needs.deploy-preview.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BASE_URL: ${{ needs.deploy-preview.outputs.url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: make install
+      # Same cold-isolate warm-up as the e2e job (#151), so a 1102 page doesn't skew the scores.
+      - run: make warm-preview URL="$BASE_URL"
+      # Mobile profile, 3 runs per page, median. Fails the job on a budget miss (lighthouserc.cjs).
+      - run: make lighthouse URL="$BASE_URL"
+      # Free public report link (about a week). A flaky upload must not hide the budget result.
+      - if: always()
+        continue-on-error: true
+        run: pnpm exec lhci upload --config=lighthouserc.cjs
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse-report
+          path: .lighthouseci/
+          include-hidden-files: true
+          retention-days: 7
