@@ -94,7 +94,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <div className="app-topbar-actions"><ThemeToggle /><AuthStatus /></div>
             </div>
           </header>
-          <main id="main-content" className="site-main" tabIndex={-1}>{children}</main>
+          <div className="site-curtain">
+            <main id="main-content" className="site-main" tabIndex={-1}>{children}</main>
+          </div>
           <SiteFooter />
           <InstallPrompt />
           <SiteTabBar
