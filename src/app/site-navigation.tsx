@@ -60,8 +60,11 @@ export function SiteRail({ profile, homeBadge }: { profile: ReactNode; homeBadge
     <nav className="app-rail" aria-label={messages.nav.main}>
       <Link href="/" className="app-brand" aria-label={`${messages.brand.name} ${messages.brand.parent}`}>
         <span className="app-brand-mark" aria-hidden="true">T<span>H</span></span>
-        {/* eslint-disable-next-line @next/next/no-img-element -- images.unoptimized; static wordmark */}
-        <img src="/images/techhub-wordmark.webp" alt="" width={480} height={114} className="app-brand-logo" />
+        <span className="hidden lg:flex lg:flex-col lg:items-start lg:gap-1">
+          {/* eslint-disable-next-line @next/next/no-img-element -- images.unoptimized; static wordmark */}
+          <img src="/images/techhub-wordmark.webp" alt="" width={480} height={114} className="app-brand-logo" />
+          <span className="font-mono text-[0.6875rem] leading-none uppercase tracking-[0.16em] text-gold-400" aria-hidden="true">{messages.brand.parent}</span>
+        </span>
       </Link>
       <Link className="app-rail-link" href="/" aria-current={current("home")} title={messages.nav.home}>
         <NavIcon name="home" /><span className="app-rail-label">{messages.nav.home}</span>{homeBadge}
