@@ -1,6 +1,21 @@
 /** UI-4: every user-facing string lives here so i18n can be added later. */
 export const messages = {
   brand: { name: "Techhub", parent: "by Exposition", tagline: "One place to discover every tech event in Sri Lanka." },
+  footer: {
+    ctaSubmit: "Submit an event",
+    contactHeading: "Contact us",
+    contactBody: "Questions, takedown requests, or page ownership claims? Reach the Techhub team.",
+    credit: "Sri Lanka Tech Directory",
+    backToTop: "Back to top",
+    marqueeItems: [
+      "Sri Lanka Tech Events",
+      "Conferences & Summits",
+      "Hackathons & Meetups",
+      "University Communities",
+      "Workshops & Webinars",
+      "Discover & Share",
+    ],
+  },
   // Pre-launch gate on production (src/lib/coming-soon.ts). Plain text: it is inlined into HTML.
   comingSoon: {
     title: "Techhub: launching 20 December",
