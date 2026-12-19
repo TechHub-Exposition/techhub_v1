@@ -12,6 +12,8 @@ export const messages = {
     contactBody: "Questions, takedown requests, or page ownership claims? Reach the Techhub team.",
     credit: "Sri Lanka Tech Directory",
     backToTop: "Back to top",
+    exploreExposition: "Explore Exposition",
+    exploreExpositionLabel: "Explore Exposition (opens in a new tab)",
     marqueeItems: [
       "Sri Lanka Tech Events",
       "Conferences & Summits",

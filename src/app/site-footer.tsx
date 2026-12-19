@@ -59,6 +59,23 @@ export function SiteFooter() {
               className="site-footer-wordmark"
             />
             <p className="site-footer-tagline">{messages.brand.tagline}</p>
+            <p className="site-footer-parent">
+              <span>{`${messages.brand.name} ${messages.brand.parent}`}</span>
+              <span className="site-footer-parent-dot" aria-hidden="true">·</span>
+              <a
+                href={messages.brand.expositionUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={messages.footer.exploreExpositionLabel}
+                className="site-footer-expo-link"
+              >
+                <span>{messages.footer.exploreExposition}</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M7 17 17 7" />
+                  <path d="M8 7h9v9" />
+                </svg>
+              </a>
+            </p>
           </div>
 
           <div className="site-footer-contact">
