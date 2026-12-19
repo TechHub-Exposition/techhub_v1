@@ -6,9 +6,9 @@ import { messages } from "@/lib/messages/en";
 import { AuthProvider, AuthStatus, LoginRequiredLink } from "@/modules/identity";
 import { InstitutionBadge } from "@/modules/institutions";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
-import { LegalDialogLink } from "./legal-dialog-link";
 import { NavIcon, SiteRail, SiteTabBar } from "./site-navigation";
 import { InstallPrompt } from "./install-prompt";
+import { SiteFooter } from "./site-footer";
 import { ThemeToggle } from "./theme-toggle";
 import "./globals.css";
 import "./site-shell.css";
@@ -94,32 +94,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <div className="app-topbar-actions"><ThemeToggle /><AuthStatus /></div>
             </div>
           </header>
-          <main id="main-content" className="site-main" tabIndex={-1}>{children}</main>
-          {/* FR-LEGAL-1, FR-LEGAL-2 */}
-          <footer className="site-footer">
-            <div className="site-wrap site-footer-inner">
-              <p className="site-footer-statement">{messages.brand.tagline}</p>
-              <nav aria-label={messages.nav.discover}>
-                <p className="site-footer-label">{messages.nav.discover}</p>
-                <Link href="/">{messages.notFound.home}</Link>
-                <Link href="/search">{messages.nav.search}</Link>
-                <LoginRequiredLink href="/submit">{messages.nav.submit}</LoginRequiredLink>
-              </nav>
-              <nav aria-label={messages.nav.legal}>
-                <p className="site-footer-label">{messages.nav.legal}</p>
-                <LegalDialogLink href="/privacy" title={messages.legal.footerPrivacy} doc="privacy" />
-                <LegalDialogLink href="/terms" title={messages.legal.footerTerms} doc="terms" />
-                <LegalDialogLink href="/guidelines" title={messages.legal.footerGuidelines} doc="guidelines" />
-                <Link href="/faq">{messages.nav.faq}</Link>
-                <Link href="/contact">{messages.legal.footerContact}</Link>
-              </nav>
-            </div>
-            <div className="site-wrap site-footer-base">
-              {/* eslint-disable-next-line @next/next/no-img-element -- images.unoptimized; static wordmark */}
-              <img src="/images/techhub-wordmark.webp" alt="" width={480} height={114} className="site-footer-logo" />
-              <p>{messages.legal.footerCopyright}</p>
-            </div>
-          </footer>
+          <div className="site-curtain">
+            <main id="main-content" className="site-main" tabIndex={-1}>{children}</main>
+          </div>
+          <SiteFooter />
           <InstallPrompt />
           <SiteTabBar
             profile={<LoginRequiredLink href="/me"><NavIcon name="profile" /><span>{messages.nav.profile}</span></LoginRequiredLink>}
