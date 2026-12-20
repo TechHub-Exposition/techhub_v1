@@ -98,6 +98,7 @@ export const messages = {
     label: "Install Techhub",
     title: "Get the Techhub app",
     body: "Add Techhub to your home screen. It opens full screen, like an app.",
+    bodyDesktop: "Install Techhub on this computer. It opens in its own window, like an app.",
     install: "Install",
     notNow: "Not now",
     iosStepShare: "Tap the Share button",
