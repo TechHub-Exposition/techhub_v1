@@ -20,7 +20,8 @@ test.describe("How to submit guide", () => {
     for (const step of m.steps) {
       await expect(page.getByRole("heading", { level: 2, name: step.title })).toBeVisible();
     }
-    await expect(page.getByRole("main").getByRole("link", { name: m.start })).toHaveAttribute("href", "/me/organiser");
-    await expect(page.getByRole("main").getByRole("link", { name: m.submitNow })).toHaveAttribute("href", "/submit");
+    // Logged out, LoginRequiredLink points at /login?next=<target> once the session check finishes.
+    await expect(page.getByRole("main").getByRole("link", { name: m.start })).toHaveAttribute("href", /^\/me\/organiser$|next=%2Fme%2Forganiser$/);
+    await expect(page.getByRole("main").getByRole("link", { name: m.submitNow })).toHaveAttribute("href", /^\/submit$|next=%2Fsubmit$/);
   });
 });
