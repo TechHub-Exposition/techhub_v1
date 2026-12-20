@@ -8,6 +8,7 @@ import {
   VIEWS_KEY,
   isIosSafari,
   shouldOffer,
+  showsOnScreen,
   type InstallPlatform,
 } from "@/lib/install-prompt";
 
@@ -35,7 +36,8 @@ function isStandalone(): boolean {
 }
 
 /**
- * Phone-only sheet above the tab bar that offers to install Techhub (src/lib/install-prompt.ts has
+ * Sheet that offers to install Techhub: above the tab bar on phones, a card in the bottom-right
+ * corner on desktop (src/lib/install-prompt.ts has
  * the rules). Renders nothing on the server, so cached pages stay identical for every visitor.
  */
 export function InstallPrompt() {
@@ -85,7 +87,7 @@ export function InstallPrompt() {
       dismissedAt: read(local, DISMISS_KEY),
       now: Date.now(),
     });
-    const t = window.setTimeout(() => setOpen(offer && window.matchMedia(PHONE).matches), offer ? SHOW_DELAY_MS : 0);
+    const t = window.setTimeout(() => setOpen(offer && showsOnScreen(platform, window.matchMedia(PHONE).matches)), offer ? SHOW_DELAY_MS : 0);
     return () => window.clearTimeout(t);
   }, [platform, pathname]);
 
@@ -125,7 +127,7 @@ export function InstallPrompt() {
             <li>{t.iosStepAdd}</li>
           </ol>
         ) : (
-          <p className="install-sheet-body">{t.body}</p>
+          <p className="install-sheet-body">{window.matchMedia(PHONE).matches ? t.body : t.bodyDesktop}</p>
         )}
       </div>
       <div className="install-sheet-actions">
