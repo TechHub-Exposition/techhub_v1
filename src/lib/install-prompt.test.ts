@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DISMISS_DAYS, isIosSafari, isQuietPath, shouldOffer, wasDismissedRecently } from "./install-prompt";
+import { DISMISS_DAYS, isIosSafari, isQuietPath, shouldOffer, showsOnScreen, wasDismissedRecently } from "./install-prompt";
 
 const IPHONE_SAFARI =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1";
@@ -69,5 +69,16 @@ describe("shouldOffer", () => {
     expect(shouldOffer({ ...base, platform: "none" })).toBe(false);
     expect(shouldOffer({ ...base, pathname: "/e/hackx-2027" })).toBe(false);
     expect(shouldOffer({ ...base, dismissedAt: "0", now: 1000 })).toBe(false);
+  });
+});
+
+describe("showsOnScreen", () => {
+  it("shows on phones for both install paths", () => {
+    expect(showsOnScreen("prompt", true)).toBe(true);
+    expect(showsOnScreen("ios", true)).toBe(true);
+  });
+  it("shows on desktop only where the browser installs in one click", () => {
+    expect(showsOnScreen("prompt", false)).toBe(true);
+    expect(showsOnScreen("ios", false)).toBe(false);
   });
 });
