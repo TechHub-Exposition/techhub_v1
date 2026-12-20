@@ -4,7 +4,7 @@ import "./exposition-card.css";
 const c = messages.home.expositionCard;
 
 /**
- * Home right-sidebar card highlighting Exposition Issue 22 (cookie-less, ISR-safe).
+ * Home right-sidebar card highlighting Exposition (cookie-less, ISR-safe).
  */
 export function ExpositionCard() {
   return (

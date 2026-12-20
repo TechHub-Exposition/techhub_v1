@@ -24,8 +24,8 @@ export async function HomeContent({ feed }: { feed?: Parameters<typeof UpcomingF
             top={<InstitutionFeedSection />}
             aside={
               <>
-                <ExpositionCard />
                 <PagesToFollow />
+                <ExpositionCard />
                 <section className="home-panel home-panel-about" aria-labelledby="home-about-heading">
                   <h2 id="home-about-heading"><Link href="/about">{messages.home.whatIsTechhub}</Link></h2>
                   <p>{messages.home.introStrip}</p>

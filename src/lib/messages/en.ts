@@ -677,7 +677,7 @@ export const messages = {
     asideLabel: "More on Techhub",
     expositionCard: {
       heading: "Techhub by Exposition",
-      body: "Exposition Issue 22 is a flagship initiative of IMSSA, University of Kelaniya, dedicated to bridging academia and industry. Through Techhub, Exposition brings university technology events and innovation opportunities across Sri Lanka into one platform.",
+      body: "Exposition is a flagship initiative of IMSSA, University of Kelaniya, dedicated to bridging academia and industry. Through Techhub, Exposition brings university technology events and innovation opportunities across Sri Lanka into one platform.",
       cta: "Explore Exposition",
       ctaLabel: "Explore Exposition (opens in a new tab)",
     },
