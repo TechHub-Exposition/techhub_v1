@@ -93,7 +93,8 @@ modules), no long work inside a request, keep public pages ISR-cacheable (`expor
 
 ## Conventions
 
-- Strings shown to users come from `src/lib/messages/en.ts` (UI-4).
+- Strings shown to users come from `src/lib/messages/en.ts` (UI-4), in US English (organizer, canceled,
+  color). Identifiers, routes and DB names keep their existing spelling (`organiser`, `cancelled_at`).
 - Times are `timestamptz`, displayed in `Asia/Colombo` (C-4).
 - Branches `feat/<issue>-name`, `fix/...`, `chore/...`; squash-merge with a conventional title and
   `Closes #N`. See CONTRIBUTING.md.
