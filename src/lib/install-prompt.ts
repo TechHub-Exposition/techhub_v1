@@ -1,5 +1,6 @@
 /**
- * "Add Techhub to your home screen" prompt on phones (src/app/install-prompt.tsx).
+ * "Add Techhub to your home screen" prompt (src/app/install-prompt.tsx): on phones, and on desktop
+ * browsers that can install the site themselves (Chrome, Edge).
  *
  * Chromium browsers fire `beforeinstallprompt` once the site is installable (manifest + icons), and
  * the app shows its own sheet that calls `prompt()`. Safari on iPhone and iPad has no such event,
@@ -42,6 +43,15 @@ export function wasDismissedRecently(dismissedAt: string | null, now: number): b
   const at = Number(dismissedAt);
   if (!Number.isFinite(at)) return false;
   return now - at < DISMISS_DAYS * 24 * 60 * 60 * 1000;
+}
+
+/**
+ * Phones get the sheet on every supported platform. Desktop gets it only where the browser can
+ * install in one click (`beforeinstallprompt`: Chrome, Edge); Mac Safari and Firefox have no such
+ * event, and a set of manual steps is too much to ask from a desktop card.
+ */
+export function showsOnScreen(platform: InstallPlatform, isPhone: boolean): boolean {
+  return isPhone || platform === "prompt";
 }
 
 export function shouldOffer(input: {
