@@ -60,9 +60,14 @@ export function previewToken(key: string): Promise<string> {
 
 /**
  * Returns the response for a gated request, or null to let the request through. `key` is
- * process.env.COMING_SOON_KEY; pass it in so tests don't touch the environment.
+ * process.env.COMING_SOON_KEY and `launchAtSetting` process.env.COMING_SOON_LAUNCH_AT; they are
+ * passed in so tests don't touch the environment.
  */
-export async function comingSoonGate(request: NextRequest, key: string | undefined): Promise<NextResponse | null> {
+export async function comingSoonGate(
+  request: NextRequest,
+  key: string | undefined,
+  launchAtSetting?: string,
+): Promise<NextResponse | null> {
   if (!isGateEnabled(key)) return null;
   const { pathname, searchParams } = request.nextUrl;
   const usableKey = key.length >= MIN_KEY_LENGTH;
@@ -87,12 +92,12 @@ export async function comingSoonGate(request: NextRequest, key: string | undefin
       });
       return res;
     }
-    return comingSoonResponse();
+    return comingSoonResponse(launchAtSetting);
   }
 
   if (usableKey && request.cookies.get(PREVIEW_COOKIE)?.value === token) return null;
   if (isOpenPath(pathname)) return null;
-  return comingSoonResponse();
+  return comingSoonResponse(launchAtSetting);
 }
 
 function redirect(request: NextRequest, path: string): NextResponse {
@@ -107,13 +112,13 @@ function redirect(request: NextRequest, path: string): NextResponse {
  * as an outage (it slows crawling and eventually drops URLs anyway). A 200 also lets a shared link
  * unfurl with the Open Graph card below. no-store, so nobody keeps the gate page after launch.
  */
-export function comingSoonResponse(): NextResponse {
+export function comingSoonResponse(launchAtSetting?: string): NextResponse {
   const headers: Record<string, string> = Object.fromEntries(
     [...baseSecurityHeaders(), { key: "Content-Security-Policy-Report-Only", value: buildStaticCsp() }].map(
       (h) => [h.key, h.value],
     ),
   );
-  return new NextResponse(comingSoonHtml(), {
+  return new NextResponse(comingSoonHtml(launchAtSetting), {
     status: 200,
     headers: {
       ...headers,
@@ -124,8 +129,28 @@ export function comingSoonResponse(): NextResponse {
   });
 }
 
-/** Launch moment the countdown counts to. Changing it needs a release. */
-export const LAUNCH_AT = "2026-12-20T00:00:00+05:30";
+/**
+ * Launch moment the countdown counts to, unless the Worker secret COMING_SOON_LAUNCH_AT holds a
+ * valid ISO time with an offset (e.g. 2026-12-21T18:00:00+05:30). The secret lets the launch move
+ * without a release; an invalid value falls back to this default.
+ */
+export const LAUNCH_AT = "2026-12-21T18:00:00+05:30";
+
+const ISO_WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})$/;
+
+export function resolveLaunchAt(setting: string | undefined): string {
+  const value = setting?.trim();
+  return value && ISO_WITH_OFFSET.test(value) && Number.isFinite(Date.parse(value)) ? value : LAUNCH_AT;
+}
+
+/** "21 December" and "21 December 2026 · 6:00 PM", in Sri Lanka time (C-4). */
+export function launchLabels(launchAt: string): { day: string; when: string } {
+  const date = new Date(launchAt);
+  const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "Asia/Colombo" }).format(date);
+  const year = new Intl.DateTimeFormat("en-GB", { year: "numeric", timeZone: "Asia/Colombo" }).format(date);
+  const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Colombo" }).format(date);
+  return { day, when: `${day} ${year} · ${time}` };
+}
 
 const esc = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -135,8 +160,18 @@ const esc = (text: string) =>
  * and script (the static CSP allows both), Satoshi from /fonts (public/, no third-party font host).
  * When the clock reaches zero it offers a link to `/`, which opens the site once the gate is off.
  */
-export function comingSoonHtml(): string {
+// Built once per launch time per isolate: the Intl formatting is the only real CPU cost here.
+let cachedHtml: { launchAt: string; html: string } | undefined;
+
+export function comingSoonHtml(launchAtSetting?: string): string {
+  const launchAt = resolveLaunchAt(launchAtSetting);
+  if (cachedHtml?.launchAt !== launchAt) cachedHtml = { launchAt, html: renderHtml(launchAt) };
+  return cachedHtml.html;
+}
+
+function renderHtml(launchAt: string): string {
   const m = messages.comingSoon;
+  const { day, when } = launchLabels(launchAt);
   const og = `${PROD_ORIGIN}/og/default.png`;
   const unit = (id: string, label: string, active = false) => `
 <div class="time-card${active ? " time-card--active" : ""}">
@@ -155,10 +190,10 @@ export function comingSoonHtml(): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#0c0c0c">
-<title>${esc(m.title)}</title>
-<meta name="description" content="${esc(m.description)}">
-<meta property="og:title" content="${esc(m.title)}">
-<meta property="og:description" content="${esc(m.description)}">
+<title>${esc(m.title(day))}</title>
+<meta name="description" content="${esc(m.description(day))}">
+<meta property="og:title" content="${esc(m.title(day))}">
+<meta property="og:description" content="${esc(m.description(day))}">
 <meta property="og:image" content="${og}">
 <meta property="og:url" content="${PROD_ORIGIN}">
 <meta name="twitter:card" content="summary_large_image">
@@ -171,20 +206,20 @@ export function comingSoonHtml(): string {
 <main class="container" id="main-content" tabindex="-1">
 <span class="brand-badge">${esc(m.badge)}</span>
 <div class="prelaunch-view" id="prelaunch-view">
-<h1 class="headline"><span class="headline-line">${esc(m.heading)}</span> <span class="headline-line headline-accent">${esc(m.headingAccent)}</span></h1>
+<h1 class="headline"><span class="headline-line">${esc(m.heading)}</span> <span class="headline-line headline-accent">${esc(m.headingAccent(day))}</span></h1>
 <p class="lead">${esc(m.body)}</p>
 <section aria-label="${esc(m.countdownLabel)}">
 <div class="countdown-grid" role="timer" aria-live="off">${unit("days", m.units.days)}${unit("hours", m.units.hours)}${unit("minutes", m.units.minutes)}${unit("seconds", m.units.seconds, true)}
 </div>
 </section>
-<p class="launch-meta"><span class="pulse-dot" aria-hidden="true"></span><time datetime="${LAUNCH_AT}">${esc(m.launchAt)}</time></p>
+<p class="launch-meta"><span class="pulse-dot" aria-hidden="true"></span><time datetime="${launchAt}">${esc(m.launchAt(when))}</time></p>
 </div>
 <section class="live-view" id="live-view" aria-live="polite" hidden>
 <h1 class="live-heading">${esc(m.liveHeading)} <span class="live-heading-accent">${esc(m.liveAccent)}</span></h1>
 <p class="live-subtext"><a class="live-cta" href="/">${esc(m.liveCta)}</a></p>
 </section>
 </main>
-<script>${script(LAUNCH_AT)}</script>
+<script>${script(launchAt)}</script>
 </body>
 </html>`;
 }

@@ -32,14 +32,15 @@ describe("SiteFooter", () => {
       ["/terms", messages.legal.footerTerms],
       ["/guidelines", messages.legal.footerGuidelines],
       ["/contact", messages.legal.footerContact],
-      ["/submit", messages.nav.submit],
-      ["/submit", messages.footer.ctaSubmit],
+      ["/how-to-submit", messages.footer.ctaSubmit],
     ] as const) {
       expect(html).toContain(`href="${href}"`);
       expect(html).toContain(label);
     }
 
     expect(html).toContain(`aria-label="${messages.footer.backToTop}"`);
+    // FR-ORG-3: the footer sends everyone to the guide, not straight to the form.
+    expect(html).not.toContain('href="/submit"');
   });
 
   it("uses Techhub marquee labels and avoids Exposition assets", () => {

@@ -31,7 +31,6 @@
   filter: blur(90px);
   pointer-events: none;
   transform: translate(-50%, -50%);
-  animation: site-footer-breathe 8s ease-in-out infinite alternate;
 }
 
 .site-footer-grid {
@@ -60,7 +59,7 @@
   user-select: none;
   font-family: var(--font-sans);
   font-size: clamp(4rem, 14vw, 13.5rem);
-  font-weight: 900;
+  font-weight: 500;
   line-height: .78;
   letter-spacing: -.03em;
   color: transparent;
@@ -73,17 +72,6 @@
   );
   -webkit-background-clip: text;
   background-clip: text;
-}
-
-@keyframes site-footer-breathe {
-  from {
-    transform: translate(-50%, -50%) scale(1);
-    opacity: .5;
-  }
-  to {
-    transform: translate(-50%, -50%) scale(1.12);
-    opacity: .9;
-  }
 }
 
 /* ---- 1. Top marquee strip ---------------------------------------------------------------- */
@@ -349,14 +337,6 @@
   color: var(--color-gold-200);
 }
 
-.site-footer-inner nav a.site-footer-nav-highlight {
-  color: var(--color-gold-200);
-}
-
-.site-footer-inner nav a.site-footer-nav-highlight:is(:hover, :focus-visible) {
-  color: var(--color-fg);
-}
-
 /* ---- 5. Baseline copyright row & back-to-top pill ---------------------------------------- */
 .site-footer-base {
   display: flex;
@@ -488,32 +468,6 @@
   }
 }
 
-@media (width >= 48rem) and (height >= 44rem) and (prefers-reduced-motion: no-preference) {
-  .site-footer {
-    position: fixed;
-    inset: auto 0 0 var(--rail-w, 0px);
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    height: var(--footer-h, 34rem);
-    border-block-start: 0;
-  }
-
-  .site-footer-inner {
-    flex: 1;
-    gap: 1.05rem;
-    padding-block: 1.25rem 1.1rem;
-  }
-
-  .site-footer-brand {
-    gap: .75rem;
-  }
-
-  .site-footer-base {
-    margin-block-start: auto;
-  }
-}
-
 /* ---- Light theme adjustments ------------------------------------------------------------- */
 :root[data-theme="light"] .site-footer-wordmark {
   filter: invert(1) hue-rotate(180deg) saturate(1.4) brightness(.85);
@@ -565,7 +519,6 @@
 
 /* ---- Reduced motion ---------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .site-footer-aurora,
   .site-footer-cta::after,
   .site-footer-marquee-track {
     animation: none;

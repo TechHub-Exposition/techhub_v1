@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { messages } from "@/lib/messages/en";
-import { LoginRequiredLink } from "@/modules/identity";
 import { LegalDialogLink } from "./legal-dialog-link";
 import "./site-footer.css";
 
@@ -18,7 +17,7 @@ function MarqueeGroup({ hidden }: { hidden?: boolean }) {
 }
 
 /**
- * FR-LEGAL-1, FR-LEGAL-2, FR-LEGAL-4: site footer styled after Exposition.
+ * FR-LEGAL-1, FR-LEGAL-2, FR-LEGAL-4, FR-LEGAL-5: site footer styled after Exposition.
  * Cookie-less and safe on ISR pages: session-dependent links hydrate inside AuthProvider.
  */
 export function SiteFooter() {
@@ -37,13 +36,14 @@ export function SiteFooter() {
 
       <div className="site-footer-cta-band">
         <div className="site-wrap site-footer-cta-wrap">
-          <LoginRequiredLink href="/submit" className="site-footer-cta">
+          {/* Open to everyone: the guide explains who can submit and how (FR-ORG-3). */}
+          <Link href="/how-to-submit" prefetch={false} className="site-footer-cta">
             <span>{messages.footer.ctaSubmit}</span>
             <svg className="site-footer-cta-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M5 12h14" />
               <path d="m12 5 7 7-7 7" />
             </svg>
-          </LoginRequiredLink>
+          </Link>
         </div>
       </div>
 
@@ -98,7 +98,6 @@ export function SiteFooter() {
           <LegalDialogLink href="/privacy" title={messages.legal.footerPrivacy} doc="privacy" />
           <LegalDialogLink href="/terms" title={messages.legal.footerTerms} doc="terms" />
           <LegalDialogLink href="/guidelines" title={messages.legal.footerGuidelines} doc="guidelines" />
-          <LoginRequiredLink href="/submit" className="site-footer-nav-highlight">{messages.nav.submit}</LoginRequiredLink>
         </nav>
 
         <div className="site-footer-base">

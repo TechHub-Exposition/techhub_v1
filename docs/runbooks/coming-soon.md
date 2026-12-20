@@ -7,8 +7,10 @@ using the real site. Code: `src/lib/coming-soon.ts`, called first in `src/middle
 
 - **On** while the Worker secret `COMING_SOON_KEY` is set on the prod Worker (`techhub`). **Off**
   when the secret is deleted. Dev (`techhub-dev`) and previews never have it, so they stay open.
-- Visitors get a countdown page to the launch (`LAUNCH_AT` in `src/lib/coming-soon.ts`, 20 December
-  2026 00:00 Sri Lanka time) on every URL. At zero it shows "We're live" with a link to `/`; that only
+- Visitors get a countdown page to the launch on every URL. The launch time is the Worker secret
+  `COMING_SOON_LAUNCH_AT` if it is set to an ISO time with an offset (e.g.
+  `2026-12-21T18:00:00+05:30`), otherwise `LAUNCH_AT` in `src/lib/coming-soon.ts`
+  (21 December 2026, 6:00 PM Sri Lanka time). An invalid value falls back to the default. At zero it shows "We're live" with a link to `/`; that only
   opens the site once the gate is turned off, so delete the secret at launch time. The page is
   self-contained (inline CSS and script, Satoshi from `public/fonts`, no third-party hosts): HTTP 200, `X-Robots-Tag: noindex, nofollow`,
   `Cache-Control: private, no-store`, and Open Graph tags so a shared link still unfurls.
@@ -40,6 +42,12 @@ Needs a prod release that contains this code (Actions > Release).
 4. Share the preview link with testers privately (not in a public issue or the repo).
 
 Secrets survive later releases (`wrangler deploy` keeps them), so the gate stays on across releases.
+
+## Move the launch
+
+Set (or change) the secret `COMING_SOON_LAUNCH_AT` on `techhub`, type **Secret** so later releases
+keep it, value like `2026-12-21T18:00:00+05:30`. Takes effect at once; no release. It is not
+sensitive; it is a secret only because plain dashboard variables are wiped by the next deploy.
 
 ## Rotate the key (revoke testers)
 

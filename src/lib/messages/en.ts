@@ -25,16 +25,18 @@ export const messages = {
   },
   // Pre-launch gate on production (src/lib/coming-soon.ts). Plain text: it is inlined into HTML.
   comingSoon: {
-    title: "Techhub: launching 20 December",
-    description: "Find and share tech conferences, meetups, workshops and hackathons in Sri Lanka, in one place. Launching 20 December 2026.",
+    // `day` is like "21 December"; `when` like "21 December 2026 · 6:00 PM" (Sri Lanka time).
+    title: (day: string) => `Techhub: launching ${day}`,
+    description: (day: string) =>
+      `Find and share tech conferences, meetups, workshops and hackathons in Sri Lanka, in one place. Launching ${day}.`,
     badge: "Techhub by Exposition",
     skip: "Skip to main content",
     heading: "Shaping the future of tech events.",
-    headingAccent: "Launching 20 December.",
+    headingAccent: (day: string) => `Launching ${day}.`,
     body: "Find and share conferences, meetups, workshops and hackathons in one place. Come back when the clock reaches zero.",
     countdownLabel: "Countdown to launch",
     units: { days: "Days", hours: "Hours", minutes: "Minutes", seconds: "Seconds" },
-    launchAt: "20 December 2026 · 00:00 Sri Lanka time",
+    launchAt: (when: string) => `${when} Sri Lanka time`,
     liveHeading: "We're live.",
     liveAccent: "Welcome to Techhub.",
     liveCta: "Enter Techhub",
@@ -103,6 +105,7 @@ export const messages = {
     label: "Install Techhub",
     title: "Get the Techhub app",
     body: "Add Techhub to your home screen. It opens full screen, like an app.",
+    bodyDesktop: "Install Techhub on this computer. It opens in its own window, like an app.",
     install: "Install",
     notNow: "Not now",
     iosStepShare: "Tap the Share button",
@@ -133,7 +136,7 @@ export const messages = {
     noEvents: "No published events yet.",
     online: "Online",
     // FR-PRO-5
-    roleLabel: { student: "Student", professional: "Professional", organiser: "Organiser", other: "Other" },
+    roleLabel: { student: "Student", professional: "Professional", organiser: "Organizer", other: "Other" },
     links: { linkedin: "LinkedIn", github: "GitHub", website: "Website" },
     institution: "Institution",
     going: "Going to",
@@ -147,7 +150,7 @@ export const messages = {
     profileTab: "Profile",
     mySubmissions: "My submissions",
     myPages: "My pages",
-    organiser: "Organiser account",
+    organiser: "Organizer account",
     dangerZone: "Delete account",
     dangerZoneBody: "Permanently delete your Techhub account and your personal data.",
     deleteAccount: "Delete account…",
@@ -196,7 +199,7 @@ export const messages = {
     online_url: "Enter an online event link starting with https://.",
     details: "Check the event specifics for invalid dates, links or numbers.",
     people: "Check the names and links in the people section.",
-    orgs: "Check the organisation names and links.",
+    orgs: "Check the organization names and links.",
     prizes: "Check the prize details.",
     faqs: "Check that each question has an answer.",
     schedule: "Check the schedule titles and times.",
@@ -216,7 +219,7 @@ export const messages = {
       pending: "Pending review",
       approved: "Approved",
       rejected: "Rejected",
-      cancelled: "Cancelled",
+      cancelled: "Canceled",
       removed: "Removed",
     },
   },
@@ -307,7 +310,7 @@ export const messages = {
     removePerson: "Remove",
     personName: "Name",
     personRole: "Role",
-    personTitle: "Title or organisation (optional)",
+    personTitle: "Title or organization (optional)",
     personPhoto: "Photo (optional, 1:1 WebP)",
     personPhotoUpload: "Upload photo",
     personPhotoRemove: "Remove photo",
@@ -333,11 +336,11 @@ export const messages = {
     scheduleTrack: "Track (optional)",
     schedulePeople: "People involved",
     schedulePeopleHelp: "Select from this event's people list.",
-    orgsSectionTitle: "Organisations",
+    orgsSectionTitle: "Organizations",
     orgsHelp: "Sponsors, partners or exhibiting companies.",
-    orgsMaxReached: (max: number) => `Maximum of ${max} organisations reached.`,
-    addOrg: "Add an organisation",
-    orgName: "Organisation name",
+    orgsMaxReached: (max: number) => `Maximum of ${max} organizations reached.`,
+    addOrg: "Add an organization",
+    orgName: "Organization name",
     orgKind: "Kind",
     orgKindSponsor: "Sponsor",
     orgKindPartner: "Partner",
@@ -392,7 +395,7 @@ export const messages = {
     detailYes: "Yes",
     detailNo: "No",
     hackathonDetailsHelp:
-      "Prizes, Organisations and FAQ/rules are not yet available. Put that information in the full description for now.",
+      "Prizes, Organizations and FAQ/rules are not yet available. Put that information in the full description for now.",
     careerFairDetailsHelp:
       "Companies, Schedule and FAQ are not yet fully structured. Put additional details in the full description for now.",
     typeSwitchWarning: "Switching type will remove People/Schedule entries it doesn't use. Continue?",
@@ -503,49 +506,49 @@ export const messages = {
   // page's owners and admins submit events, under that page.
   organiser: {
     progress: "Your publishing setup",
-    stages: ["Account created", "Organiser access", "Organisation page", "Submit an event"],
+    stages: ["Account created", "Organizer access", "Organization page", "Submit an event"],
     complete: "Complete",
     pageStep: {
-      create: { title: "Create your organisation’s page", help: "Your organiser account is approved. Create a page for your organisation, then post your event once the page is approved." },
+      create: { title: "Create your organization’s page", help: "Your organizer account is approved. Create a page for your organization, then post your event once the page is approved." },
       pending: { title: "Your page is awaiting review", help: "Check My pages for an update. Once approved, choose Submit event beside the page." },
       rejected: { title: "Your page wasn’t approved", help: "Open My pages to review the decision before submitting an event." },
     },
     eventNoticeTitle: "Events are posted by pages",
     eventNoticeBody:
-      "Events need an approved host page. Request an organiser account to create one, or join an existing page as an admin.",
-    pageNoticeTitle: "Pages are created by organisers",
+      "Events need an approved host page. Request an organizer account to create one, or join an existing page as an admin.",
+    pageNoticeTitle: "Pages are created by organizers",
     pageNoticeBody:
-      "To create a page for your club, company or community you need an organiser account. If your club already has a page, ask its owners to add you as a page admin.",
+      "To create a page for your club, company or community you need an organizer account. If your club already has a page, ask its owners to add you as a page admin.",
     inviteHint: "Already on a club's committee? Ask the page's owners to add you as a page admin from their Manage members screen.",
-    requestCta: "Request an organiser account",
-    requestPendingCta: "View your organiser request",
+    requestCta: "Request an organizer account",
+    requestPendingCta: "View your organizer request",
     myPagesCta: "Go to my pages",
     pickPage: "Post as",
     submitOnPage: "Submit event",
-    heading: "Become an organiser",
+    heading: "Become an organizer",
     intro:
-      "Organiser accounts can create pages for clubs, companies and communities. A Techhub admin checks each request, usually within a few days.",
-    orgName: "Organisation",
-    orgNameHelp: "The club, company or community you organise events for.",
+      "Organizer accounts can create pages for clubs, companies and communities. A Techhub admin checks each request, usually within a few days.",
+    orgName: "Organization",
+    orgNameHelp: "The club, company or community you organize events for.",
     orgRole: "Your role there",
     orgRoleHelp: "For example: President, IEEE Student Branch.",
     link: "Link (optional)",
-    linkHelp: "The organisation's website or social page, starting with https://.",
+    linkHelp: "The organization's website or social page, starting with https://.",
     submit: "Send request",
     submitting: "Sending…",
     statusOpen: "Your request is waiting for review.",
-    statusApproved: "You're an organiser. You can create pages now.",
+    statusApproved: "You're an organizer. You can create pages now.",
     statusDeclined: "Your last request was declined.",
     declineReason: "Reason",
     createPageCta: "Create a page",
     errors: {
-      orgNameLength: "Organisation must be 2 to 120 characters.",
+      orgNameLength: "Organization must be 2 to 120 characters.",
       orgRoleLength: "Role must be 2 to 80 characters.",
       link: "Use a full https:// link.",
       requestOpen: "You already have a request waiting for review.",
-      alreadyOrganiser: "You're already an organiser.",
+      alreadyOrganiser: "You're already an organizer.",
       rateLimited: "You can send at most 3 requests in 30 days.",
-      organiserRequired: "Only organiser accounts can create pages.",
+      organiserRequired: "Only organizer accounts can create pages.",
       hostPageRequired: "Events must be posted under a page you manage.",
     },
   },
@@ -564,7 +567,7 @@ export const messages = {
   eventEdit: {
     heading: "Edit event",
     cover: "Cover image",
-    coverHelp: "JPEG, PNG or WebP, up to 20 MB. We crop to 16:9 and convert to WebP. Changing it on an approved event sends it back to review unless you're an admin or a verified organiser.",
+    coverHelp: "JPEG, PNG or WebP, up to 20 MB. We crop to 16:9 and convert to WebP. Changing it on an approved event sends it back to review unless you're an admin or a verified organizer.",
     backToSubmissions: "Back to my submissions",
     title: "Title",
     summary: "Summary",
@@ -594,7 +597,7 @@ export const messages = {
     peopleHelp: "Speakers, instructors, judges, mentors, panelists or hosts.",
     scheduleSectionTitle: "Schedule",
     scheduleHelp: "The agenda or flow of the event.",
-    orgsSectionTitle: "Organisations",
+    orgsSectionTitle: "Organizations",
     orgsHelp: "Sponsors, partners or exhibiting companies.",
     prizesSectionTitle: "Prizes",
     prizesHelp: "Cash or non-cash prizes for winners.",
@@ -609,10 +612,10 @@ export const messages = {
     partialSave: (section: string) => `Event details saved. Saving stopped at “${section}”. Reopen the event from My submissions to check this and any remaining sections before retrying.`,
     dangerZone: "Danger zone",
     cancelEvent: "Cancel event",
-    cancelHelp: "The event stays visible with a \"Cancelled\" banner; this cannot be undone.",
+    cancelHelp: "The event stays visible with a \"Canceled\" banner; this cannot be undone.",
     cancelConfirm: "Cancel this event? This cannot be undone.",
-    cancelling: "Cancelling…",
-    cancelledNotice: "This event has been cancelled.",
+    cancelling: "Canceling…",
+    cancelledNotice: "This event has been canceled.",
   },
   calendar: {
     title: "Calendar",
@@ -663,7 +666,7 @@ export const messages = {
     viewAllLabel: (row: string) => `View all: ${row}`,
     allUpcoming: "Browse all upcoming events",
     recentlyHeld: "Recently held",
-    recentlyHeldIntro: "These events have ended. Follow their organisers to hear about the next one.",
+    recentlyHeldIntro: "These events have ended. Follow their organizers to hear about the next one.",
     recentlyHeldMore: "See past events on the calendar",
     tabsLabel: "Feed",
     shownEvents: (count: number, more: boolean) => `${count}${more ? "+" : ""} ${count === 1 && !more ? "event" : "events"}`,
@@ -673,8 +676,8 @@ export const messages = {
     composeAction: "Submit",
     asideLabel: "More on Techhub",
     expositionCard: {
-      heading: "Tech Hub by Exposition",
-      body: "Exposition Issue 22 is a flagship initiative of IMSSA, University of Kelaniya, dedicated to bridging academia and industry. Through Tech Hub, Exposition brings university technology events and innovation opportunities across Sri Lanka into one platform.",
+      heading: "Techhub by Exposition",
+      body: "Exposition Issue 22 is a flagship initiative of IMSSA, University of Kelaniya, dedicated to bridging academia and industry. Through Techhub, Exposition brings university technology events and innovation opportunities across Sri Lanka into one platform.",
       cta: "Explore Exposition",
       ctaLabel: "Explore Exposition (opens in a new tab)",
     },
@@ -953,8 +956,8 @@ export const messages = {
   // FR-PAGE-6, OI-8: seeded pages and their events until an admin hands the page over.
   addedByTechhub: {
     label: "Added by Techhub",
-    title: "Techhub listed this from public information. The organiser hasn't taken it over yet.",
-    eventNote: "Techhub added this event from public information. Are you the organiser?",
+    title: "Techhub listed this from public information. The organizer hasn't taken it over yet.",
+    eventNote: "Techhub added this event from public information. Are you the organizer?",
     pageNote: "Techhub set up this page from public information. Do you run it?",
     claimLink: "Contact us to take it over",
   },
@@ -963,7 +966,7 @@ export const messages = {
     badgeTitle: "Verified by Techhub",
     checklistTitle: "Verification criteria",
     checklist: [
-      "Known organiser",
+      "Known organizer",
       "Identity confirmed through an official channel",
       "Record of legitimate events",
       "Ask the holder to enable 2-step verification on their Google or LinkedIn account",
@@ -1028,11 +1031,11 @@ export const messages = {
     capacityLabel: "Capacity",
     institutionLabel: "Host institution",
     hostedBy: "Hosted by",
-    outboundNote: "Register on the organiser’s website. Marking “Going” doesn’t register you.",
+    outboundNote: "Register on the organizer’s website. Marking “Going” doesn’t register you.",
     visit: "Visit",
     freeNoRegistration: "Free entry, no registration",
     aboutHeading: "About this event",
-    orgsHeading: "Organisations",
+    orgsHeading: "Organizations",
     prizesHeading: "Prizes",
     faqsHeading: "FAQ & rules",
     detailsHeading: "Specifics",
@@ -1059,7 +1062,7 @@ export const messages = {
     socialLinkAria: (network: string) => `${network} (opens in a new tab)`,
     pendingBanner: "Pending review — only visible to you and Techhub admins.",
     rejectedBanner: "Rejected — not publicly visible.",
-    cancelledBanner: "Cancelled — this event will no longer take place.",
+    cancelledBanner: "Canceled — this event will no longer take place.",
     endedBanner: (date: string) => `This event has ended. It ended on ${date}.`,
     goneTitle: "Event removed",
     goneBody: "This event has been removed for violating Techhub guidelines.",
@@ -1112,7 +1115,7 @@ export const messages = {
     roleNone: "Prefer not to say",
     bio: "Bio",
     bioHelp: "Optional, up to 160 characters. Shown on your profile.",
-    organisation: "Organisation",
+    organisation: "Organization",
     organisationHelp: "Optional, up to 80 characters. Where you work or study, shown on your profile.",
     links: "Links",
     linksHelp: "Optional. Shown on your profile.",
@@ -1151,7 +1154,7 @@ export const messages = {
       handleTaken: "That handle is taken. Please pick another.",
       handleRateLimited: "You can change your handle once every 30 days.",
       bioTooLong: "Bio can be at most 160 characters.",
-      organisationTooLong: "Organisation can be at most 80 characters.",
+      organisationTooLong: "Organization can be at most 80 characters.",
       linkedin: "Use your LinkedIn profile link: https://www.linkedin.com/in/…",
       github: "Use your GitHub profile link: https://github.com/…",
       website: "Use a full https:// link.",
@@ -1180,7 +1183,7 @@ export const messages = {
     notFound: "The requested record was not found.",
     generic: "Something went wrong. Please try again.",
     turnstileFailed: "We couldn't verify you're not a robot. Please try again.",
-    notCancellable: "This event can no longer be cancelled.",
+    notCancellable: "This event can no longer be canceled.",
     // FR-SUB-11, FR-SUB-12 (#32): ownership transfer.
     handleNotFound: "No user with that handle was found.",
     transferAlreadyOpen: "A transfer is already open for this item.",
@@ -1207,7 +1210,7 @@ export const messages = {
     deletedUser: "Deleted user",
     deletedBody: "Comment deleted",
     hiddenBody: "Comment hidden by moderator",
-    organiserBadge: "Organiser",
+    organiserBadge: "Organizer",
     adminBadge: "Admin",
     composerPlaceholder: "Add a comment…",
     replyPlaceholder: "Write a reply…",
@@ -1259,7 +1262,7 @@ export const messages = {
     workload: "Waiting for review",
     pendingEvents: "Pending events",
     pendingPages: "Pending pages",
-    openRequests: "Organiser requests",
+    openRequests: "Organizer requests",
     openReports: "Open reports",
     countUnavailable: "Unavailable",
     submittedOn: "Submitted",
@@ -1281,13 +1284,13 @@ export const messages = {
     duplicateBadge: "Possible duplicate",
     checklistTitle: "Review checklist",
     checklist: [
-      "Host page is a legitimate, recognisable organiser",
+      "Host page is a legitimate, recognizable organizer",
       "Claimed host institution is plausible",
       "People and sponsor claims look genuine",
       "Registration link domain matches the host",
       "Cover image is relevant and not misleading",
       "No suspicious links in the description",
-      "Summary reads like original, organiser-written content, not pasted from elsewhere",
+      "Summary reads like original, organizer-written content, not pasted from elsewhere",
     ],
     submitterNoteLabel: "Note to admins",
     approve: "Approve",
@@ -1304,16 +1307,16 @@ export const messages = {
     taxonomyTab: "Taxonomy",
     reportsTab: "Reports",
     institutionsTab: "Institutions",
-    organisersTab: "Organisers",
-    organiserRequestsHeading: "Organiser requests",
-    organiserRequestsEmpty: "No open organiser requests.",
-    organisersHeading: "Organisers",
-    organisersEmpty: "No organisers yet.",
+    organisersTab: "Organizers",
+    organiserRequestsHeading: "Organizer requests",
+    organiserRequestsEmpty: "No open organizer requests.",
+    organisersHeading: "Organizers",
+    organisersEmpty: "No organizers yet.",
     organiserApprove: "Approve",
     organiserDecline: "Decline",
     organiserRevoke: "Revoke",
     organiserReasonLabel: "Reason (required to decline or revoke)",
-    organiserGranted: "Organiser since",
+    organiserGranted: "Organizer since",
     storiesTab: "Series stories",
     storiesIntro: "Past-edition stories waiting for review (FR-SER-4). Approving publishes them on the series page.",
     storiesEmpty: "No stories waiting for review.",
@@ -1427,6 +1430,38 @@ export const messages = {
     removeForAbuseConfirm:
       "Remove this event for abuse? It goes back to pending and its link answers \"gone\" until it is approved again.",
   },
+  // FR-LEGAL-5: /how-to-submit, the guide behind the footer's "Submit an event" button. US English.
+  submitGuide: {
+    title: "How to submit an event",
+    description: "Steps to list your tech event on Techhub: log in, get organizer access, create your page, then submit.",
+    intro: "Events on Techhub are posted by pages, so every event is tied to the club, company or community that runs it. Setting up takes four steps, and Techhub admins review each one.",
+    stepLabel: (n: number) => `Step ${n}`,
+    steps: [
+      {
+        title: "Log in",
+        body: "Continue with your Google or LinkedIn account. You must be 16 or older.",
+      },
+      {
+        title: "Request organizer access",
+        body: "Tell us which organization you represent and your role there. A Techhub admin reviews the request.",
+      },
+      {
+        title: "Create your organization’s page",
+        body: "Once you have organizer access, create a page for your organization. An admin approves it before it goes live.",
+      },
+      {
+        title: "Submit your event from the page",
+        body: "Open your approved page and choose Submit event. Add the date, venue and registration link. New events are reviewed before they appear, unless your page is verified.",
+      },
+    ],
+    start: "Get started",
+    joinTitle: "Your club already has a page?",
+    joinBody: "Ask one of its owners to add you as a page admin. You can then skip steps 2 and 3 and submit events for that page.",
+    readyTitle: "Already manage a page?",
+    readyBody: "Go straight to the submission form.",
+    submitNow: "Submit an event",
+    moreQuestions: "More questions? Read the FAQs.",
+  },
   // FR-LEGAL-4: /faq. Plain text answers; `link` renders as an internal link after the answer.
   faq: {
     title: "Frequently asked questions",
@@ -1449,7 +1484,7 @@ export const messages = {
           },
           {
             q: "How do I register for an event?",
-            a: "Techhub doesn't take registrations. Open the event and use its Register button, which takes you to the organiser's own registration page. Questions about tickets, fees or changes to the event go to the organiser.",
+            a: "Techhub doesn't take registrations. Open the event and use its Register button, which takes you to the organizer's own registration page. Questions about tickets, fees or changes to the event go to the organizer.",
           },
           {
             q: "Can I add an event to my calendar?",
@@ -1458,12 +1493,12 @@ export const messages = {
         ],
       },
       {
-        heading: "For organisers",
+        heading: "For organizers",
         items: [
           {
             q: "How do I list my event?",
-            a: "Events are posted from an approved page by its owners and admins. If your club, company or community doesn't have a page yet, request an organiser account. Once a Techhub admin approves it, create your page. When the page is approved, choose Submit event on it.",
-            link: { href: "/me/organiser", label: "Request an organiser account" },
+            a: "Events are posted from an approved page by its owners and admins. If your club, company or community doesn't have a page yet, request an organizer account. Once a Techhub admin approves it, create your page. When the page is approved, choose Submit event on it.",
+            link: { href: "/me/organiser", label: "Request an organizer account" },
           },
           {
             q: "My club already has a page. How do I post on it?",
@@ -1471,7 +1506,7 @@ export const messages = {
           },
           {
             q: "How long does review take?",
-            a: "A Techhub admin reviews every organiser request, new page and new event before it goes live. Organiser requests usually take a few days. You can follow the status under My pages and My submissions on your profile.",
+            a: "A Techhub admin reviews every organizer request, new page and new event before it goes live. Organizer requests usually take a few days. You can follow the status under My pages and My submissions on your profile.",
           },
           {
             q: "Why did my event go back to review after I edited it?",
@@ -1537,11 +1572,13 @@ Each item says what it is for and who can see it.
 - **Name, email address and profile photo** from Google or LinkedIn when you log in: to create
   your account and sign you in. Your name and photo are shown on your profile. Your email is
   never shown on your profile or to other users; only our admins can look it up, when they need
-  to contact you about an event you submitted. We also use it to email you when an admin
-  approves, rejects or unpublishes your page or event, decides on your organiser request, or
-  changes your verification. These are service emails, not marketing.
+  to contact you about an event you submitted. We also use it to send you service emails: one
+  welcome email when you join; when an admin approves, rejects or unpublishes your page or event,
+  decides on a change to your page or on your organizer request, or changes your verification;
+  when you are made an admin or owner of a page; and when an event you marked as Interested or
+  Going is canceled or its date changes. These are service emails, not marketing.
 - **Handle and display name**: your profile address and name. Public.
-- **Role, bio, organisation and links** (optional): so people know who they're talking to.
+- **Role, bio, organization and links** (optional): so people know who they're talking to.
   Public, on your profile.
 - **City and interests** (optional): city lets us show you events near you; interests power the
   "For you" filter. Only you can see them.
@@ -1622,7 +1659,7 @@ lets you submit events, comment, and manage your own listings.
 ## Your content
 
 You're responsible for what you submit. Event listings must be genuine, accurate, and for an
-event you're actually organising or authorised to list. Don't submit scams, spam, duplicate
+event you're actually organizing or authorized to list. Don't submit scams, spam, duplicate
 listings, or misleading registration links. We may edit, reject, unpublish, or remove content
 that violates these terms or our community guidelines, and may suspend or close accounts that
 abuse the platform.
@@ -1635,7 +1672,7 @@ unpublish anything; our team reviews it first.
 ## No warranty
 
 Techhub is provided "as is". We don't guarantee that any listed event will happen, that
-information submitted by organisers is accurate, or that the service will be uninterrupted. We
+information submitted by organizers is accurate, or that the service will be uninterrupted. We
 are not a party to any event you register for and are not responsible for what happens there.
 
 ## Liability
@@ -1659,7 +1696,7 @@ We may update these terms; continued use after a change means you accept the upd
 
 ## Submitting events
 
-- List only events that are real, happening, and that you're organising or authorised to list.
+- List only events that are real, happening, and that you're organizing or authorized to list.
 - Give accurate dates, venue, and registration details - don't use a misleading registration
   link, and don't list the same event twice.
 - Cover images and descriptions should represent the event honestly.
