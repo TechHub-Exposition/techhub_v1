@@ -100,7 +100,7 @@ export function SiteRail({ profile, notifications, homeBadge }: { profile: React
 }
 
 /** Phone bottom tab bar (UI spec §3): Home, Explore, Pages, Calendar, Profile. Search is the top bar icon. No Submit tab (FR-ORG-3). */
-export function SiteTabBar({ profile, notifications }: { profile: ReactNode; notifications?: ReactNode }) {
+export function SiteTabBar({ profile }: { profile: ReactNode }) {
   const pathname = usePathname();
   const section = sectionFor(pathname);
   return (
@@ -109,7 +109,6 @@ export function SiteTabBar({ profile, notifications }: { profile: ReactNode; not
       <Link className="app-tab" href="/explore" prefetch={false} aria-current={section === "explore" ? "page" : undefined}><NavIcon name="explore" /><span>{messages.nav.explore}</span></Link>
       <Link className="app-tab" href="/pages" prefetch={false} aria-current={section === "pages" ? "page" : undefined}><NavIcon name="pages" /><span>{messages.nav.pages}</span></Link>
       <Link className="app-tab" href="/calendar" prefetch={false} aria-current={section === "calendar" ? "page" : undefined}><NavIcon name="calendar" /><span>{messages.nav.calendar}</span></Link>
-      <div className="app-tab app-tab-slot" data-current={section === "notifications" || undefined}>{notifications}</div>
       <div className="app-tab app-tab-slot" data-current={section === "profile" || undefined}>{profile}</div>
     </nav>
   );

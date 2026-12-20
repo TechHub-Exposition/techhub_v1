@@ -126,7 +126,7 @@ body { padding-left: var(--rail-w); }
 
 /* FR-NOTIF-6 (#204): the rail's "Notifications" item - unread count pill on the icon. */
 .app-rail-icon-wrap { position: relative; display: inline-flex; flex: 0 0 1.3rem; align-items: center; justify-content: center; }
-.app-rail-pill { position: absolute; top: -.35rem; right: -.5rem; min-width: 1rem; height: 1rem; padding: 0 .25rem; border-radius: 999px; background: var(--color-gold-400); color: var(--color-surface); font-size: .625rem; font-weight: 600; line-height: 1rem; text-align: center; }
+.app-rail-pill { position: absolute; top: -.35rem; right: -.5rem; min-width: 1rem; height: 1rem; padding: 0 .25rem; border-radius: 999px; background: var(--color-gold-400); color: var(--color-surface); font-size: .625rem; font-weight: 500; line-height: 1rem; text-align: center; }
 
 /* Tablet: icon-only rail; labels stay for screen readers. */
 @media (width >= 48rem) and (width < 64rem) {
@@ -160,10 +160,6 @@ body { padding-left: var(--rail-w); }
 .app-tab[aria-current="page"], .app-tab-slot[data-current] > a { color: var(--color-gold-200); }
 .app-tab[aria-current="page"]::before, .app-tab-slot[data-current] > a::before { content: ""; position: absolute; inset: 0 0 auto; width: 1rem; height: 2px; margin-inline: auto; border-radius: 2px; background: var(--color-gold-400); }
 .app-tab:focus-visible, .app-tab-slot > a:focus-visible { outline-offset: -2px; }
-
-/* FR-NOTIF-6 (#204): the tab bar's "Notifications" item - unread count pill on the icon. */
-.app-tab-icon-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; }
-.app-tab-pill { position: absolute; top: -.3rem; right: -.55rem; min-width: 1rem; height: 1rem; padding: 0 .25rem; border-radius: 999px; background: var(--color-gold-400); color: var(--color-surface); font-size: .625rem; font-weight: 600; line-height: 1rem; text-align: center; }
 
 /* Wordmark image used on the login page. */
 .site-brand-logo { display: inline-block; width: 7rem; vertical-align: middle; }

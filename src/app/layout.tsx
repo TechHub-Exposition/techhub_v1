@@ -99,7 +99,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteFooter />
           <InstallPrompt />
           <SiteTabBar
-            notifications={<NotificationsNavItem variant="tab" />}
             profile={<LoginRequiredLink href="/me"><NavIcon name="profile" /><span>{messages.nav.profile}</span></LoginRequiredLink>}
           />
         </UnreadCountProvider>
