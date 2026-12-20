@@ -200,22 +200,27 @@ body { padding-left: var(--rail-w); }
 .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 1.5rem; align-items: center; }
 .section-head:has(> .subnav) { flex-direction: column; align-items: stretch; gap: var(--sp-5); }
 
-/* ---- Install sheet (phones; src/app/install-prompt.tsx) -------------------------------- */
-.install-sheet { display: none; }
+/* ---- Install sheet (src/app/install-prompt.tsx) ---------------------------------------- */
+/* Phones: above the tab bar. Desktop (Chrome, Edge only): a card in the bottom-right corner. */
+.install-sheet {
+  position: fixed;
+  inset: auto 1.5rem 1.5rem auto;
+  width: min(24rem, calc(100% - 3rem));
+  z-index: 40;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: .75rem .85rem;
+  padding: 1rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 0.45);
+  animation: install-sheet-in .28s cubic-bezier(.2, .8, .2, 1);
+}
 @media (width < 48rem) {
   .install-sheet {
-    position: fixed;
     inset: auto .75rem calc(var(--tabbar-h) + env(safe-area-inset-bottom) + .75rem);
-    z-index: 40;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: .75rem .85rem;
-    padding: 1rem;
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--radius-xl);
-    background: var(--color-surface);
-    box-shadow: 0 18px 48px rgb(0 0 0 / 0.45);
-    animation: install-sheet-in .28s cubic-bezier(.2, .8, .2, 1);
+    width: auto;
   }
 }
 @keyframes install-sheet-in { from { opacity: 0; transform: translateY(1rem); } }

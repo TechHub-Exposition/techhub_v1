@@ -1,17 +1,26 @@
 # Status emails (Resend)
 
-Techhub emails a user when an admin decides on something of theirs (SRS §3.21, FR-MAIL-1..6):
-page or event approved, rejected or unpublished; organiser request approved or declined; account or
-page verified or unverified. Nothing else is sent.
+Techhub sends a few service emails (SRS §3.21, FR-MAIL-1..10). Nothing else is sent.
 
-How it works: an `audit_log` trigger queues a plain-text email in `private.email_outbox`. A
-pg_cron job (`send-status-emails`, every minute) posts queued rows to the Resend API through
-pg_net, using the API key stored in Supabase Vault. The Worker sends nothing and holds no mail key.
-Without the Vault secret nothing is sent: emails stay queued and are deleted after 30 days.
+| Kind (`email_outbox.kind`) | When | To | Priority |
+|---|---|---|---|
+| `page.*`, `event.*`, `organiser_request.*`, `profile.*` decisions | An admin approves, rejects or unpublishes a page or event, decides on an organizer request, or verifies or unverifies an account or page | The page's owners, the submitter, the requester or the account holder | 0 |
+| `page.edit_approved`, `page.edit_rejected` | An admin decides on an owner's page edit proposal | The page's owners | 0 |
+| `page.member_added` | A page owner or admin adds someone as a page admin (or an admin adds an owner) | The new member | 0 |
+| `page.owner_changed` | An admin transfers or reassigns a page to someone. Accepting a transfer yourself sends nothing | The new owner | 0 |
+| `event.saved_cancelled`, `event.saved_rescheduled` | An event someone marked Interested or Going is canceled, or its start time changes once the change is public | Everyone who marked it, except whoever made the change | 1 |
+| `welcome` | A new account finishes onboarding (once per account) | The new user | 2 |
+
+How it works: an `audit_log` trigger (and, for `welcome`, a trigger on `profiles.onboarded_at`)
+queues an email in `private.email_outbox`. A pg_cron job (`send-status-emails`, every minute)
+posts queued rows to the Resend API through pg_net, using the API key stored in Supabase Vault.
+The Worker sends nothing and holds no mail key. Without the Vault secret nothing is sent: emails
+stay queued and are deleted after 30 days.
 
 ```mermaid
 flowchart LR
-  A[Admin RPC] --> B[audit_log row]
+  A[Admin or owner RPC, event edit] --> B[audit_log row]
+  W[Onboarding done] -->|profiles trigger| C
   B -->|trigger| C[(private.email_outbox)]
   D[pg_cron, every minute] --> E[private.send_queued_emails]
   C --> E
@@ -19,8 +28,23 @@ flowchart LR
   F --> G[User inbox]
 ```
 
-Limits: Resend Free is 3,000 emails a month and 100 a day, one sending domain, no card. The job
-sends at most 95 in any 24 hours; extra emails wait for the next day.
+All emails are plain text, except `welcome`, which also has a branded HTML part (the only
+user-written text in it is the display name, HTML-escaped).
+
+## Daily cap and priority
+
+Resend Free is 3,000 emails a month and 100 a day, one sending domain, no card. The job sends at
+most 95 in any 24 hours, in priority order (0 first, then oldest first). Priority 1 and 2 emails
+only go while more than 20 of the day's 95 are left, so a busy signup day or the cancellation of
+an event many people marked can't use up the room that decision emails need. What doesn't fit
+waits for the next day, except:
+
+- `welcome` emails are dropped (`skipped`, `expired`) after 3 days.
+- Saved-event emails are dropped once the event has ended, or, for a date change, once the event
+  is canceled. Several date changes before the email goes out update the one queued email.
+
+If the daily cap is regularly full, the options are Resend Pro (paid) or turning off `welcome`
+first. In-app notifications (SRS §3.22) carry the same events without a cap.
 
 ## Who does this
 
@@ -76,13 +100,21 @@ On prod, approve a test page or event owned by a second account you control, the
 editor:
 
 ```sql
-select id, kind, status, attempts, last_error, created_at, sent_at
+select id, kind, priority, status, attempts, last_error, created_at, sent_at
 from private.email_outbox order by id desc limit 20;
+```
+
+Backlog by priority (what is waiting for room in the cap):
+
+```sql
+select priority, kind, count(*) from private.email_outbox
+where status = 'queued' group by 1, 2 order by 1, 2;
 ```
 
 `sent` means Resend accepted it; Resend > Emails shows delivery. `failed` with a 4xx in
 `last_error` usually means the domain isn't verified or the key lacks access. Rows stuck in
-`queued` mean the key is missing or the daily cap is reached.
+`queued` mean the key is missing or the daily cap is reached (for priority 1 and 2, the cap minus
+the 20 kept for decision emails).
 
 ## Rotating or stopping
 
