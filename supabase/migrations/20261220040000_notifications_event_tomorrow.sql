@@ -16,7 +16,7 @@ grant update (notify_reminders) on public.profile_private to authenticated;
 -- The job: every Interested/Going reaction on an approved, non-canceled event starting the next
 -- calendar day in Asia/Colombo, for a user who hasn't opted out. Idempotent regardless of read
 -- state (a NOT EXISTS anti-join, not the notifications table's partial-unread unique index - see
--- 20261220010000_notifications.sql's comment on notifications_user_dedupe_unread_idx): a second
+-- 20261220015000_notifications.sql's comment on notifications_user_dedupe_unread_idx): a second
 -- run, even after the first reminder was read, must still write nothing new for the same event.
 -- ------------------------------------------------------------------------------------------------
 create function private.send_event_tomorrow_reminders()
