@@ -3,16 +3,18 @@ export const messages = {
   brand: { name: "Techhub", parent: "by Exposition", tagline: "One place to discover every tech event in Sri Lanka." },
   // Pre-launch gate on production (src/lib/coming-soon.ts). Plain text: it is inlined into HTML.
   comingSoon: {
-    title: "Techhub: launching 20 December",
-    description: "Find and share tech conferences, meetups, workshops and hackathons in Sri Lanka, in one place. Launching 20 December 2026.",
+    // `day` is like "21 December"; `when` like "21 December 2026 · 6:00 PM" (Sri Lanka time).
+    title: (day: string) => `Techhub: launching ${day}`,
+    description: (day: string) =>
+      `Find and share tech conferences, meetups, workshops and hackathons in Sri Lanka, in one place. Launching ${day}.`,
     badge: "Techhub by Exposition",
     skip: "Skip to main content",
     heading: "Shaping the future of tech events.",
-    headingAccent: "Launching 20 December.",
+    headingAccent: (day: string) => `Launching ${day}.`,
     body: "Find and share conferences, meetups, workshops and hackathons in one place. Come back when the clock reaches zero.",
     countdownLabel: "Countdown to launch",
     units: { days: "Days", hours: "Hours", minutes: "Minutes", seconds: "Seconds" },
-    launchAt: "20 December 2026 · 00:00 Sri Lanka time",
+    launchAt: (when: string) => `${when} Sri Lanka time`,
     liveHeading: "We're live.",
     liveAccent: "Welcome to Techhub.",
     liveCta: "Enter Techhub",
