@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
-import { LAUNCH_AT, PREVIEW_COOKIE, comingSoonGate, comingSoonHtml, isOpenPath, previewToken } from "./coming-soon";
+import {
+  LAUNCH_AT,
+  PREVIEW_COOKIE,
+  comingSoonGate,
+  comingSoonHtml,
+  isOpenPath,
+  previewToken,
+  resolveLaunchAt,
+} from "./coming-soon";
 
 const KEY = "k".repeat(32);
 const ORIGIN = "https://techhub.exposition.lk";
@@ -88,9 +96,28 @@ describe("comingSoonGate", () => {
 describe("comingSoonHtml", () => {
   const html = comingSoonHtml();
 
-  it("counts down to 20 December 2026, 00:00 Sri Lanka time", () => {
-    expect(new Date(LAUNCH_AT).toISOString()).toBe("2026-12-19T18:30:00.000Z");
+  it("counts down to 21 December 2026, 6:00 PM Sri Lanka time by default", () => {
+    expect(new Date(LAUNCH_AT).toISOString()).toBe("2026-12-21T12:30:00.000Z");
     expect(html).toContain(`datetime="${LAUNCH_AT}"`);
+    expect(html).toContain("Launching 21 December.");
+    expect(html).toContain("21 December 2026 · 6:00 PM Sri Lanka time");
+  });
+
+  it("takes the launch time from COMING_SOON_LAUNCH_AT when it is a valid ISO time with an offset", () => {
+    expect(resolveLaunchAt("2027-01-05T09:30:00+05:30")).toBe("2027-01-05T09:30:00+05:30");
+    expect(resolveLaunchAt(" 2027-01-05T04:00:00Z ")).toBe("2027-01-05T04:00:00Z");
+    for (const bad of [undefined, "", "tomorrow", "2027-01-05", "2027-01-05T09:30:00", "2027-13-45T99:00:00Z"]) {
+      expect(resolveLaunchAt(bad), String(bad)).toBe(LAUNCH_AT);
+    }
+    const moved = comingSoonHtml("2027-01-05T09:30:00+05:30");
+    expect(moved).toContain("Launching 5 January.");
+    expect(moved).toContain("5 January 2027 · 9:30 AM Sri Lanka time");
+    expect(moved).toContain('"2027-01-05T09:30:00+05:30"');
+  });
+
+  it("passes the launch setting through the gate", async () => {
+    const res = await comingSoonGate(req("/"), KEY, "2027-01-05T09:30:00+05:30");
+    expect(await res!.text()).toContain("Launching 5 January.");
   });
 
   it("loads nothing from third-party hosts and stays noindex", () => {

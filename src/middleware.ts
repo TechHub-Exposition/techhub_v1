@@ -14,8 +14,9 @@ export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
   // Pre-launch gate, first so gated visitors cost no slug lookup. Off unless the Worker secret
-  // COMING_SOON_KEY is set (prod only). docs/runbooks/coming-soon.md.
-  const gated = await comingSoonGate(request, process.env.COMING_SOON_KEY);
+  // COMING_SOON_KEY is set (prod only); COMING_SOON_LAUNCH_AT moves the countdown.
+  // docs/runbooks/coming-soon.md.
+  const gated = await comingSoonGate(request, process.env.COMING_SOON_KEY, process.env.COMING_SOON_LAUNCH_AT);
   if (gated) return gated;
 
   // FR-SEO-7: uppercase, trailing slashes, duplicate slashes and tracking parameters 301 to the
