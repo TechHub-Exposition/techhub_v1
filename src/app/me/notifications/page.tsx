@@ -28,16 +28,20 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
     ? (rawFilter as NotificationFilter)
     : "all";
 
-  const [{ rows, nextCursor }, unreadCount, notifyReminders] = await Promise.all([
+  const [{ rows, nextCursor }, notifyReminders] = await Promise.all([
     listNotifications(filter),
-    getUnreadCount(),
     getNotifyRemindersPref(user.id),
   ]);
 
-  // FR-NOTIF-7: opening the page marks the shown rows read - after reading unreadCount/rows, so
-  // this view still shows what was actually new, but the next visit (and the bell) won't.
+  // FR-NOTIF-7: opening the page marks the shown rows read - the rows passed to the client still
+  // carry their original readAt, so this view shows what was actually new, but the next visit
+  // (and the bell) won't. unreadCount is read only after marking: markShownRead only marks rows
+  // in this filtered view, so a filter with other unread notifications elsewhere can still have a
+  // nonzero count - but it must not count the ones this view just marked read, or "Mark all as
+  // read" keeps showing (and overcounts the Unread pill) for rows that are already read.
   const shownUnreadIds = rows.filter((r) => !r.readAt).map((r) => r.id);
   await markShownRead(shownUnreadIds);
+  const unreadCount = await getUnreadCount();
 
   return (
     <div className="submit-page submit-content flex flex-col gap-6">

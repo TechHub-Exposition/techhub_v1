@@ -37,9 +37,11 @@ test.describe("notifications page", () => {
       await expect(page.getByText('Your event "Bad Event" was not approved.')).toBeVisible();
       await expect(page.getByText("Missing a venue.")).toBeVisible();
 
-      // Opening the page marked both rows read: refreshing shows no unread dots or "New" group.
+      // Opening the page marked both rows read: refreshing shows no unread dots or "New" group,
+      // and with nothing left unread, "Mark all as read" has nothing to do, so it doesn't show.
       await page.reload();
       await expect(page.getByTestId("unread-dot")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Mark all as read" })).toHaveCount(0);
 
       const rows = page.getByTestId("notification-row");
       await expect(rows).toHaveCount(2);
