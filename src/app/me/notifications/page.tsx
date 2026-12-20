@@ -31,7 +31,7 @@ export default async function NotificationsPage({ searchParams }: PageProps) {
   const [{ rows, nextCursor }, unreadCount, notifyReminders] = await Promise.all([
     listNotifications(filter),
     getUnreadCount(),
-    getNotifyRemindersPref(),
+    getNotifyRemindersPref(user.id),
   ]);
 
   // FR-NOTIF-7: opening the page marks the shown rows read - after reading unreadCount/rows, so

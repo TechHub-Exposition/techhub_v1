@@ -51,9 +51,9 @@ select ok(not has_table_privilege('authenticated', 'private.email_outbox', 'SELE
 select ok(not has_table_privilege('anon', 'private.email_outbox', 'SELECT'), 'anon cannot read the outbox');
 select ok(not has_table_privilege('authenticated', 'private.email_outbox', 'INSERT'),
   'authenticated cannot queue email');
-select ok(not has_function_privilege('authenticated', 'private.send_queued_emails(integer, integer)', 'EXECUTE'),
+select ok(not has_function_privilege('authenticated', 'private.send_queued_emails(integer, integer, integer)', 'EXECUTE'),
   'authenticated cannot run the sender');
-select ok(not has_function_privilege('anon', 'private.send_queued_emails(integer, integer)', 'EXECUTE'),
+select ok(not has_function_privilege('anon', 'private.send_queued_emails(integer, integer, integer)', 'EXECUTE'),
   'anon cannot run the sender');
 select is((select count(*)::int from cron.job where jobname = 'send-status-emails'), 1,
   'the sender is scheduled with pg_cron');
