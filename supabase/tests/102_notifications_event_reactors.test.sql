@@ -30,6 +30,9 @@ insert into public.events (id, type, topics, title, summary, starts_at, ends_at,
    '80000000-0000-4000-8000-000000000001', now()),
   ('81000000-0000-4000-8000-000000000005', 'meetups', '{web}', 'Cancel And Move', 'Canceled and rescheduled at once.',
    now() + interval '10 days', now() + interval '10 days 2 hours', 'online', 'none', 'approved',
+   '80000000-0000-4000-8000-000000000001', now()),
+  ('81000000-0000-4000-8000-000000000006', 'meetups', '{web}', 'Move Via Review', 'Date moved by its untrusted owner.',
+   now() + interval '10 days', now() + interval '10 days 2 hours', 'online', 'none', 'approved',
    '80000000-0000-4000-8000-000000000001', now());
 
 insert into public.reactions (user_id, event_id, kind) values
@@ -41,7 +44,8 @@ insert into public.reactions (user_id, event_id, kind) values
   ('80000000-0000-4000-8000-000000000002', '81000000-0000-4000-8000-000000000002', 'interested'),
   ('80000000-0000-4000-8000-000000000002', '81000000-0000-4000-8000-000000000004', 'interested'),
   ('80000000-0000-4000-8000-000000000003', '81000000-0000-4000-8000-000000000004', 'going'),
-  ('80000000-0000-4000-8000-000000000002', '81000000-0000-4000-8000-000000000005', 'interested');
+  ('80000000-0000-4000-8000-000000000002', '81000000-0000-4000-8000-000000000005', 'interested'),
+  ('80000000-0000-4000-8000-000000000004', '81000000-0000-4000-8000-000000000006', 'going');
 
 select is((select count(*)::int from public.notifications), 0, 'nothing exists before any edit');
 
@@ -108,6 +112,27 @@ select is((select count(*)::int from public.notifications where event_id = '8100
   'canceling and rescheduling in one update writes one row, not two');
 select is((select kind from public.notifications where event_id = '81000000-0000-4000-8000-000000000005'),
   'event.cancelled_for_you', 'cancel wins over reschedule when both happen at once');
+
+-- Reschedule through re-review: the untrusted owner's date change sends the event back to
+-- pending (nothing yet, the new date isn't public); the admin's re-approval publishes it ---------
+select set_config('request.jwt.claims', '{"sub": "80000000-0000-4000-8000-000000000001", "role": "authenticated"}', true);
+set local role authenticated;
+update public.events set starts_at = starts_at + interval '3 days', ends_at = ends_at + interval '3 days'
+where id = '81000000-0000-4000-8000-000000000006';
+reset role;
+select is((select status from public.events where id = '81000000-0000-4000-8000-000000000006'), 'pending',
+  'an untrusted owner''s date change goes back to review');
+select is((select count(*)::int from public.notifications where event_id = '81000000-0000-4000-8000-000000000006'), 0,
+  'no notification while the new date is waiting for review');
+
+select set_config('request.jwt.claims', '{"sub": "80000000-0000-4000-8000-000000000006", "role": "authenticated"}', true);
+set local role authenticated;
+select public.approve_event('81000000-0000-4000-8000-000000000006');
+reset role;
+select is((select count(*)::int from public.notifications
+           where event_id = '81000000-0000-4000-8000-000000000006' and kind = 'event.rescheduled'
+             and user_id = '80000000-0000-4000-8000-000000000004'), 1,
+  're-approving the moved event tells its reactors it was rescheduled');
 
 select * from finish();
 rollback;
