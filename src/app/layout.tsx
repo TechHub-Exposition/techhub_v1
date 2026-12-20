@@ -47,7 +47,7 @@ export const metadata: Metadata = {
   // Static files in public/ (Workers Assets serve them before the Worker runs). The manifest is
   // src/app/manifest.ts; Next links it from every page.
   icons: {
-    // favicon.ico holds 16 (TH monogram), 32 and 48 (stacked TECH/HUB) px, cut from the logo.
+    // favicon.ico: T+H monogram cut from the logo, at 16, 32 and 48 px.
     icon: [{ url: "/favicon.ico", sizes: "16x16 32x32 48x48" }],
     apple: "/icons/apple-touch-icon.png",
   },
