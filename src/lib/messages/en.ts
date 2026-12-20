@@ -1558,9 +1558,11 @@ Each item says what it is for and who can see it.
 - **Name, email address and profile photo** from Google or LinkedIn when you log in: to create
   your account and sign you in. Your name and photo are shown on your profile. Your email is
   never shown on your profile or to other users; only our admins can look it up, when they need
-  to contact you about an event you submitted. We also use it to email you when an admin
-  approves, rejects or unpublishes your page or event, decides on your organizer request, or
-  changes your verification. These are service emails, not marketing.
+  to contact you about an event you submitted. We also use it to send you service emails: one
+  welcome email when you join; when an admin approves, rejects or unpublishes your page or event,
+  decides on a change to your page or on your organizer request, or changes your verification;
+  when you are made an admin or owner of a page; and when an event you marked as Interested or
+  Going is canceled or its date changes. These are service emails, not marketing.
 - **Handle and display name**: your profile address and name. Public.
 - **Role, bio, organization and links** (optional): so people know who they're talking to.
   Public, on your profile.
