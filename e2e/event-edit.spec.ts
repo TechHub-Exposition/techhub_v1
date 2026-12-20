@@ -81,7 +81,7 @@ test.describe("event edit and cancel", () => {
 
       page.once("dialog", (dialog) => dialog.accept());
       await page.getByRole("button", { name: "Cancel event" }).click();
-      await expect(page.getByText("This event has been cancelled.")).toBeVisible();
+      await expect(page.getByText("This event has been canceled.")).toBeVisible();
 
       const [row] = await sql<{ cancelled_at: string | null }[]>`
         select cancelled_at from public.events where id = ${event.id}`;
