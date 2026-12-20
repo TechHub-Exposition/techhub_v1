@@ -68,10 +68,14 @@ export async function getUnreadCount(): Promise<number> {
   return data;
 }
 
-/** FR-NOTIF-4: the "Notify me about" card's current Event reminders value. RLS: own row only. */
-export async function getNotifyRemindersPref(): Promise<boolean> {
+/**
+ * FR-NOTIF-4: the "Notify me about" card's current Event reminders value. Filter by user: RLS on
+ * profile_private also lets admins read every row, and maybeSingle() then errors (data null), so an
+ * admin who turned reminders off would see the box checked again.
+ */
+export async function getNotifyRemindersPref(userId: string): Promise<boolean> {
   const supabase = await createUserClient();
-  const { data } = await supabase.from("profile_private").select("notify_reminders").maybeSingle();
+  const { data } = await supabase.from("profile_private").select("notify_reminders").eq("user_id", userId).maybeSingle();
   return (data as { notify_reminders: boolean } | null)?.notify_reminders ?? true;
 }
 

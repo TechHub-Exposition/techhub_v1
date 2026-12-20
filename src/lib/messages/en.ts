@@ -1594,9 +1594,9 @@ Each item says what it is for and who can see it.
 - **Reports** you make: to moderate content. Only you and our admins.
 - **In-app notifications**: a short record (what happened, and to what) of admin decisions on
   things you submitted, page or ownership changes, and canceled or rescheduled events you
-  reacted to - shown in the bell menu and on your Notifications page. Only you can see your own.
-  We also send a reminder notification the day before an event you're Interested in or Going to;
-  turn this off from Notification settings or your profile. The other notifications can't be
+  reacted to - shown on your Notifications page, with an unread count on the bell. Only you can
+  see your own. We also send a reminder notification the day before an event you're Interested in
+  or Going to; turn this off from your Notifications page or your profile. The other notifications can't be
   turned off, since they're about decisions that already happened.
 - **A sign-in session cookie**: to keep you signed in.
 
