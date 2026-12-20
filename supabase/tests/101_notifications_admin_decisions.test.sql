@@ -71,6 +71,10 @@ select is((select count(*)::int from public.notifications
   'a deleted account gets no notification (Gone User''s event was rejected too)');
 select is((select count(*)::int from public.notifications where kind = 'event.unpublished'), 1,
   'unpublish_all notifies one row per person, not one per event');
+
+select is((select count(*)::int from public.notifications
+           where kind in ('event.rejected', 'event.unpublished') and link is distinct from '/me/submissions'), 0,
+  'rejected and unpublished events link to /me/submissions, not their no-longer-public /e/ page');
 select is((select count(*)::int from public.notifications
            where kind = 'organiser_request.declined' and params ->> 'reason' = 'Need a club link.'), 1,
   'organiser decline notification carries the reason');
@@ -126,6 +130,14 @@ reset role;
 select is((select count(*)::int from public.notifications
            where kind = 'page.member_added' and user_id = '70000000-0000-4000-8000-000000000006'), 0,
   'being added as an owner (not an admin) queues no page.member_added notification');
+
+select set_config('request.jwt.claims', '{"sub": "70000000-0000-4000-8000-000000000001", "role": "authenticated"}', true);
+set local role authenticated;
+select public.add_page_member('71000000-0000-4000-8000-000000000001', 'rex_notif', 'admin');
+reset role;
+select is((select count(*)::int from public.notifications
+           where kind = 'page.member_added' and user_id = '70000000-0000-4000-8000-000000000006'), 0,
+  'an owner demoted to admin was not "added": no page.member_added notification');
 
 -- transfer.started / .accepted / .declined: events and pages --------------------------------------
 select set_config('request.jwt.claims', '{"sub": "70000000-0000-4000-8000-000000000004", "role": "authenticated"}', true);

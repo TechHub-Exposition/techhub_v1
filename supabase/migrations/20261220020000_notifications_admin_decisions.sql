@@ -2,7 +2,7 @@
 --
 -- A second AFTER INSERT trigger on public.audit_log, independent of
 -- private.audit_log_enqueue_email (20261214010000_status_emails.sql, not touched here) so the two
--- can change on their own schedules. Writes through private.notify() (20261220010000).
+-- can change on their own schedules. Writes through private.notify() (20261220015000).
 
 create function private.audit_log_enqueue_notification()
 returns trigger
@@ -60,6 +60,14 @@ begin
       return null;
     end if;
 
+    -- A rejected or unpublished page/event is no longer public, so /p/<handle> or /e/<slug> would
+    -- 404 for its owner: send them to where they can see and resubmit it instead.
+    if new.action in ('page.rejected', 'page.unpublished') then
+      v_link := '/me/pages';
+    elsif new.action in ('event.rejected', 'event.unpublished') then
+      v_link := '/me/submissions';
+    end if;
+
     -- unpublish_all writes one audit row per event, inside the same transaction: coalesce them
     -- into one notification per recipient, not one per event (FR-NOTIF-2, mirrors FR-MAIL-3).
     v_dedupe := case when new.action = 'event.unpublished'
@@ -98,7 +106,9 @@ begin
   -- page.member_added: the user added as a page admin (not an owner - that comes through the
   -- transfer flow below, FR-PAGE-7).
   if new.action = 'page.member_added' then
-    if new.after ->> 'role' <> 'admin' then
+    -- Only a new admin: not an owner, and not an existing member whose role changed (an owner
+    -- demoted to admin was not "added"). Same rule as the FR-MAIL-8 email.
+    if new.after ->> 'role' is distinct from 'admin' or new.before ->> 'role' is not null then
       return null;
     end if;
     v_to := nullif(new.after ->> 'user_id', '')::uuid;
