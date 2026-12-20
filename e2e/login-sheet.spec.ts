@@ -4,18 +4,16 @@ import { expect, test } from "./fixtures";
 // FR-AUTH-3, NFR-UX-3. Logged out: Submit opens the login sheet instead of navigating, the sheet
 // returns to /submit after login, and it works from the keyboard.
 test("Submit opens the login sheet when logged out and returns to /submit", async ({ page }) => {
-  await page.goto("/");
-  // The rail has no Submit button since FR-ORG-3; the footer link is login-gated the same way.
-  const submit = page
-    .getByRole("navigation", { name: messages.nav.discover })
-    .getByRole("link", { name: messages.nav.submit, exact: true });
+  await page.goto("/how-to-submit");
+  // The rail has no Submit button since FR-ORG-3; the guide's "Submit an event" link is login-gated.
+  const submit = page.getByRole("main").getByRole("link", { name: messages.submitGuide.submitNow, exact: true });
   // Wait for the session check to finish: the header shows "Log in" once it knows.
   await expect(page.getByRole("link", { name: messages.auth.signIn })).toBeVisible();
 
   await submit.click();
   const sheet = page.getByRole("dialog", { name: messages.auth.sheetTitle });
   await expect(sheet).toBeVisible();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/how-to-submit$/);
   await expect(sheet.locator('input[name="next"]')).toHaveValue("/submit");
   await expect(sheet.getByRole("button", { name: messages.auth.continueWithGoogle })).toBeFocused();
   await expect(sheet.getByRole("button", { name: messages.auth.continueWithLinkedIn })).toBeVisible();
