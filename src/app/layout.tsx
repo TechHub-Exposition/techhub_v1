@@ -5,6 +5,7 @@ import localFont from "next/font/local";
 import { messages } from "@/lib/messages/en";
 import { AuthProvider, AuthStatus, LoginRequiredLink } from "@/modules/identity";
 import { InstitutionBadge } from "@/modules/institutions";
+import { NotificationBell, NotificationsNavItem, UnreadCountProvider } from "@/modules/notifications";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { NavIcon, SiteRail, SiteTabBar } from "./site-navigation";
 import { InstallPrompt } from "./install-prompt";
@@ -76,9 +77,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col">
         <a className="site-skip-link" href="#main-content">{messages.accessibility.skipToContent}</a>
         <AuthProvider>
+        <UnreadCountProvider>
           <header className="app-header">
             <SiteRail
               homeBadge={<InstitutionBadge />}
+              notifications={<NotificationsNavItem />}
               profile={<LoginRequiredLink href="/me" className="app-rail-link"><NavIcon name="profile" /><span className="app-rail-label">{messages.nav.profile}</span></LoginRequiredLink>}
             />
             <div className="app-topbar">
@@ -91,15 +94,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <input type="search" name="q" placeholder={messages.nav.searchPlaceholder} aria-label={messages.nav.siteSearch} className="app-search-input" />
               </form>
               <Link href="/search" prefetch={false} className="app-topbar-search" aria-label={messages.nav.siteSearch}><NavIcon name="search" /></Link>
-              <div className="app-topbar-actions"><ThemeToggle /><AuthStatus /></div>
+              <div className="app-topbar-actions"><ThemeToggle /><NotificationBell /><AuthStatus /></div>
             </div>
           </header>
           <main id="main-content" className="site-main" tabIndex={-1}>{children}</main>
           <SiteFooter />
           <InstallPrompt />
           <SiteTabBar
+            notifications={<NotificationsNavItem variant="tab" />}
             profile={<LoginRequiredLink href="/me"><NavIcon name="profile" /><span>{messages.nav.profile}</span></LoginRequiredLink>}
           />
+        </UnreadCountProvider>
         </AuthProvider>
       </body>
     </html>

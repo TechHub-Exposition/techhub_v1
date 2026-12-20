@@ -67,6 +67,12 @@ body { padding-left: var(--rail-w); }
 .site-account-popup > button { border-top: 1px solid var(--color-line); border-radius: 0 0 .5rem .5rem; margin-top: .25rem; }
 @media (width < 64rem) { .app-topbar-actions .site-account { padding: .2rem; } }
 
+/* FR-NOTIF-6 (#204): header bell, next to the account menu. */
+.notif-bell { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 999px; color: var(--color-fg-soft); }
+.notif-bell:is(:hover, :focus-visible) { background: var(--color-surface-2); color: var(--color-fg); }
+.notif-bell-icon { width: 1.3rem; height: 1.3rem; }
+.notif-bell-dot { position: absolute; top: 9px; right: 9px; width: .5rem; height: .5rem; border-radius: 999px; border: 2px solid var(--color-bg); background: var(--color-gold-400); }
+
 /* ---- Left rail (tablet + desktop) ------------------------------------------------------ */
 .app-rail { display: none; }
 @media (width >= 48rem) {
@@ -118,6 +124,10 @@ body { padding-left: var(--rail-w); }
 .app-rail-type { min-height: 2.5rem; font-size: .85rem; font-weight: 500; color: var(--color-fg-muted); }
 .app-rail-type .app-nav-icon { flex-basis: 1.15rem; width: 1.15rem; height: 1.15rem; color: var(--color-gold-400); }
 
+/* FR-NOTIF-6 (#204): the rail's "Notifications" item - unread count pill on the icon. */
+.app-rail-icon-wrap { position: relative; display: inline-flex; flex: 0 0 1.3rem; align-items: center; justify-content: center; }
+.app-rail-pill { position: absolute; top: -.35rem; right: -.5rem; min-width: 1rem; height: 1rem; padding: 0 .25rem; border-radius: 999px; background: var(--color-gold-400); color: var(--color-surface); font-size: .625rem; font-weight: 600; line-height: 1rem; text-align: center; }
+
 /* Tablet: icon-only rail; labels stay for screen readers. */
 @media (width >= 48rem) and (width < 64rem) {
   .app-rail-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -150,6 +160,10 @@ body { padding-left: var(--rail-w); }
 .app-tab[aria-current="page"], .app-tab-slot[data-current] > a { color: var(--color-gold-200); }
 .app-tab[aria-current="page"]::before, .app-tab-slot[data-current] > a::before { content: ""; position: absolute; inset: 0 0 auto; width: 1rem; height: 2px; margin-inline: auto; border-radius: 2px; background: var(--color-gold-400); }
 .app-tab:focus-visible, .app-tab-slot > a:focus-visible { outline-offset: -2px; }
+
+/* FR-NOTIF-6 (#204): the tab bar's "Notifications" item - unread count pill on the icon. */
+.app-tab-icon-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; }
+.app-tab-pill { position: absolute; top: -.3rem; right: -.55rem; min-width: 1rem; height: 1rem; padding: 0 .25rem; border-radius: 999px; background: var(--color-gold-400); color: var(--color-surface); font-size: .625rem; font-weight: 600; line-height: 1rem; text-align: center; }
 
 /* Wordmark image used on the login page. */
 .site-brand-logo { display: inline-block; width: 7rem; vertical-align: middle; }
