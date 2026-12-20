@@ -2,9 +2,9 @@
 --
 -- AFTER INSERT trigger on public.comments. Coalesced while unread: at most one notification per
 -- event per recipient per kind (notifications_user_dedupe_unread_idx,
--- 20261220010000_notifications.sql) - further comments bump count and created_at, and refresh the
--- newest commenter's name, via an explicit update-then-insert rather than private.notify's plain
--- insert-or-skip (the issue's own suggested alternative to a matching ON CONFLICT clause).
+-- 20261220015000_notifications.sql) - further comments bump count and created_at, and refresh the
+-- newest commenter's name, via insert ... on conflict do update rather than private.notify's plain
+-- insert-or-skip.
 --
 -- Never copies the comment body into params: it's untrusted, user-written text that can be hidden
 -- later - the notification links to the event's comments instead.
@@ -41,15 +41,14 @@ begin
   select slug into v_slug from public.events where id = new.event_id;
   v_dedupe := v_kind || ':' || new.event_id::text || ':' || v_recipient::text;
 
-  update public.notifications
-  set count = count + 1, created_at = now(), params = jsonb_build_object('name', coalesce(v_name, 'Someone'))
-  where user_id = v_recipient and dedupe_key = v_dedupe and read_at is null;
-
-  if not found then
-    insert into public.notifications (user_id, kind, params, link, event_id, dedupe_key)
-    values (v_recipient, v_kind, jsonb_build_object('name', coalesce(v_name, 'Someone')),
-      '/e/' || v_slug || '#comments', new.event_id, v_dedupe);
-  end if;
+  -- One statement, not update-then-insert: two comments committing at once would both miss the
+  -- update, and the second insert would hit notifications_user_dedupe_unread_idx and fail the
+  -- commenter's own comment insert with 23505.
+  insert into public.notifications (user_id, kind, params, link, event_id, dedupe_key)
+  values (v_recipient, v_kind, jsonb_build_object('name', coalesce(v_name, 'Someone')),
+    '/e/' || v_slug || '#comments', new.event_id, v_dedupe)
+  on conflict (user_id, dedupe_key) where dedupe_key is not null and read_at is null
+  do update set count = public.notifications.count + 1, created_at = now(), params = excluded.params;
 
   return null;
 end;
