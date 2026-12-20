@@ -1414,6 +1414,38 @@ export const messages = {
     removeForAbuseConfirm:
       "Remove this event for abuse? It goes back to pending and its link answers \"gone\" until it is approved again.",
   },
+  // FR-LEGAL-5: /how-to-submit, the guide behind the footer's "Submit an event" button. US English.
+  submitGuide: {
+    title: "How to submit an event",
+    description: "Steps to list your tech event on Techhub: log in, get organizer access, create your page, then submit.",
+    intro: "Events on Techhub are posted by pages, so every event is tied to the club, company or community that runs it. Setting up takes four steps, and Techhub admins review each one.",
+    stepLabel: (n: number) => `Step ${n}`,
+    steps: [
+      {
+        title: "Log in",
+        body: "Continue with your Google or LinkedIn account. You must be 16 or older.",
+      },
+      {
+        title: "Request organizer access",
+        body: "Tell us which organization you represent and your role there. A Techhub admin reviews the request.",
+      },
+      {
+        title: "Create your organization’s page",
+        body: "Once you have organizer access, create a page for your organization. An admin approves it before it goes live.",
+      },
+      {
+        title: "Submit your event from the page",
+        body: "Open your approved page and choose Submit event. Add the date, venue and registration link. New events are reviewed before they appear, unless your page is verified.",
+      },
+    ],
+    start: "Get started",
+    joinTitle: "Your club already has a page?",
+    joinBody: "Ask one of its owners to add you as a page admin. You can then skip steps 2 and 3 and submit events for that page.",
+    readyTitle: "Already manage a page?",
+    readyBody: "Go straight to the submission form.",
+    submitNow: "Submit an event",
+    moreQuestions: "More questions? Read the FAQs.",
+  },
   // FR-LEGAL-4: /faq. Plain text answers; `link` renders as an internal link after the answer.
   faq: {
     title: "Frequently asked questions",

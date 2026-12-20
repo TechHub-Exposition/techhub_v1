@@ -1,0 +1,15 @@
+/* FR-LEGAL-5: /how-to-submit. Same measure and type scale as /faq; numbered steps, no card boxes. */
+.submit-guide { display: flex; flex-direction: column; gap: 2rem; max-width: var(--measure); }
+.submit-guide-header { display: grid; gap: .75rem; padding-block-end: 1.25rem; border-block-end: 1px solid var(--color-line); }
+.submit-guide-header > h1 { color: var(--color-fg); font-size: 1.875rem; font-weight: 500; letter-spacing: -.02em; }
+.submit-guide-header > p, .submit-guide-note > p, .submit-guide-step p:not(.submit-guide-step-label) { color: var(--color-fg-soft); font-size: .9375rem; line-height: 1.6; }
+.submit-guide-steps { display: grid; gap: 0; }
+.submit-guide-step { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); gap: 1rem; padding-block: 1.1rem; border-block-end: 1px solid var(--color-line); }
+.submit-guide-step-number { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 1px solid var(--color-line-gold, var(--color-line)); border-radius: 999px; color: var(--color-gold-400); font-family: var(--font-mono); font-size: .9375rem; }
+.submit-guide-step-label { color: var(--color-fg-subtle); font-size: .75rem; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
+/* Beats the global `.site-main h2:not(...)` size. */
+.site-main .submit-guide :is(.submit-guide-step, .submit-guide-note) h2 { margin-block: .15rem .35rem; color: var(--color-fg); font-size: 1.0625rem; font-weight: 500; letter-spacing: 0; }
+.submit-guide-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+.submit-guide-note { display: grid; gap: .25rem; }
+.submit-guide-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-gold-400); text-decoration: underline; text-underline-offset: .2em; }
+.submit-guide-link:hover { color: var(--color-gold-200); }
