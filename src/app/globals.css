@@ -266,6 +266,17 @@
     @apply inline-flex items-center rounded-full border border-line-gold bg-gold-400/10 px-3 py-1 text-xs font-medium text-gold-200;
   }
 
+  /* FR-NOTIF-7 (#205): /me/notifications row icon badge and unread dot. */
+  .notif-row-icon {
+    @apply flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-2 text-fg-muted;
+  }
+  .notif-row-icon-svg {
+    @apply size-5;
+  }
+  .notif-row-dot {
+    @apply absolute right-4 top-4 size-2 rounded-full bg-gold-400;
+  }
+
   .input {
     @apply w-full rounded-lg border border-line bg-surface px-4 py-2.5 text-fg placeholder:text-fg-subtle
            focus:border-gold-400;

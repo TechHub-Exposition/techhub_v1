@@ -1,0 +1,54 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { messages } from "@/lib/messages/en";
+import {
+  getNotifyRemindersPref,
+  getUnreadCount,
+  listNotifications,
+  markShownRead,
+  NOTIFICATION_FILTERS,
+  NotificationsList,
+  NotifyAboutCard,
+  type NotificationFilter,
+} from "@/modules/notifications";
+import { getCurrentUser } from "@/modules/identity";
+import { AccountNav } from "../account-nav";
+
+export const metadata: Metadata = { title: messages.notificationsPage.title, robots: { index: false } };
+
+type PageProps = { searchParams: Promise<{ filter?: string }> };
+
+// FR-NOTIF-7. Reads the session, so it is dynamic and never cached (SEC-14).
+export default async function NotificationsPage({ searchParams }: PageProps) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?next=/me/notifications");
+
+  const { filter: rawFilter } = await searchParams;
+  const filter: NotificationFilter = (NOTIFICATION_FILTERS as readonly string[]).includes(rawFilter ?? "")
+    ? (rawFilter as NotificationFilter)
+    : "all";
+
+  const [{ rows, nextCursor }, unreadCount, notifyReminders] = await Promise.all([
+    listNotifications(filter),
+    getUnreadCount(),
+    getNotifyRemindersPref(),
+  ]);
+
+  // FR-NOTIF-7: opening the page marks the shown rows read - after reading unreadCount/rows, so
+  // this view still shows what was actually new, but the next visit (and the bell) won't.
+  const shownUnreadIds = rows.filter((r) => !r.readAt).map((r) => r.id);
+  await markShownRead(shownUnreadIds);
+
+  return (
+    <div className="submit-page submit-content flex flex-col gap-6">
+      <AccountNav />
+      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+        {/* key={filter}: force a fresh mount (and fresh useState) on every filter change - the
+            client component's own `rows` state would otherwise survive the navigation and keep
+            showing the previous filter's rows. */}
+        <NotificationsList key={filter} initialRows={rows} initialCursor={nextCursor} filter={filter} unreadCount={unreadCount} />
+        <NotifyAboutCard notifyReminders={notifyReminders} />
+      </div>
+    </div>
+  );
+}
