@@ -1,7 +1,8 @@
 # Monitoring and alerts (NFR-COST-4, NFR-REL-5)
 
 Phone push alerts (ntfy), job heartbeats (healthchecks.io), database security checks and the key
-audit: `docs/runbooks/alerts-and-keys.md`.
+audit: `docs/runbooks/alerts-and-keys.md`. Cloudflare firewall (WAF) and DNSSEC on `exposition.lk`:
+`docs/runbooks/cloudflare-waf.md`.
 
 | Signal | How | Who hears it |
 |---|---|---|
