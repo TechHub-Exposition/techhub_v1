@@ -22,6 +22,7 @@ export type MyProfile = {
   pendingInstitution: string | null;
   showGoing: boolean;
   showInterested: boolean;
+  notifyReminders: boolean;
 };
 
 export type Option = { slug: string; name: string };
@@ -38,7 +39,7 @@ export async function getMyProfile(userId: string): Promise<MyProfile | null> {
       .maybeSingle(),
     supabase
       .from("profile_private")
-      .select("city, interests, institution_id, show_institution, show_going, show_interested")
+      .select("city, interests, institution_id, show_institution, show_going, show_interested, notify_reminders")
       .eq("user_id", userId)
       .maybeSingle(),
     supabase
@@ -71,6 +72,7 @@ export async function getMyProfile(userId: string): Promise<MyProfile | null> {
     pendingInstitution: req?.name ?? null,
     showGoing: pp?.show_going ?? false,
     showInterested: pp?.show_interested ?? false,
+    notifyReminders: pp?.notify_reminders ?? true,
   };
 }
 

@@ -150,6 +150,7 @@ export const messages = {
     profileTab: "Profile",
     mySubmissions: "My submissions",
     myPages: "My pages",
+    notifications: "Notifications",
     organiser: "Organizer account",
     dangerZone: "Delete account",
     dangerZoneBody: "Permanently delete your Techhub account and your personal data.",
@@ -1128,6 +1129,10 @@ export const messages = {
     showGoingHelp: "Off by default. When on, your profile lists upcoming events you marked Going.",
     showInterested: "Show events I'm interested in",
     showInterestedHelp: "Off by default. When on, your profile lists upcoming events you marked Interested.",
+    // FR-NOTIF-4 (#203, #205): the same toggle also lives on /me/notifications, so phone users
+    // can reach it from either screen.
+    notifyReminders: "Event reminders",
+    notifyRemindersHelp: "On by default. A notification the day before an event you're Interested in or Going to.",
     // FR-INST-3, FR-INST-4 (purpose text is the SRS wording; the privacy policy must say the same).
     institution: "Institution",
     institutionHelp:
@@ -1529,6 +1534,15 @@ export const messages = {
             q: "How do I delete my account?",
             a: "Open your profile and choose Delete account. If you own any pages, transfer them to another member first.",
           },
+          {
+            q: "What shows up in my notifications?",
+            a: "Decisions on things you submitted or that were shared with you (a page or event approved, rejected or unpublished, an ownership transfer, a role on a page), canceled or rescheduled events you reacted to, and a reminder the day before an event you're Interested in or Going to. They're kept for 90 days, then removed automatically.",
+            link: { href: "/me/notifications", label: "Open your notifications" },
+          },
+          {
+            q: "Can I turn off reminder notifications?",
+            a: "Yes - turn off Event reminders from your Notifications page or your profile. The other notifications can't be turned off individually, since they're about decisions that already happened.",
+          },
         ],
       },
     ],
@@ -1585,6 +1599,12 @@ Each item says what it is for and who can see it.
   shown to anyone.
 - **Events, comments and page listings** you create: to publish them. Public once approved.
 - **Reports** you make: to moderate content. Only you and our admins.
+- **In-app notifications**: a short record (what happened, and to what) of admin decisions on
+  things you submitted, page or ownership changes, and canceled or rescheduled events you
+  reacted to - shown on your Notifications page, with an unread count on the bell. Only you can
+  see your own. We also send a reminder notification the day before an event you're Interested in
+  or Going to; turn this off from your Notifications page or your profile. The other notifications can't be
+  turned off, since they're about decisions that already happened.
 - **A sign-in session cookie**: to keep you signed in.
 
 We don't ask for your phone number or birthday. We set no analytics, advertising or third-party
@@ -1617,6 +1637,7 @@ outside Sri Lanka.
 - Institution requests: 90 days after we accept or decline them.
 - The audit log of admin and moderation actions: at least 1 year.
 - Copies of service emails we sent you: 30 days.
+- In-app notifications: 90 days, and at most your 200 most recent.
 - Encrypted backups: 35 days, so deleted data can remain in a backup until it expires.
 
 ## Your rights
@@ -1760,5 +1781,92 @@ suspend an account. Repeated or serious violations can lead to a permanent accou
       items.length <= 1
         ? (items[0] ?? "")
         : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`,
+  },
+  // FR-NOTIF-7, -9 (#205): /me/notifications. Sentences are built from a notification's kind +
+  // params at render time (DR-32: rows store no rendered text), so copy can change without a data
+  // migration. kindText covers every kind #201-#203 and #206 write; any kind added later falls
+  // back to genericFallback, same as any kind this build doesn't recognize yet.
+  notificationsPage: {
+    title: "Notifications",
+    markAllRead: "Mark all as read",
+    markingAllRead: "Marking…",
+    filterAll: "All",
+    filterUnread: (count: number) => (count > 0 ? `Unread (${count})` : "Unread"),
+    filterEvents: "Events",
+    filterReplies: "Replies",
+    filterPages: "Pages",
+    groupNew: "New",
+    groupToday: "Today",
+    groupThisWeek: "This week",
+    groupEarlier: "Earlier",
+    empty: "You're all caught up.",
+    unavailable: "No longer available",
+    deleteOne: "Delete",
+    deletingOne: "Deleting…",
+    clearAll: "Clear all",
+    clearAllConfirm: "Delete all your notifications? This can't be undone.",
+    clearAllConfirmButton: "Yes, clear all",
+    cancel: "Cancel",
+    clearing: "Clearing…",
+    loadMore: "Load more",
+    loading: "Loading…",
+    loadError: "Couldn't load more. Try again.",
+    actionViewEvent: "View event",
+    actionView: "View",
+    actionResubmit: "Resubmit",
+    actionReviewTransfer: "Review transfer",
+    notifyAboutHeading: "Notify me about",
+    eventReminders: "Event reminders",
+    eventRemindersHelp: "An event you're Interested in or Going to starts tomorrow.",
+    yourSubmissions: "Your submissions",
+    yourSubmissionsHelp: "Decisions on things you submit, or that are shared with you. Always on.",
+    genericFallback: "Something happened with one of your submissions.",
+    // One template per `kind` (DR-32). `name`/`title` are already plain text, never markdown or
+    // HTML - a rejection/decline reason is admin-written free text, rendered as-is, also never
+    // interpreted as markdown or HTML (FR-NOTIF-7).
+    kindText: {
+      "page.approved": (p: { name?: string }) => `Your page "${p.name ?? ""}" is live on Techhub.`,
+      "page.rejected": (p: { name?: string }) => `Your page "${p.name ?? ""}" was not approved.`,
+      "page.unpublished": (p: { name?: string }) => `Your page "${p.name ?? ""}" was unpublished.`,
+      "page.verified": (p: { name?: string }) => `Your page "${p.name ?? ""}" is now verified.`,
+      "page.unverified": (p: { name?: string }) => `Verification was removed from your page "${p.name ?? ""}".`,
+      "event.approved": (p: { name?: string }) => `Your event "${p.name ?? ""}" is live on Techhub.`,
+      "event.rejected": (p: { name?: string }) => `Your event "${p.name ?? ""}" was not approved.`,
+      "event.unpublished": (p: { name?: string }) => `Your event "${p.name ?? ""}" was unpublished.`,
+      "organiser_request.approved": (p: { name?: string }) => `You're now an organizer on Techhub ("${p.name ?? ""}").`,
+      "organiser_request.declined": (p: { name?: string }) => `Your organizer request for "${p.name ?? ""}" was declined.`,
+      "profile.verified": () => "Your account is now verified on Techhub.",
+      "profile.unverified": () => "Verification was removed from your Techhub account.",
+      "page.edit_approved": (p: { name?: string }) => `Your changes to "${p.name ?? ""}" were approved.`,
+      "page.edit_rejected": (p: { name?: string }) => `Your changes to "${p.name ?? ""}" were not approved.`,
+      "page.member_added": (p: { name?: string }) => `You were added as an admin of "${p.name ?? ""}".`,
+      "page.owner_changed": (p: { name?: string }) => `Ownership of "${p.name ?? ""}" changed.`,
+      "transfer.started": (p: { name?: string }) => `"${p.name ?? ""}" was offered to you.`,
+      "transfer.accepted": (p: { name?: string }) => `Your transfer of "${p.name ?? ""}" was accepted.`,
+      "transfer.declined": (p: { name?: string }) => `Your transfer of "${p.name ?? ""}" was declined.`,
+      "event.cancelled_for_you": (p: { title?: string }) => `"${p.title ?? ""}" was canceled.`,
+      "event.rescheduled": (p: { title?: string }) => `"${p.title ?? ""}" was rescheduled.`,
+      "event.tomorrow": (p: { title?: string }) => `"${p.title ?? ""}" is tomorrow.`,
+      // #206: coalesced while unread (count bumps, name refreshes to the newest commenter -
+      // 20261220050000_notifications_comments.sql) - "and N others" once more than one has come in.
+      "comment.reply": (p: { name?: string }, count: number) =>
+        count > 1
+          ? `${p.name ?? "Someone"} and ${count - 1} other${count - 1 === 1 ? "" : "s"} replied to your comment.`
+          : `${p.name ?? "Someone"} replied to your comment.`,
+      "comment.on_your_event": (p: { name?: string }, count: number) =>
+        count > 1
+          ? `${p.name ?? "Someone"} and ${count - 1} other${count - 1 === 1 ? "" : "s"} commented on your event.`
+          : `${p.name ?? "Someone"} commented on your event.`,
+    } as Record<string, (params: Record<string, unknown>, count: number) => string>,
+    // The optional second line: a reason, or the event's new date. Only for kinds that have one.
+    kindQuote: {
+      "page.rejected": (p: { reason?: string }) => p.reason ?? null,
+      "page.unpublished": (p: { reason?: string }) => p.reason ?? null,
+      "event.rejected": (p: { reason?: string }) => p.reason ?? null,
+      "event.unpublished": (p: { reason?: string }) => p.reason ?? null,
+      "organiser_request.declined": (p: { reason?: string }) => p.reason ?? null,
+      "page.edit_rejected": (p: { reason?: string }) => p.reason ?? null,
+      "page.owner_changed": (p: { reason?: string }) => p.reason ?? null,
+    } as Record<string, (params: Record<string, unknown>) => string | null>,
   },
 } as const;

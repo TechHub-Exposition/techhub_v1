@@ -5,3 +5,14 @@
 export { NotificationBell } from "./notification-bell";
 export { NotificationsNavItem } from "./notifications-nav-item";
 export { UnreadCountProvider } from "./unread-count-provider";
+export { NotificationsList } from "./notifications-list";
+export { NotifyAboutCard } from "./notify-about-card";
+export {
+  getNotifyRemindersPref,
+  getUnreadCount,
+  listNotifications,
+  markShownRead,
+  NOTIFICATION_FILTERS,
+  type NotificationFilter,
+  type NotificationRow,
+} from "./queries";
