@@ -14,8 +14,16 @@ const connectSrc = (csp: string) =>
     .map((d) => d.trim())
     .find((d) => d.startsWith("connect-src "));
 
-/** NFR-PRIV-3: no third-party trackers or ad scripts - only self, Supabase and Turnstile. */
-const ALLOWED_CSP_HOSTS = [process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", "https://challenges.cloudflare.com"];
+/**
+ * NFR-PRIV-3 (v0.8.17): no third-party trackers or ad scripts - only self, Supabase, Turnstile and
+ * the cookieless Cloudflare Web Analytics beacon.
+ */
+const ALLOWED_CSP_HOSTS = [
+  process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
+  "https://challenges.cloudflare.com",
+  "https://static.cloudflareinsights.com",
+  "https://cloudflareinsights.com",
+];
 function assertOnlyAllowedHosts(directiveValue: string | undefined) {
   const tokens = (directiveValue ?? "").split(" ").slice(1); // drop the directive name
   for (const token of tokens) {
@@ -41,12 +49,12 @@ describe("buildStaticCsp (SEC-9)", () => {
   it("allows inline scripts for cached pages and keeps frame-ancestors 'none'", () => {
     const csp = buildStaticCsp();
 
-    expect(scriptSrc(csp)).toBe("script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://challenges.cloudflare.com");
+    expect(scriptSrc(csp)).toBe("script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://challenges.cloudflare.com https://static.cloudflareinsights.com");
     expect(csp).not.toContain("nonce-");
     expect(csp).toContain("frame-ancestors 'none'");
   });
 
-  it("allows only self, Supabase and Turnstile in script-src and connect-src (NFR-PRIV-3)", () => {
+  it("allows only self, Supabase, Turnstile and Web Analytics in script-src and connect-src (NFR-PRIV-3)", () => {
     const csp = buildStaticCsp();
     assertOnlyAllowedHosts(scriptSrc(csp));
     assertOnlyAllowedHosts(connectSrc(csp));
@@ -58,12 +66,12 @@ describe("buildDynamicCsp (SEC-9)", () => {
     const nonce = "test-nonce-123";
     const csp = buildDynamicCsp(nonce);
 
-    expect(scriptSrc(csp)).toBe(`script-src 'self' 'nonce-${nonce}' '${THEME_INIT_SCRIPT_HASH}' 'strict-dynamic' 'wasm-unsafe-eval' https://challenges.cloudflare.com`);
+    expect(scriptSrc(csp)).toBe(`script-src 'self' 'nonce-${nonce}' '${THEME_INIT_SCRIPT_HASH}' 'strict-dynamic' 'wasm-unsafe-eval' https://challenges.cloudflare.com https://static.cloudflareinsights.com`);
     expect(scriptSrc(csp)).not.toContain("'unsafe-inline'");
     expect(csp).toContain("frame-ancestors 'none'");
   });
 
-  it("allows only self, Supabase and Turnstile in script-src and connect-src (NFR-PRIV-3)", () => {
+  it("allows only self, Supabase, Turnstile and Web Analytics in script-src and connect-src (NFR-PRIV-3)", () => {
     const csp = buildDynamicCsp("test-nonce-123");
     assertOnlyAllowedHosts(scriptSrc(csp));
     assertOnlyAllowedHosts(connectSrc(csp));
