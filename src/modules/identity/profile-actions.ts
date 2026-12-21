@@ -110,6 +110,7 @@ export async function updateProfileAction(_prev: ProfileFormState, form: FormDat
     show_institution: v.showInstitution,
     show_going: v.showGoing,
     show_interested: v.showInterested,
+    notify_reminders: v.notifyReminders,
   });
   if (ppErr) {
     const { field, message } = mapProfileDbError(ppErr);

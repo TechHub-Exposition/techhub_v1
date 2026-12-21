@@ -33,7 +33,7 @@ const eventTypes = [
   { slug: "exhibitions", label: messages.nav.eventTypes.exhibitions, path: "M4 5h16v14H4z M7 16l4-4 3 3 2-2 3 3 M9 9h.01" },
 ] as const;
 
-type Section = "home" | "explore" | "calendar" | "search" | "pages" | "profile" | "faq" | null;
+type Section = "home" | "explore" | "calendar" | "search" | "pages" | "profile" | "faq" | "notifications" | null;
 
 function sectionFor(pathname: string): Section {
   if (pathname === "/") return "home";
@@ -42,6 +42,7 @@ function sectionFor(pathname: string): Section {
   if (pathname === "/search") return "search";
   if (pathname === "/faq") return "faq";
   if (pathname === "/pages" || pathname.startsWith("/p/")) return "pages";
+  if (pathname === "/me/notifications") return "notifications";
   if (pathname === "/me" || pathname.startsWith("/me/") || pathname.startsWith("/u/")) return "profile";
   return null;
 }
@@ -52,7 +53,7 @@ function sectionFor(pathname: string): Section {
  * layout so it can use identity's login sheet. There is no Submit button: events are posted from a
  * page by its owners and admins (FR-ORG-3).
  */
-export function SiteRail({ profile, homeBadge }: { profile: ReactNode; homeBadge?: ReactNode }) {
+export function SiteRail({ profile, notifications, homeBadge }: { profile: ReactNode; notifications?: ReactNode; homeBadge?: ReactNode }) {
   const pathname = usePathname();
   const section = sectionFor(pathname);
   const current = (name: Section) => (section === name ? "page" : undefined);
@@ -81,6 +82,7 @@ export function SiteRail({ profile, homeBadge }: { profile: ReactNode; homeBadge
       <Link className="app-rail-link" href="/pages" prefetch={false} aria-current={current("pages")} title={messages.nav.pages}>
         <NavIcon name="pages" /><span className="app-rail-label">{messages.nav.pages}</span>
       </Link>
+      <div className="app-rail-link-slot" data-current={section === "notifications" || undefined}>{notifications}</div>
       <div className="app-rail-link-slot" data-current={section === "profile" || undefined}>{profile}</div>
       <Link className="app-rail-link" href="/faq" prefetch={false} aria-current={current("faq")} title={messages.nav.faq}>
         <NavIcon name="faq" /><span className="app-rail-label">{messages.nav.faq}</span>

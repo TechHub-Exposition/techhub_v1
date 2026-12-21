@@ -150,6 +150,21 @@ export function ProfileEditor({ profile, options }: { profile: MyProfile; option
             </span>
           </span>
         </label>
+        <label className="flex items-start gap-3">
+          <input
+            type="checkbox"
+            name="notifyReminders"
+            defaultChecked={profile.notifyReminders}
+            className="mt-1 size-4 accent-gold-400"
+            aria-describedby="notifyReminders-help"
+          />
+          <span className="flex flex-col gap-0.5">
+            <span className="text-sm font-semibold text-fg">{f.notifyReminders}</span>
+            <span id="notifyReminders-help" className="text-xs text-fg-muted">
+              {f.notifyRemindersHelp}
+            </span>
+          </span>
+        </label>
       </section>
 
       <div className="flex flex-wrap items-center gap-4">
