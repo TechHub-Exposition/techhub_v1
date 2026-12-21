@@ -1,0 +1,15 @@
+/**
+ * notifications: in-app notification centre (phase 2, SRS 3.22, #199). Public API of the module.
+ * Other modules and src/app import ONLY from "@/modules/notifications".
+ */
+export { NotificationsList } from "./notifications-list";
+export { NotifyAboutCard } from "./notify-about-card";
+export {
+  getNotifyRemindersPref,
+  getUnreadCount,
+  listNotifications,
+  markShownRead,
+  NOTIFICATION_FILTERS,
+  type NotificationFilter,
+  type NotificationRow,
+} from "./queries";
