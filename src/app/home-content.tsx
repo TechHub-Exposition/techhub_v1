@@ -4,6 +4,7 @@ import { BrowseLinks, HomeSocialFeed, UpcomingFeed } from "@/modules/events";
 import { LoginRequiredLink } from "@/modules/identity";
 import { InstitutionFeedSection } from "@/modules/institutions";
 import { PagesToFollow } from "@/modules/pages";
+import { ExpositionCard } from "./exposition-card";
 import "./home.css";
 
 /**
@@ -24,6 +25,7 @@ export async function HomeContent({ feed }: { feed?: Parameters<typeof UpcomingF
             aside={
               <>
                 <PagesToFollow />
+                <ExpositionCard />
                 <section className="home-panel home-panel-about" aria-labelledby="home-about-heading">
                   <h2 id="home-about-heading"><Link href="/about">{messages.home.whatIsTechhub}</Link></h2>
                   <p>{messages.home.introStrip}</p>

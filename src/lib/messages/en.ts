@@ -1,12 +1,19 @@
 /** UI-4: every user-facing string lives here so i18n can be added later. */
 export const messages = {
-  brand: { name: "Techhub", parent: "by Exposition", tagline: "One place to discover every tech event in Sri Lanka." },
+  brand: {
+    name: "Techhub",
+    parent: "by Exposition",
+    tagline: "One place to discover every tech event in Sri Lanka.",
+    expositionUrl: "https://exposition.lk",
+  },
   footer: {
     ctaSubmit: "Submit an event",
     contactHeading: "Contact us",
     contactBody: "Questions, takedown requests, or page ownership claims? Reach the Techhub team.",
     credit: "Sri Lanka Tech Directory",
     backToTop: "Back to top",
+    exploreExposition: "Explore Exposition",
+    exploreExpositionLabel: "Explore Exposition (opens in a new tab)",
     marqueeItems: [
       "Sri Lanka Tech Events",
       "Conferences & Summits",
@@ -676,6 +683,12 @@ export const messages = {
     composePrompt: "Running a tech event?",
     composeAction: "Submit",
     asideLabel: "More on Techhub",
+    expositionCard: {
+      heading: "Techhub by Exposition",
+      body: "Exposition is a flagship initiative of IMSSA, University of Kelaniya, dedicated to bridging academia and industry. Through Techhub, Exposition brings university technology events and innovation opportunities across Sri Lanka into one platform.",
+      cta: "Explore Exposition",
+      ctaLabel: "Explore Exposition (opens in a new tab)",
+    },
     comingUp: "Coming up",
     heroScroll: "Scroll to explore",
     aboutHeading: "What is Techhub?",
