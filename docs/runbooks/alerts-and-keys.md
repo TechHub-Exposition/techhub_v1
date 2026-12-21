@@ -17,7 +17,10 @@ flowchart LR
   subgraph techhub-prod Postgres
     EM[send-status-emails, every minute]
     CC[cover cleanup, weekly]
+    UR[user_roles change trigger]
   end
+  SA[Security alert workflow, hourly]
+  SL[Supabase API logs]
   HC[healthchecks.io]
   N[ntfy app on the lead's phone]
   E[Email]
@@ -31,6 +34,9 @@ flowchart LR
   CC -- weekly ping, or /fail --> HC
   HC -- missed or failed ping --> N
   HC --> E
+  UR -- admin / organizer granted or removed, max 10/h --> N
+  SL -- denied, failed sign-in, 429 counts --> SA
+  SA -- over threshold --> N
 ```
 
 | What goes wrong | Who notices | You get |
@@ -43,7 +49,9 @@ flowchart LR
 | A release step fails, or prod fails the database security check | Release workflow | ntfy push |
 | Status emails stop being sent (pg_cron stopped, job erroring) | healthchecks.io | ntfy push + email |
 | Weekly cover cleanup refuses, fails a delete, or doesn't run | healthchecks.io | ntfy push + email |
-| Site down | UptimeRobot (`monitoring.md`) | Email |
+| Someone gains or loses admin, organizer or author | Trigger on `public.user_roles` (§5) | ntfy push within a minute, max priority for admin |
+| Burst of denied Data API / Storage requests, failed sign-ins, or rate limiting | Security alert workflow, hourly (§6) | ntfy push |
+| Site down | Better Stack (status page techhub-exposition.betteruptime.com) | Email / push per its settings |
 
 Alerts never carry names, emails, real URLs or error messages: only what broke, the route pattern
 (`/events/[slug]`), Next's error digest and a link to the run. Details are in Cloudflare >
@@ -131,6 +139,59 @@ them.
   don't apply here (for example leaked password protection: the Email provider is off).
 - Locally against prod (read-only): `SUPABASE_DB_URL=<prod session pooler URL> make db-security-check`.
 
+### 5. Role-change alerts (admin, organizer, author)
+
+Any insert, update, delete or truncate on `public.user_roles` sends one push per statement:
+which role, how many, the new totals, and whether a signed-in admin did it in the app or someone
+ran SQL. No ids, names or emails. At most 10 per rolling hour (the 10th says so); account
+deletions also show up, as removals. Needs the release with migration
+`20261221010000_role_change_alerts`.
+
+1. Supabase > `techhub-prod` > SQL Editor, with the same `https://ntfy.sh/<topic>` as
+   `ALERT_NTFY_URL`:
+
+   ```sql
+   select vault.create_secret('https://ntfy.sh/<topic>', 'alert_ntfy_url');
+   ```
+
+   Never on `techhub-dev`. If you change the topic later:
+   `select vault.update_secret((select id from vault.secrets where name = 'alert_ntfy_url'), 'https://ntfy.sh/<new>');`
+2. Test without changing anyone's rights (sends a push, changes nothing):
+
+   ```sql
+   select private.send_ops_alert('test', 'TEST: Techhub role alert', 'Vault secret works.');
+   ```
+
+### 6. Hourly check for denied requests and failed sign-ins
+
+The publishable key is public, so a probe skips the site and calls the Supabase API directly. The
+`Security alert` workflow (`.github/workflows/security-alert.yml`, `scripts/supabase-attack-check.sh`)
+reads Supabase's API logs (kept 1 day on Free) every hour and pushes when, over the last 65 minutes:
+
+| Count | Default alert at | Variable to change it (`monitoring` env) |
+|---|---|---|
+| 401/403 from the Data API, Storage, GraphQL (RLS or grants said no, bad JWT) | 300 | `SECURITY_DENIED_ALERT` |
+| 4xx from Auth (failed callbacks, bad refresh tokens, disabled providers) | 50 | `SECURITY_AUTH_FAILED_ALERT` |
+| 429 anywhere (Supabase's own rate limits) | 100 | `SECURITY_RATE_LIMITED_ALERT` |
+
+Healthy traffic produces some of each (an expired session gets a 401 before it refreshes). The
+defaults are guesses: after a week, read the counts in a few run summaries (Actions > Security
+alert) and set each threshold to about 3x the busiest normal hour.
+
+1. Supabase > Account (avatar) > **Access Tokens** > Generate new token. Pick the fine-grained /
+   scoped option: organization and project **`techhub-prod` only**, permission **Logs: Read only**
+   (`analytics_logs_read`), nothing else. Set an expiry if offered and note the date in Infisical.
+   Never use a full-access personal token here: it can change every project you own.
+2. GitHub > Settings > Environments > `monitoring`: secret `SUPABASE_LOGS_TOKEN` = the token,
+   variable `SUPABASE_PROD_REF` = the prod project ref.
+3. Actions > Security alert > Run workflow with **test** ticked. Expect a `TEST:` push with the
+   current counts. A red run with "query error" means Supabase changed its logs SQL; the run log
+   has the message (this was written against their ClickHouse-dialect docs and could not be tried
+   against a real project from the build machine).
+
+Until step 2 is done the workflow skips. A broken check (expired token) pushes at most every
+6 hours.
+
 ## Key audit (D1)
 
 Each key does one job. Production keys stay with the lead (Oshan as backup, Infisical `prod`).
@@ -150,6 +211,8 @@ Each key does one job. Production keys stay with the lead (Oshan as backup, Infi
 | `resend_api_key` | prod Vault | Send email as techhub.exposition.lk | Lead |
 | `storage_cleanup_key` (`cover-cleanup` secret key) | prod Vault | Bypasses RLS on the whole project; used only for Storage deletes | Lead |
 | healthchecks ping URLs | prod Vault | Mark a check up or down | Lead |
+| `alert_ntfy_url` | prod Vault (same topic as `ALERT_NTFY_URL`) | Read and send alerts on the topic | Lead |
+| `SUPABASE_LOGS_TOKEN` | GitHub `monitoring` | Read `techhub-prod` logs only | Lead |
 
 **The service_role / secret keys** bypass all database security. After this change no GitHub
 secret holds one. The only one in use is `cover-cleanup`, in Vault. Vault is readable only by
@@ -180,5 +243,17 @@ Remove people on their last day.
   `select status, return_message, start_time from cron.job_run_details where jobid = (select jobid from cron.job where jobname = 'send-status-emails') order by start_time desc limit 5;`
 - **Cover cleanup `/fail`.** `select * from cron.job_run_details where command like '%orphaned_cover%' order by start_time desc limit 4;`
   and the warnings in Supabase > Logs > Postgres. A refusal deletes nothing.
+- **Role change you didn't make.** SQL Editor:
+  `select at, actor_id, db_user, action, before, after from public.audit_log where target_table = 'user_roles' order by at desc limit 10;`
+  If it says "By: SQL" and nobody on the team ran SQL, assume the prod DB password leaked: delete
+  the role row, reset the database password (Project Settings > Database), update
+  `SUPABASE_DB_URL` in GitHub `production` and `backup`, and check `public.audit_log` for what
+  else that session did. If it came "from the app", find which admin `actor_id` is and ask them.
+- **Unusual API traffic.** Supabase > `techhub-prod` > Logs > API Gateway (edge logs), filter the
+  last hour by status 401/403 or path `/auth/v1`. A single IP hitting many `/rest/v1/<table>`
+  paths is a probe: RLS is doing its job, so check `make db-security-check` and the Security
+  Advisor are clean, and nothing else is needed. A flood on `/auth/v1` from one IP: Supabase's
+  Auth rate limits (Authentication > Rate Limits) can be lowered. Our Cloudflare rule
+  (`cloudflare-waf.md`) does not cover `supabase.co`.
 - **Release failed.** Open the run. If it failed after "Apply migrations", the schema is already
   live: fix forward with a new release.
