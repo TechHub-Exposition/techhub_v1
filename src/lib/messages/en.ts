@@ -1319,6 +1319,28 @@ export const messages = {
     taxonomyTab: "Taxonomy",
     reportsTab: "Reports",
     institutionsTab: "Institutions",
+    // FR-ADM-14: Cloudflare Web Analytics, read for admins so they don't need a Cloudflare login.
+    analyticsTab: "Analytics",
+    analytics: {
+      range7d: "Last 7 days",
+      range30d: "Last 30 days",
+      visits: "Visits",
+      pageViews: "Page views",
+      perVisit: "Pages per visit",
+      daily: "By day",
+      topPages: "Top pages",
+      referrers: "Where visitors came from",
+      countries: "Countries",
+      devices: "Devices",
+      date: "Date",
+      noReferrer: "Direct or unknown",
+      empty: "No visits recorded in this period yet.",
+      notConfigured:
+        "Analytics isn't connected. Add the CF_ANALYTICS_API_TOKEN and CF_ANALYTICS_ACCOUNT_ID secrets to the Worker (docs/runbooks/web-analytics.md).",
+      unavailable: "Cloudflare didn't return analytics just now. Try again in a few minutes.",
+      footnote: (from: string, to: string) =>
+        `${from} to ${to} (UTC days). Cookieless counts from Cloudflare Web Analytics, refreshed every 15 minutes. Known bots are excluded.`,
+    },
     organisersTab: "Organizers",
     organiserRequestsHeading: "Organizer requests",
     organiserRequestsEmpty: "No open organizer requests.",
@@ -1619,9 +1641,12 @@ Each item says what it is for and who can see it.
   or Going to; turn this off from your Notifications page or your profile. The other notifications can't be
   turned off, since they're about decisions that already happened.
 - **A sign-in session cookie**: to keep you signed in.
+- **Visit statistics**: Cloudflare Web Analytics counts page views on this site (which page, the
+  site you came from, your country, device type and page load speed). It sets no cookies, doesn't
+  use your IP address to identify you and doesn't follow you to other sites. We only see totals.
 
 We don't ask for your phone number or birthday. We set no analytics, advertising or third-party
-tracking cookies, and load no third-party tracking or ad scripts. Our admins can see the actions
+tracking cookies, and load no advertising or cross-site tracking scripts. Our admins can see the actions
 taken on content (who approved, edited or reported what) in an audit log.
 
 ## Why we use it

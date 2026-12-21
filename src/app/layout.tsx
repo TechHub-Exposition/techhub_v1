@@ -11,6 +11,7 @@ import { NavIcon, SiteRail, SiteTabBar } from "./site-navigation";
 import { InstallPrompt } from "./install-prompt";
 import { SiteFooter } from "./site-footer";
 import { ThemeToggle } from "./theme-toggle";
+import { WebAnalyticsBeacon } from "./web-analytics-beacon";
 import "./globals.css";
 import "./site-shell.css";
 import "./discovery.css";
@@ -103,6 +104,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           />
         </UnreadCountProvider>
         </AuthProvider>
+        <WebAnalyticsBeacon />
       </body>
     </html>
   );

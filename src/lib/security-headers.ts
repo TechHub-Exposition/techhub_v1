@@ -11,14 +11,17 @@ import { THEME_INIT_SCRIPT_HASH } from "./theme";
 function buildCsp(scriptSrc: string): string {
   const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   const turnstile = "https://challenges.cloudflare.com";
+  // Cloudflare Web Analytics (FR-ADM-14): beacon script, and the endpoint it posts page views to.
+  const beaconScript = "https://static.cloudflareinsights.com";
+  const beaconReport = "https://cloudflareinsights.com";
 
   return [
     "default-src 'self'",
-    scriptSrc,
+    `${scriptSrc} ${beaconScript}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: ${supabase} https://lh3.googleusercontent.com https://media.licdn.com`,
     "font-src 'self'",
-    `connect-src 'self' ${supabase} ${turnstile}`,
+    `connect-src 'self' ${supabase} ${turnstile} ${beaconReport}`,
     `frame-src ${turnstile}`,
     "object-src 'none'",
     "base-uri 'self'",
