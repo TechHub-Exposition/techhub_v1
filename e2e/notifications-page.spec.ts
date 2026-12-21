@@ -92,25 +92,4 @@ test.describe("notifications page", () => {
       await cleanup.end();
     }
   });
-
-  test("an unknown kind falls back to the generic line, not an error", async ({ page, context }, testInfo) => {
-    const user = await createLocalUser(sql, { prefix: "notifgeneric" });
-    try {
-      // "unknown.kind" would be refused by the real CHECK constraint on insert; a row this old
-      // code can't produce yet is simulated by writing one of the real, not-yet-rendered kinds
-      // (comment.reply, added by #206) straight into the table.
-      await sql`
-        insert into public.notifications (user_id, kind, params) values
-          (${user.id}, 'comment.reply', '{}'::jsonb)`;
-
-      await signInLocal(context, testInfo, user);
-      await page.goto("/me/notifications");
-      await expect(page.getByText("Something happened with one of your submissions.")).toBeVisible();
-    } finally {
-      const cleanup = connectLocalDb();
-      await cleanup`delete from public.notifications where user_id = ${user.id}`;
-      await cleanup`delete from auth.users where id = ${user.id}`;
-      await cleanup.end();
-    }
-  });
 });

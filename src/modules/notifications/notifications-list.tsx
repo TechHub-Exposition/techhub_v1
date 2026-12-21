@@ -171,7 +171,7 @@ export function NotificationsList({
             <ul className="flex flex-col gap-2">
               {group.rows.map((row) => {
                 const gone = isTargetGone(row.kind, row.eventId, row.pageId);
-                const sentence = notificationSentence(row.kind, row.params);
+                const sentence = notificationSentence(row.kind, row.params, row.count);
                 const quote = notificationQuote(row.kind, row.params);
                 return (
                   <li key={row.id} className="card relative flex items-start gap-3 !p-4" data-testid="notification-row">
@@ -179,10 +179,7 @@ export function NotificationsList({
                       <NotificationIcon group={notificationIconGroup(row.kind)} />
                     </span>
                     <div className="flex flex-1 flex-col gap-1">
-                      <p className="text-sm text-fg">
-                        {sentence}
-                        {row.count > 1 ? ` (${row.count})` : ""}
-                      </p>
+                      <p className="text-sm text-fg">{sentence}</p>
                       {quote ? <p className="text-sm italic text-fg-muted">&ldquo;{quote}&rdquo;</p> : null}
                       <div className="flex flex-wrap items-center gap-3">
                         <time className="meta-mono" dateTime={row.createdAt}>
