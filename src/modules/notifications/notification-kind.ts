@@ -32,9 +32,13 @@ const TARGET_BY_KIND: Record<string, TargetKind> = {
   "comment.on_your_event": "event",
 };
 
-export function notificationSentence(kind: string, params: Record<string, unknown>): string {
+/**
+ * `count` is only read by the two coalesced kinds #206 adds (comment.reply,
+ * comment.on_your_event - "Asha and 4 others replied"); every other kind's template ignores it.
+ */
+export function notificationSentence(kind: string, params: Record<string, unknown>, count: number): string {
   const fn = m.kindText[kind];
-  return fn ? fn(params) : m.genericFallback;
+  return fn ? fn(params, count) : m.genericFallback;
 }
 
 export function notificationQuote(kind: string, params: Record<string, unknown>): string | null {

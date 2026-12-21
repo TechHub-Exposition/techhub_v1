@@ -1777,8 +1777,8 @@ suspend an account. Repeated or serious violations can lead to a permanent accou
   },
   // FR-NOTIF-7, -9 (#205): /me/notifications. Sentences are built from a notification's kind +
   // params at render time (DR-32: rows store no rendered text), so copy can change without a data
-  // migration. kindText covers every kind #201-#203 write; #206 (comment replies) adds its own two
-  // entries when it lands - until then they fall back to genericFallback, same as any unknown kind.
+  // migration. kindText covers every kind #201-#203 and #206 write; any kind added later falls
+  // back to genericFallback, same as any kind this build doesn't recognize yet.
   notificationsPage: {
     title: "Notifications",
     markAllRead: "Mark all as read",
@@ -1840,7 +1840,17 @@ suspend an account. Repeated or serious violations can lead to a permanent accou
       "event.cancelled_for_you": (p: { title?: string }) => `"${p.title ?? ""}" was canceled.`,
       "event.rescheduled": (p: { title?: string }) => `"${p.title ?? ""}" was rescheduled.`,
       "event.tomorrow": (p: { title?: string }) => `"${p.title ?? ""}" is tomorrow.`,
-    } as Record<string, (params: Record<string, unknown>) => string>,
+      // #206: coalesced while unread (count bumps, name refreshes to the newest commenter -
+      // 20261220050000_notifications_comments.sql) - "and N others" once more than one has come in.
+      "comment.reply": (p: { name?: string }, count: number) =>
+        count > 1
+          ? `${p.name ?? "Someone"} and ${count - 1} other${count - 1 === 1 ? "" : "s"} replied to your comment.`
+          : `${p.name ?? "Someone"} replied to your comment.`,
+      "comment.on_your_event": (p: { name?: string }, count: number) =>
+        count > 1
+          ? `${p.name ?? "Someone"} and ${count - 1} other${count - 1 === 1 ? "" : "s"} commented on your event.`
+          : `${p.name ?? "Someone"} commented on your event.`,
+    } as Record<string, (params: Record<string, unknown>, count: number) => string>,
     // The optional second line: a reason, or the event's new date. Only for kinds that have one.
     kindQuote: {
       "page.rejected": (p: { reason?: string }) => p.reason ?? null,
