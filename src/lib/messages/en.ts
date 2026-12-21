@@ -93,6 +93,13 @@ export const messages = {
   accessibility: {
     skipToContent: "Skip to content",
   },
+  // FR-NOTIF-6 (#204): the bell and the rail/tab nav item. The page itself (#205) has its own
+  // messages.notifications-adjacent section once it lands.
+  notifications: {
+    navLabel: "Notifications",
+    bellAria: "Notifications",
+    bellAriaUnread: (count: number) => `Notifications, ${count} unread`,
+  },
   // Phone "add to home screen" sheet (src/app/install-prompt.tsx).
   installPrompt: {
     label: "Install Techhub",
