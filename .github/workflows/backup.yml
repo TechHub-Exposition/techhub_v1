@@ -31,6 +31,7 @@ jobs:
     env:
       BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
     steps:
+      - uses: actions/checkout@v5
       # SUPABASE_DB_URL (prod) is deliberately not a job-level env var: `make install` runs every
       # dependency's install scripts, and a job-level secret is in their environment too. It's set
       # only on the steps that need it.
@@ -42,7 +43,6 @@ jobs:
             echo "::error::Set secret SUPABASE_DB_URL and variable BACKUP_AGE_RECIPIENT in the backup environment."
             exit 1
           fi
-      - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v5
       - uses: actions/setup-node@v5
         with:
@@ -65,4 +65,25 @@ jobs:
           if-no-files-found: error
           retention-days: 35
           compression-level: 0
+
+      # Alerts (docs/runbooks/alerts-and-keys.md). healthchecks.io also notices a run that never
+      # happens (schedule disabled, Actions outage), which no step here can report.
+      - name: Ping healthchecks.io
+        if: always()
+        env:
+          HC_URL: ${{ secrets.BACKUP_HEALTHCHECK_URL }}
+          STATUS: ${{ job.status }}
+        run: |
+          [ -n "$HC_URL" ] || { echo "BACKUP_HEALTHCHECK_URL not set; not pinging."; exit 0; }
+          suffix=""; [ "$STATUS" = "success" ] || suffix="/fail"
+          curl -fsS --max-time 10 --retry 3 -o /dev/null "$HC_URL$suffix" \
+            || echo "::warning::healthchecks.io ping failed"
+      - name: Push to the lead's phone (ntfy)
+        if: failure()
+        env:
+          ALERT_NTFY_URL: ${{ secrets.ALERT_NTFY_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          scripts/ntfy-alert.sh "Techhub: nightly backup failed" \
+            "The prod database backup did not complete. Open the run and re-run it." 5 "$RUN_URL"
 

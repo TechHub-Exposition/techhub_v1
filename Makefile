@@ -8,7 +8,7 @@ NPX      := pnpm exec
 SUPABASE := $(NPX) supabase
 
 .PHONY: help install hooks dev lint typecheck test test-e2e e2e-install warm-preview lighthouse check \
-        db-start db-stop db-reset db-test db-lint db-diff db-types db-restore-test seed-import db-seed-dev cleanup-covers backup-storage restore-storage \
+        db-start db-stop db-reset db-test db-lint db-security-check db-diff db-types db-restore-test seed-import db-seed-dev backup-storage restore-storage \
         build build-worker preview deploy-dev deploy-prod prod-config-check cf-prod-resources release worker-size bundle-scan cf-usage secret-scan cf-typegen clean
 
 help: ## List targets
@@ -116,6 +116,11 @@ db-test: ## pgTAP tests in supabase/tests (NFR-MNT-3)
 db-lint: ## Lint the local schema; fails on errors (SEC-1)
 	$(SUPABASE) db lint --level warning --fail-on error
 
+# Read-only. Local DB by default; Release runs it against prod with SUPABASE_DB_URL set.
+LOCAL_DB_URL := postgresql://postgres:postgres@127.0.0.1:54322/postgres
+db-security-check: ## Fail on a public table without RLS, a definer view, an unpinned definer function. SUPABASE_DB_URL=... for prod
+	@psql "$${SUPABASE_DB_URL:-$(LOCAL_DB_URL)}" -X -q -f scripts/db-security-check.sql
+
 db-diff: ## Show schema drift between local DB and migrations; NAME=xyz writes a new migration
 	@if [ -n "$(NAME)" ]; then $(SUPABASE) db diff -f $(NAME); else $(SUPABASE) db diff; fi
 
@@ -148,9 +153,6 @@ db-seed-dev: ## Seed the shared DEV project (migrations + seed.sql + seed-data/d
 	@for f in seed-data/dev/*.csv; do \
 	  echo "Importing $$f"; FILE="$$f" BY=$(SEED_ADMIN) $(NPX) tsx scripts/seed-import.ts || exit 1; \
 	done
-
-cleanup-covers: ## Delete orphaned event/page/article covers from Storage (NFR-COST-3)
-	$(NPX) tsx scripts/cleanup-orphaned-covers.ts
 
 backup-storage: ## Copy event-covers + page-logos into DIR (NFR-REL-3). Needs SUPABASE_DB_URL, SUPABASE_URL
 	$(NPX) tsx scripts/backup-storage.ts "$(DIR)"

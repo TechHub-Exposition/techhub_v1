@@ -38,7 +38,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: scripts/cf-usage-check.sh
+          sparse-checkout: |
+            scripts/cf-usage-check.sh
+            scripts/ntfy-alert.sh
           sparse-checkout-cone-mode: false
 
       - name: Query Cloudflare analytics
@@ -90,6 +92,29 @@ jobs:
             [ -n "$ASSIGNEES" ] && args+=(--assignee "$ASSIGNEES")
             gh issue create "${args[@]}"
           fi
+
+      - name: Push to the lead's phone (ntfy)
+        if: steps.usage.outputs.alert != 'none'
+        env:
+          ALERT_NTFY_URL: ${{ secrets.ALERT_NTFY_URL }}
+          ALERT: ${{ steps.usage.outputs.alert }}
+          PCT: ${{ steps.usage.outputs.pct }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TEST: ${{ inputs.alert_pct == '0' }}
+        run: |
+          title="Techhub: Workers $ALERT alert"
+          [ "$TEST" = "true" ] && title="TEST: $title"
+          scripts/ntfy-alert.sh "$title" \
+            "Workers requests at ${PCT}% of today's quota (alert: $ALERT). See the ops-alert issue." 4 "$RUN_URL"
+
+      - name: Push if the check itself broke
+        if: failure() && steps.usage.outcome == 'failure'
+        env:
+          ALERT_NTFY_URL: ${{ secrets.ALERT_NTFY_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          scripts/ntfy-alert.sh "Techhub: usage check failed" \
+            "The Workers quota check could not read Cloudflare analytics (token expired?). Quota is unwatched until fixed." 3 "$RUN_URL"
 
       - name: Fail the run so it shows red
         if: steps.usage.outputs.alert != 'none'
