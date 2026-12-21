@@ -11,7 +11,7 @@ import { THEME_INIT_SCRIPT_HASH } from "./theme";
 function buildCsp(scriptSrc: string): string {
   const supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   const turnstile = "https://challenges.cloudflare.com";
-  // Cloudflare Web Analytics (FR-ADM-11): beacon script, and the endpoint it posts page views to.
+  // Cloudflare Web Analytics (FR-ADM-14): beacon script, and the endpoint it posts page views to.
   const beaconScript = "https://static.cloudflareinsights.com";
   const beaconReport = "https://cloudflareinsights.com";
 

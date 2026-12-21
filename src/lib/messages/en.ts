@@ -1319,7 +1319,7 @@ export const messages = {
     taxonomyTab: "Taxonomy",
     reportsTab: "Reports",
     institutionsTab: "Institutions",
-    // FR-ADM-11: Cloudflare Web Analytics, read for admins so they don't need a Cloudflare login.
+    // FR-ADM-14: Cloudflare Web Analytics, read for admins so they don't need a Cloudflare login.
     analyticsTab: "Analytics",
     analytics: {
       range7d: "Last 7 days",

@@ -45,7 +45,7 @@ function RankedList({ title, rows, format = (s) => s }: { title: string; rows: R
   );
 }
 
-// FR-ADM-11. Checks admin itself: the layout's check runs in parallel with this page, and the data
+// FR-ADM-14. Checks admin itself: the layout's check runs in parallel with this page, and the data
 // here comes from a server credential, not from Postgres under RLS.
 export default async function AdminAnalyticsPage({ searchParams }: PageProps<"/admin/analytics">) {
   if (!(await isCurrentUserAdmin())) notFound();

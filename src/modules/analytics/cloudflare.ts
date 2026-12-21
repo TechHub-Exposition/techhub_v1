@@ -1,7 +1,7 @@
 import "server-only";
 
 /**
- * Site analytics for /admin/analytics (SRS FR-ADM-11). The numbers come from Cloudflare Web
+ * Site analytics for /admin/analytics (SRS FR-ADM-14). The numbers come from Cloudflare Web
  * Analytics (the cookieless beacon on prod pages), read through Cloudflare's GraphQL Analytics API.
  * Nothing is stored in Postgres.
  *

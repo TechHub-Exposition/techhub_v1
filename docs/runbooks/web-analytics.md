@@ -1,6 +1,6 @@
 # Web analytics (Cloudflare Web Analytics)
 
-Prod pages load Cloudflare's cookieless Web Analytics beacon (FR-ADM-11). Admins read the numbers
+Prod pages load Cloudflare's cookieless Web Analytics beacon (FR-ADM-14). Admins read the numbers
 at **Admin > Analytics** (`/admin/analytics`), so nobody needs a Cloudflare login. Free on every plan.
 
 ```mermaid
