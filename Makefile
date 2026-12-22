@@ -9,7 +9,7 @@ SUPABASE := $(NPX) supabase
 
 .PHONY: help install hooks dev lint typecheck test test-e2e e2e-install warm-preview lighthouse check \
         db-start db-stop db-reset db-test db-lint db-security-check db-diff db-types db-restore-test seed-import db-seed-dev backup-storage restore-storage \
-        build build-worker preview deploy-dev deploy-prod prod-config-check cf-prod-resources release worker-size bundle-scan cf-usage secret-scan cf-typegen clean
+        build build-worker preview deploy-dev deploy-prod prod-config-check cf-prod-resources release worker-size bundle-scan cf-usage attack-check secret-scan cf-typegen clean
 
 help: ## List targets
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "  \033[33m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -95,6 +95,9 @@ bundle-scan: ## Fail if a server secret or service-role key appears in the clien
 
 cf-usage: ## Workers quota use and CPU-limit errors (NFR-COST-4). Needs CF_ANALYTICS_TOKEN, CF_ACCOUNT_ID
 	@./scripts/cf-usage-check.sh
+
+attack-check: ## Denied requests / failed sign-ins on prod, last hour (SEC-18). Needs SUPABASE_LOGS_TOKEN, SUPABASE_PROJECT_REF
+	@./scripts/supabase-attack-check.sh
 
 secret-scan: ## gitleaks over the working tree (SEC-13); needs gitleaks installed
 	gitleaks dir . --redact --no-banner
