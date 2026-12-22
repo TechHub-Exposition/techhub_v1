@@ -114,7 +114,8 @@
       },
       "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }],
 
-      "vars": { "APP_ENV": "production" }
+      // INDEXNOW_KEY is public by design: served at /<key>.txt (docs/runbooks/seo-crawling.md).
+      "vars": { "APP_ENV": "production", "INDEXNOW_KEY": "ccb427afbc1e07448498e9d1cb8a800c" } // gitleaks:allow
     }
   }
 }
