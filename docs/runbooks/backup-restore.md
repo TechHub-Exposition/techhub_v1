@@ -133,4 +133,4 @@ public repo doesn't count artifacts against the quota).
 
 | Date | Backup | Who | Counts match | Time | Notes |
 |---|---|---|---|---|---|
-| | | | | | |
+| 2026-12-22 | `techhub-prod-20261222T1422Z` | Shanuka | Partly: pages (13) and events (15, all approved) match the 2026-12-14 prod seed; users, profiles and audit log not compared with prod | 17 s | Drill into local Supabase, first run. Needed the `db-load-data.sh` fix (PR 226) |
