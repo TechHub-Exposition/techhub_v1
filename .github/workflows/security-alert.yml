@@ -1,0 +1,84 @@
+# Phone alert (ntfy) on spikes in denied database requests, failed sign-ins or rate limiting on
+# techhub-prod. Supabase's API logs are kept for only a day on the Free plan and nobody watches
+# them, so this reads them hourly with a token that can read logs and nothing else.
+# Setup, thresholds and response: docs/runbooks/alerts-and-keys.md §6.
+#
+# Role changes (someone gaining admin or organizer) alert from inside Postgres within a minute
+# (20261221010000_role_change_alerts.sql); this workflow is for floods and probes.
+#
+# The repo is public, so Actions minutes are free and run logs are public: the script reports
+# counts only. Until SUPABASE_LOGS_TOKEN is set in the `monitoring` environment it does nothing.
+name: Security alert
+
+on:
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Send a TEST push with the current counts, whatever they are."
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-alert
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Denied requests and failed sign-ins
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: monitoring
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            scripts/supabase-attack-check.sh
+            scripts/ntfy-alert.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Query Supabase API logs
+        id: logs
+        env:
+          SUPABASE_LOGS_TOKEN: ${{ secrets.SUPABASE_LOGS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROD_REF }}
+          DENIED_ALERT: ${{ vars.SECURITY_DENIED_ALERT || '300' }}
+          AUTH_FAILED_ALERT: ${{ vars.SECURITY_AUTH_FAILED_ALERT || '50' }}
+          RATE_LIMITED_ALERT: ${{ vars.SECURITY_RATE_LIMITED_ALERT || '100' }}
+        run: |
+          if [ -z "$SUPABASE_LOGS_TOKEN" ] || [ -z "$SUPABASE_PROJECT_REF" ]; then
+            echo "Not configured (SUPABASE_LOGS_TOKEN secret / SUPABASE_PROD_REF variable in 'monitoring'). Skipping."
+            echo "alert=skip" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          ./scripts/supabase-attack-check.sh | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Push to the lead's phone (ntfy)
+        if: steps.logs.outputs.alert != 'skip' && (steps.logs.outputs.alert != 'none' || inputs.test)
+        env:
+          ALERT_NTFY_URL: ${{ secrets.ALERT_NTFY_URL }}
+          ALERT: ${{ steps.logs.outputs.alert }}
+          SUMMARY: ${{ steps.logs.outputs.summary }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TEST: ${{ inputs.test }}
+        run: |
+          title="Techhub: unusual API traffic ($ALERT)"
+          [ "$TEST" = "true" ] && title="TEST: Techhub security check"
+          scripts/ntfy-alert.sh "$title" \
+            "$SUMMARY What to do: docs/runbooks/alerts-and-keys.md section 6." 4 "$RUN_URL"
+
+      - name: Push if the check itself broke
+        if: failure() && steps.logs.outcome == 'failure'
+        env:
+          ALERT_NTFY_URL: ${{ secrets.ALERT_NTFY_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          # Hourly runs: push at most every 6 hours while it stays broken; the red runs show the rest.
+          if [ "$MANUAL" != "true" ] && [ $(( 10#$(date -u +%H) % 6 )) -ne 0 ]; then exit 0; fi
+          scripts/ntfy-alert.sh "Techhub: security check failed" \
+            "The hourly Supabase log check could not run (token expired or revoked, or the logs API changed). Denied-request spikes are unwatched until fixed." 3 "$RUN_URL"
