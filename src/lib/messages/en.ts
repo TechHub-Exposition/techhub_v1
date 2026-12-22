@@ -1137,7 +1137,7 @@ export const messages = {
     cityHelp: "Optional, never shown to anyone. Lets us show you events near you.",
     cityNone: "Not set",
     interests: "Interests",
-    interestsHelp: "Optional, never shown to anyone. Powers the \"For you\" filter on the home feed.",
+    interestsHelp: "Optional, never shown to anyone. Saved for a future topic filter; not used for anything yet.",
     showGoing: "Show events I'm going to",
     showGoingHelp: "Off by default. When on, your profile lists upcoming events you marked Going.",
     showInterested: "Show events I'm interested in",
@@ -1623,8 +1623,8 @@ Each item says what it is for and who can see it.
 - **Handle and display name**: your profile address and name. Public.
 - **Role, bio, organization and links** (optional): so people know who they're talking to.
   Public, on your profile.
-- **City and interests** (optional): city lets us show you events near you; interests power the
-  "For you" filter. Only you can see them.
+- **City and interests** (optional): city lets us show you events near you; interests are
+  saved for a future topic filter and aren't used for anything yet. Only you can see them.
 - **Institution** (optional): we use this to show you events hosted by your institution. It isn't
   shown on your profile unless you turn on "Show my institution".
 - **Interested and Going reactions**: to keep your list and show totals on each event. Others see
