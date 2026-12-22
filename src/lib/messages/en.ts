@@ -1333,6 +1333,9 @@ export const messages = {
       countries: "Countries",
       devices: "Devices",
       date: "Date",
+      showTable: "Show as table",
+      chartLabel: (days: number) =>
+        `Line chart of visits and page views per day over ${days} days. Use the left and right arrow keys to read each day, or open the table below.`,
       noReferrer: "Direct or unknown",
       empty: "No visits recorded in this period yet.",
       notConfigured:
