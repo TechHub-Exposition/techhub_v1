@@ -61,24 +61,38 @@ the load fails on a column mismatch: restore a backup taken after the last migra
 
 ## Real recovery
 
-1. Create a new Supabase project (or restore into the existing one if it still exists), in the same
-   region.
+1. Create a new Supabase project in the same region. The steps below need an empty one: they don't
+   merge a backup into a project that still has data.
 2. Decrypt and unpack the newest backup: `age -d -i techhub-backup.key FILE | tar -xz`.
-3. Load it as Supabase documents for CLI backups, with the new project's Session pooler URL:
+3. Check out the release that was live when the backup was taken (`git checkout vX.Y.Z`; `main` if it
+   has no newer migrations), run `make install`, and apply its migrations with the new project's
+   Session pooler URL:
 
    ```sh
-   psql --single-transaction --variable ON_ERROR_STOP=1 \
-     --file roles.sql --file schema.sql \
-     --command 'SET session_replication_role = replica' \
-     --file data.sql --dbname "$NEW_PROJECT_DB_URL"
+   pnpm exec supabase db push --db-url "$NEW_PROJECT_DB_URL"
    ```
 
-4. Re-create what the dump does not hold: Auth providers (Google, LinkedIn) and redirect URLs,
-   storage buckets and their objects, and project settings (see `docs/setup-accounts.md`).
-5. The new project has new keys: update `NEXT_PUBLIC_SUPABASE_URL` and
+4. Load the data. This is the same script the drill runs. It refuses a database that already has
+   users or events, and a failure rolls everything back:
+
+   ```sh
+   TARGET_DB_URL="$NEW_PROJECT_DB_URL" ./scripts/db-load-data.sh data.sql
+   ```
+
+   If that release predates `scripts/db-load-data.sh`, take the script from `main`.
+
+   Don't load `schema.sql` instead of the migrations. `supabase db dump` leaves out what our
+   migrations put in Supabase's own schemas: the `auth.users` triggers that create profiles, the
+   storage policies, the cron jobs and the migration history. The load looks fine, then sign-up,
+   uploads and emails fail and the next Release tries to run every migration again. `schema.sql` and
+   `roles.sql` are there for reference and comparison.
+5. Re-create what the dump does not hold: Auth providers (Google, LinkedIn) and redirect URLs,
+   storage objects ("Covers and logos" below), Vault secrets (`alerts-and-keys.md`,
+   `status-emails.md`), and project settings (see `docs/setup-accounts.md`).
+6. The new project has new keys: update `NEXT_PUBLIC_SUPABASE_URL` and
    `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for prod and `SUPABASE_DB_URL` in the `production` and
    `backup` environments, then run Release with `patch`.
-6. Record what happened and how long it took in the log below.
+7. Record what happened and how long it took in the log below.
 
 ## Covers and logos (NFR-REL-3)
 
