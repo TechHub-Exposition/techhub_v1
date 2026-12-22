@@ -98,6 +98,7 @@ jobs:
       # page views (docs/runbooks/web-analytics.md). Unset = no beacon.
       NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN: ${{ vars.NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN }}
     steps:
+      - uses: actions/checkout@v5
       # SUPABASE_DB_URL (prod) is set only on the steps that need it, not job-wide: `make install`
       # runs every dependency's install scripts, and a job-level secret is in their environment too.
       - name: Check configuration
@@ -114,7 +115,6 @@ jobs:
             echo "::error::The production environment is missing:$missing (docs/runbooks/production-launch.md A7)."
             exit 1
           fi
-      - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v5
       - uses: actions/setup-node@v5
         with:
@@ -144,6 +144,22 @@ jobs:
       - run: make build-worker && make bundle-scan && make worker-size
       - name: Deploy production
         run: CI=true make deploy-prod
+      # After the deploy, not between migrate and deploy: the schema is already live, so holding
+      # back the Worker would only add a mismatch. CI runs the same check on every PR; a failure
+      # here means prod drifted (something made by hand in the dashboard). The release goes red
+      # and pushes an alert; fix it with a migration. docs/runbooks/alerts-and-keys.md.
+      - name: Database security check on techhub-prod
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: make db-security-check
+      - name: Push to the lead's phone (ntfy)
+        if: failure()
+        env:
+          ALERT_NTFY_URL: ${{ secrets.ALERT_NTFY_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          scripts/ntfy-alert.sh "Techhub: release v$VERSION failed" \
+            "A production release step failed. Open the run to see which (migrations may already be applied)." 5 "$RUN_URL"
 
   publish:
     needs: [prepare, deploy]

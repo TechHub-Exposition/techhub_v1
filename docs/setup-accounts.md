@@ -279,7 +279,7 @@ deploy uses a user token of the lead's: if the lead is ever removed from his acc
 stop until a new token is set.
 
 The ordered steps (ask Sasi, prod KV/D1, deploy token, `production` environment, Turnstile, Search
-Console, `privacy@`, quota alert, the `v0.1.0` bring-up, admins, uptime, `storage-cleanup`, the
+Console, `privacy@`, quota alert, the `v0.1.0` bring-up, admins, uptime, phone alerts, the
 restore drill and the `v1.0.0` launch) are in **`docs/runbooks/production-launch.md`**. Keep them
 there only, so the two can't drift.
 
@@ -297,10 +297,11 @@ Environments (Settings > Environments):
 |---|---|---|
 | `preview` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (optional; only once Access is enabled, §6) | dev `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` (`NEXT_PUBLIC_TURNSTILE_SITE_KEY` is hardcoded in `preview.yml` to Cloudflare's published always-passes test key, not a secret) |
 | `dev` | `SUPABASE_DB_URL` (dev, Session pooler), for "Deploy staging" migrations on `main`. The dev Worker itself is deployed by Workers Build. | none |
-| `backup` | `SUPABASE_DB_URL` (prod, Session pooler) | `BACKUP_AGE_RECIPIENT` (age public key), `SUPABASE_URL` (prod project URL, for `backup-storage.yml`); no required reviewer; `main` only |
+| `backup` | `SUPABASE_DB_URL` (prod, Session pooler), `BACKUP_HEALTHCHECK_URL` (optional, healthchecks.io ping URL) | `BACKUP_AGE_RECIPIENT` (age public key), `SUPABASE_URL` (prod project URL, for `backup-storage.yml`); no required reviewer; `main` only |
 | `monitoring` | `CF_ANALYTICS_TOKEN` (Account Analytics: Read only), `CLOUDFLARE_ACCOUNT_ID` (Sasi's once prod is live there, §8) | `ALERT_ASSIGNEES` (GitHub logins); no required reviewer; `main` only. See `docs/runbooks/monitoring.md` |
 | `production` | `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` of **Sasi's** account (§8), `SUPABASE_DB_URL` (prod) | prod values plus `BACKUP_AGE_RECIPIENT`; **required reviewer: the lead**; deployment branch `main` only (Release and Seed import) |
-| `storage-cleanup` | `SUPABASE_DB_URL` (prod, `storage_cleanup` role, not the migration owner), `SUPABASE_SERVICE_ROLE_KEY` (prod) | `NEXT_PUBLIC_SUPABASE_URL` (prod); no required reviewer (unattended weekly schedule); deployment branches restricted to `main` only — set under Settings > Environments > storage-cleanup > Deployment branches and tags (or via the REST API: `PUT repos/{owner}/{repo}/environments/storage-cleanup` with `deployment_branch_policy`) |
+
+Repository secret (all environments): `ALERT_NTFY_URL`, the ntfy topic URL for phone alerts (`docs/runbooks/alerts-and-keys.md`).
 
 Security: Dependabot alerts and security updates on; secret scanning and push protection on.
 

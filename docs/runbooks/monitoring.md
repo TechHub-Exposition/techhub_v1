@@ -1,5 +1,8 @@
 # Monitoring and alerts (NFR-COST-4, NFR-REL-5)
 
+Phone push alerts (ntfy), job heartbeats (healthchecks.io), database security checks and the key
+audit: `docs/runbooks/alerts-and-keys.md`.
+
 | Signal | How | Who hears it |
 |---|---|---|
 | Workers requests at 70% of the daily quota | `.github/workflows/usage-alert.yml`, every 3 hours | `ops-alert` issue, emailed to `ALERT_ASSIGNEES`; red run emails whoever last changed the schedule |

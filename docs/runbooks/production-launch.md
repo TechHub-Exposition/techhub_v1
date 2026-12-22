@@ -43,7 +43,7 @@ flowchart TD
     C4[C4 Google branding]
     C5[C5 Sitemap + Tharindu in Search Console]
     C6[C6 UptimeRobot]
-    C7[C7 storage-cleanup env]
+    C7[C7 Phone alerts + cover cleanup key]
     C8[C8 Restore drill]
     C9[C9 Bot settings on the zone]
     C10[C10 Status emails]
@@ -119,7 +119,7 @@ The project exists but has never been migrated. In its dashboard:
 | Auth > Sessions / tokens | JWT expiry 3600, refresh token rotation on, reuse interval 10 (matches `supabase/config.jsonc`) |
 
 Don't create tables, buckets or roles by hand: the migrations create them all, including the
-`event-covers` and `page-logos` buckets and the `storage_cleanup` role, on the first release.
+`event-covers` and `page-logos` buckets, on the first release.
 
 Copy the **Session pooler** connection string (Connect > Session pooler, port 5432) into Infisical
 `prod` if it isn't there. Not the direct `db.<ref>.supabase.co` host: GitHub runners have no IPv6.
@@ -362,24 +362,12 @@ Bing Webmaster Tools: import from Search Console (`docs/runbooks/search-console.
 `https://techhub.exposition.lk/`, 5-minute interval, every teammate as an alert contact, and the
 one-off 404 test.
 
-### C7. `storage-cleanup` environment (NFR-COST-3) [Lead]
+### C7. Phone alerts, job heartbeats, cover cleanup key [Lead]
 
-In the `techhub-prod` SQL Editor (generate the password locally, e.g. `openssl rand -base64 32`,
-and keep it in Infisical `prod`):
-
-```sql
-alter role storage_cleanup with password '<long random>';
-```
-
-Settings > Environments > New `storage-cleanup`:
-
-- Deployment branches: **Selected branches**, `main` only. No required reviewer.
-- Secret `SUPABASE_DB_URL`: the Session pooler URL with user `storage_cleanup.<prod-ref>` and that
-  password (not the `postgres` user).
-- Secret `SUPABASE_SERVICE_ROLE_KEY`: prod service-role (secret) key.
-- Variable `NEXT_PUBLIC_SUPABASE_URL`: `https://<prod-ref>.supabase.co`.
-
-Actions > Cleanup orphaned covers > Run workflow once; expect green.
+Follow `docs/runbooks/alerts-and-keys.md` sections 1-3: ntfy (`ALERT_NTFY_URL` in GitHub and on the
+`techhub` Worker), healthchecks.io (three checks), and the Vault secrets for the weekly cover
+cleanup (NFR-COST-3). There is no `storage-cleanup` GitHub environment any more: the cleanup runs
+in Postgres and needs no secret key in GitHub.
 
 ### C8. Restore drill (NFR-REL-2) [Lead]
 

@@ -35,6 +35,7 @@ jobs:
       SUPABASE_URL: ${{ vars.SUPABASE_URL }}
       MAX_ARCHIVE_MB: 150
     steps:
+      - uses: actions/checkout@v5
       # SUPABASE_DB_URL is scoped to the steps that need it, not job-level, so `make install`
       # never sees it.
       - name: Check configuration
@@ -53,8 +54,6 @@ jobs:
           esac
           echo "enabled=true" >> "$GITHUB_OUTPUT"
 
-      - if: steps.gate.outputs.enabled == 'true'
-        uses: actions/checkout@v5
       - if: steps.gate.outputs.enabled == 'true'
         uses: pnpm/action-setup@v5
       - if: steps.gate.outputs.enabled == 'true'
@@ -105,3 +104,12 @@ jobs:
       - name: Remove plaintext
         if: always()
         run: rm -rf "$RUNNER_TEMP/storage"
+
+      - name: Push to the lead's phone (ntfy)
+        if: failure()
+        env:
+          ALERT_NTFY_URL: ${{ secrets.ALERT_NTFY_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          scripts/ntfy-alert.sh "Techhub: storage backup failed" \
+            "The weekly image backup did not complete. Open the run." 4 "$RUN_URL"

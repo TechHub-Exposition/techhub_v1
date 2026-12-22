@@ -59,6 +59,8 @@ jobs:
         run: pnpm exec supabase db start
       - run: make db-lint
       - run: make db-test
+      - name: Database security check (same check Release runs on prod)
+        run: make db-security-check
 
   secrets:
     name: gitleaks (SEC-13)
