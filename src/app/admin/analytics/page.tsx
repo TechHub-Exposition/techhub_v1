@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { messages } from "@/lib/messages/en";
 import { ANALYTICS_RANGES, getSiteAnalytics, type AnalyticsRange, type Ranked } from "@/modules/analytics";
 import { isCurrentUserAdmin } from "@/modules/identity";
+import { DailyChart } from "./daily-chart";
 
 export const metadata: Metadata = { title: `${messages.admin.navTitle} · ${messages.admin.analyticsTab}`, robots: { index: false } };
 
@@ -81,7 +82,6 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps<"/a
 
   const d = result.data;
   const perVisit = d.visits > 0 ? (d.pageViews / d.visits).toFixed(1) : "–";
-  const maxDaily = Math.max(1, ...d.daily.map((x) => x.visits));
 
   return (
     <div className="flex flex-col gap-4">
@@ -104,28 +104,30 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps<"/a
         {d.daily.length === 0 ? (
           <p className="text-sm text-fg-muted">{m.empty}</p>
         ) : (
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="text-fg-muted">
-                <th className="py-1 pr-4 font-normal">{m.date}</th>
-                <th className="w-full py-1 pr-4 font-normal"><span className="sr-only">{m.visits}</span></th>
-                <th className="py-1 pr-4 text-right font-normal">{m.visits}</th>
-                <th className="py-1 text-right font-normal">{m.pageViews}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {d.daily.map((x) => (
-                <tr key={x.date}>
-                  <td className="py-1 pr-4 whitespace-nowrap tabular-nums">{x.date}</td>
-                  <td className="py-1 pr-4" aria-hidden="true">
-                    <span className="block h-2 rounded bg-gold-400" style={{ width: `${(x.visits / maxDaily) * 100}%` }} />
-                  </td>
-                  <td className="py-1 pr-4 text-right tabular-nums">{nf.format(x.visits)}</td>
-                  <td className="py-1 text-right tabular-nums text-fg-muted">{nf.format(x.pageViews)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <>
+            <DailyChart days={d.daily} />
+            <details className="mt-3">
+              <summary className="cursor-pointer text-sm text-fg-muted">{m.showTable}</summary>
+              <table className="mt-2 w-full text-left text-sm">
+                <thead>
+                  <tr className="text-fg-muted">
+                    <th className="py-1 pr-4 font-normal">{m.date}</th>
+                    <th className="py-1 pr-4 text-right font-normal">{m.visits}</th>
+                    <th className="py-1 text-right font-normal">{m.pageViews}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.daily.map((x) => (
+                    <tr key={x.date}>
+                      <td className="py-1 pr-4 whitespace-nowrap tabular-nums">{x.date}</td>
+                      <td className="py-1 pr-4 text-right tabular-nums">{nf.format(x.visits)}</td>
+                      <td className="py-1 text-right tabular-nums text-fg-muted">{nf.format(x.pageViews)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          </>
         )}
       </section>
 
