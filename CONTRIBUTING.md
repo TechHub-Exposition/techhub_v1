@@ -43,6 +43,11 @@
 See `docs/setup-accounts.md` (local developer setup at the bottom). Run `make hooks` once so the
 gitleaks pre-commit hook blocks secrets.
 
+## Wiki
+
+Edit the wiki in `docs/wiki/` through a pull request. `.github/workflows/wiki.yml` publishes it on merge
+and overwrites edits made on GitHub's Wiki tab. The wiki is public: no secrets, names or personal emails.
+
 ## Agent instructions (Claude Code and Codex)
 
 - `AGENTS.md` is the single source of truth. Edit it only. Codex reads it directly; `CLAUDE.md`
