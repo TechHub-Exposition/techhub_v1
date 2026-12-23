@@ -92,6 +92,10 @@ needs the lead's approval and takes a backup first. See the [release runbook](do
 | Know why something was built this way | [docs/decisions/](docs/decisions/) |
 | Take over the project | [Handover guide](docs/wiki/Handover.md) |
 
+## Alerts
+<img width="913" height="486" alt="image" src="https://github.com/user-attachments/assets/2d68a282-9d32-48de-8d56-2b92ad170a40" />
+
+
 ## Security
 
 Do not open a public issue for a vulnerability. Email **privacy@exposition.lk**.
