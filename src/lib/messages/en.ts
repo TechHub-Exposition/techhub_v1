@@ -108,6 +108,10 @@ export const messages = {
     bellAriaUnread: (count: number) => `Notifications, ${count} unread`,
   },
   // Phone "add to home screen" sheet (src/app/install-prompt.tsx).
+  christmasSnow: {
+    turnOff: "Turn off the snow",
+    turnOn: "Turn on the snow",
+  },
   installPrompt: {
     label: "Install Techhub",
     title: "Get the Techhub app",

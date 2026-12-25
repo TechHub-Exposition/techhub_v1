@@ -9,6 +9,7 @@ import { NotificationBell, NotificationsNavItem, UnreadCountProvider } from "@/m
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import { NavIcon, SiteRail, SiteTabBar } from "./site-navigation";
 import { InstallPrompt } from "./install-prompt";
+import { ChristmasSnow } from "./christmas-snow";
 import { SiteFooter } from "./site-footer";
 import { ThemeToggle } from "./theme-toggle";
 import { WebAnalyticsBeacon } from "./web-analytics-beacon";
@@ -98,6 +99,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           </header>
           <main id="main-content" className="site-main" tabIndex={-1}>{children}</main>
           <SiteFooter />
+          <ChristmasSnow />
           <InstallPrompt />
           <SiteTabBar
             profile={<LoginRequiredLink href="/me"><NavIcon name="profile" /><span>{messages.nav.profile}</span></LoginRequiredLink>}
