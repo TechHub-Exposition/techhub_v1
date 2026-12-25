@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventSearchHref, parseEventSearch, searchDateRange, searchLandingHref } from "./search-params";
+import { eventSearchHref, parseEventSearch, searchDateRange, searchLandingHref, showHeldMatches } from "./search-params";
 
 const parse = (params: Record<string, string>) => parseEventSearch(params).data!;
 const monday = new Date("2026-12-06T18:30:00Z");
@@ -57,5 +57,15 @@ describe("Sri Lanka calendar windows", () => {
     });
     expect(searchDateRange(parse({}), sunday)).toEqual({ from: sunday.toISOString() });
     expect(searchDateRange(parse({ past: "1" }), sunday)).toEqual({ from: "-infinity" });
+  });
+});
+
+describe("recently held matches", () => {
+  it("joins only the first page of a search without its own past window", () => {
+    expect(showHeldMatches(parse({}))).toBe(true);
+    expect(showHeldMatches(parse({ q: "hack", type: "hackathons", price: "free" }))).toBe(true);
+    expect(showHeldMatches(parse({ past: "1" }))).toBe(false);
+    expect(showHeldMatches(parse({ date: "month" }))).toBe(false);
+    expect(showHeldMatches(parse({ after: "2026-12-07T12:30:00Z", afterId: "30000000-0000-4000-8000-000000000001" }))).toBe(false);
   });
 });

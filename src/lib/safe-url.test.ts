@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildMapUrl, getHostname, isSafeHttpsUrl } from "./safe-url";
+import { buildMapUrl, endedEventWebsite, getHostname, isSafeHttpsUrl } from "./safe-url";
 
 describe("safe-url (SEC-8, FR-EVT-2)", () => {
   it("accepts only https:// URLs", () => {
@@ -20,5 +20,21 @@ describe("safe-url (SEC-8, FR-EVT-2)", () => {
     expect(url).toContain("https://www.google.com/maps/search/?api=1&query=");
     expect(url).toContain("BMICH");
     expect(buildMapUrl(null, null, null)).toBeNull();
+  });
+});
+
+describe("endedEventWebsite (FR-EVT-7)", () => {
+  it("keeps event sites and turns their register page into the home page", () => {
+    expect(endedEventWebsite("https://hackx.lk")).toBe("https://hackx.lk/");
+    expect(endedEventWebsite("https://events.example.com/2026/recap?lang=en")).toBe("https://events.example.com/2026/recap?lang=en");
+    expect(endedEventWebsite("https://genesiz26.vercel.app/register.html")).toBe("https://genesiz26.vercel.app/");
+    expect(endedEventWebsite("https://example.com/sign-up/")).toBe("https://example.com/");
+  });
+
+  it("drops plain sign-up forms and unsafe links", () => {
+    for (const url of ["https://forms.gle/abc", "https://docs.google.com/forms/d/e/x/viewform", "https://acme.typeform.com/to/x", "http://hackx.lk", "", null]) {
+      expect(endedEventWebsite(url)).toBeNull();
+    }
+    expect(endedEventWebsite("https://docs.google.com/document/d/x")).not.toBeNull();
   });
 });

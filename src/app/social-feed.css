@@ -38,7 +38,15 @@
 .home-recent { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--color-line); }
 .home-recent-heading h2 { color: var(--color-fg); font-size: 1.15rem; font-weight: 500; line-height: 1.3; }
 .home-recent-heading p { margin-top: .25rem; color: var(--color-fg-muted); font-size: .875rem; line-height: 1.5; }
-.social-card[data-ended] .social-card-media { opacity: .72; }
+/* Dim the cover, not the "Held" badge or the arrow on top of it. */
+.social-card[data-ended] .social-card-media > :is(.social-card-cover, .social-card-backdrop) { filter: grayscale(.65) brightness(.72); }
+.social-card[data-ended] .social-card-media > .social-card-backdrop { filter: blur(16px) grayscale(.65) brightness(.72); }
+.social-card-held { position: absolute; top: .75rem; right: .75rem; z-index: 1; padding: .3rem .7rem; border-radius: 999px; background: #e8c896; color: #14110d; font-size: .8125rem; font-weight: 500; line-height: 1.2; }
+.explore-held, .feed-held { padding-top: var(--sp-5); border-top: 1px solid var(--color-line); }
+.explore-held { scroll-margin-top: 5rem; }
+.feed-held { min-width: 0; margin-top: var(--sp-4); }
+.feed-held > .feed-entries { margin-top: var(--sp-4); }
+.feed-only-held { color: var(--color-fg-muted); }
 
 /* ---- Social event card ------------------------------------------------------------------ */
 .app-avatar { flex: none; border: 1px solid var(--color-line); border-radius: .6rem; background: var(--color-surface-2); object-fit: cover; }

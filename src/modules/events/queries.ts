@@ -4,6 +4,7 @@ import { monthRange, sltDayKey } from "./calendar-month";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createUserClient } from "@/lib/supabase/server";
 import { mapCommentRow, type CommentRow, type RawListCommentsRow } from "@/modules/engagement";
+import { RECENTLY_HELD_DAYS } from "./home-rows";
 import { feedCursorSchema, sriLankaWeekEnd, sriLankaWeekend, type FeedCursor, type FeedFilters } from "./feed-params";
 import type { EventSocialLinks } from "./field-rules";
 
@@ -22,6 +23,8 @@ export type EventCard = EventSummary & {
   summary?: string;
   registrationMode?: "url" | "none";
   ongoing?: boolean;
+  /** Already over when the card was loaded: shown with a "Held" badge and no reactions. */
+  ended?: boolean;
   endsAt: string;
   type: string;
   typeName: string;
@@ -494,6 +497,7 @@ function mapFeedCardRow(row: RawFeedCardRow, counts: Map<string, { interested: n
     id: row.id,
     summary: row.summary,
     ongoing: Date.parse(row.starts_at) < now && now < Date.parse(row.ends_at),
+    ended: Date.parse(row.ends_at) <= now,
     endsAt: row.ends_at,
     type: row.type,
     typeName: row.event_type?.name ?? row.type,
@@ -666,8 +670,8 @@ export async function getHomeRowEvents(): Promise<EventCard[]> {
 }
 
 /**
- * FR-DISC-8a: events that ended in the last year, most recent first, for the home page's
- * "Recently held" section while few events are upcoming (ISR, public client).
+ * FR-DISC-8a: events that ended in the last year, most recent first, for the "Recently held"
+ * sections on Explore and (while few events are upcoming) the home page (ISR, public client).
  */
 export async function getRecentlyHeldCards(limit: number): Promise<EventCard[]> {
   try {
@@ -691,12 +695,10 @@ export async function getRecentlyHeldCards(limit: number): Promise<EventCard[]> 
     return rows.map((row) => mapFeedCardRow(row, counts));
   } catch (err) {
     console.error("getRecentlyHeldCards failed:", err);
-    // The section is optional: never fail the home page over it.
+    // The section is optional: never fail the page over it.
     return [];
   }
 }
-
-const RECENTLY_HELD_DAYS = 365;
 
 /** FR-PAGE-1: a page's upcoming events as social cards, for /p/[handle] (ISR, public client). */
 export async function getPageUpcomingCards(pageId: string, limit = 12): Promise<EventCard[]> {

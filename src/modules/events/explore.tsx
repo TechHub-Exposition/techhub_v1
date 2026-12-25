@@ -6,19 +6,22 @@ import { EventCardView } from "./feed-cards";
 import { feedHref } from "./feed-params";
 import { buildHomeRows } from "./home-rows";
 import { landingPath } from "./landing";
-import { getHomeRowEvents } from "./queries";
+import { getHomeRowEvents, getRecentlyHeldCards } from "./queries";
 
 const L = messages.explore;
 /** One row of cards per section on desktop (4 columns at full width); "See more" opens the rest. */
 const SECTION_SIZE = 4;
+/** Recently held events under the upcoming categories (FR-DISC-8b): two rows on desktop. */
+const HELD_SIZE = 8;
 
 /**
  * /explore (mockup "Explore"): quick filters, category chips with counts, then one section per
  * category with its first cards in a grid and a "See more" link to the category's landing page.
+ * Recently held events come last, in their own section, each marked "Held".
  * Public and ISR-cached: no cookies, public client only (AGENTS.md rule 7).
  */
 export async function ExploreSections() {
-  const events = await getHomeRowEvents();
+  const [events, held] = await Promise.all([getHomeRowEvents(), getRecentlyHeldCards(HELD_SIZE)]);
   const urls = { storageUrl: publicEnv().NEXT_PUBLIC_SUPABASE_URL };
   const rows = buildHomeRows(events);
   const counts = new Map<string, { name: string; count: number }>();
@@ -33,6 +36,7 @@ export async function ExploreSections() {
     { label: L.online, href: feedHref({ mode: "online" }) },
     // Pages left the phone tab bar for Calendar; keep it one tap from Explore.
     { label: messages.nav.pages, href: "/pages" },
+    ...(held.length > 0 ? [{ label: messages.home.recentlyHeld, href: "#recently-held" }] : []),
   ];
 
   return (
@@ -66,6 +70,20 @@ export async function ExploreSections() {
           </div>
         </section>
       ))}
+      {held.length > 0 && (
+        <section id="recently-held" className="explore-section explore-held" aria-labelledby="explore-held-heading">
+          <header className="event-row-header">
+            <div>
+              <h2 id="explore-held-heading">{messages.home.recentlyHeld}</h2>
+              <p>{L.recentlyHeldIntro}</p>
+            </div>
+            <Link href="/calendar" prefetch={false} className="event-row-all" aria-label={messages.home.recentlyHeldMore}>{L.seeMore} <span aria-hidden="true">→</span></Link>
+          </header>
+          <div className="explore-grid">
+            {held.map((event) => <EventCardView key={event.slug} event={event} urls={urls} />)}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

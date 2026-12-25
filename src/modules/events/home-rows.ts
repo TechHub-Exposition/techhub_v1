@@ -38,6 +38,9 @@ export function buildHomeRows(events: EventCard[], now = new Date()): Row[] {
   return rows.map((row) => ({ ...row, events: row.events.slice(0, ROW_SIZE) }));
 }
 
+/** How far back every "Recently held" section looks. */
+export const RECENTLY_HELD_DAYS = 365;
+
 /** FR-DISC-8a: below this many upcoming events, `/` also shows recently held ones. */
 export const RECENTLY_HELD_BELOW = 6;
 
