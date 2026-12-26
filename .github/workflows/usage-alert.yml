@@ -63,7 +63,8 @@ jobs:
           REPORT: ${{ steps.usage.outputs.report }}
           ASSIGNEES: ${{ vars.ALERT_ASSIGNEES }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          TEST: ${{ inputs.alert_pct == '0' }}
+          # On a schedule the input is null, and null == '0' is true in Actions expressions.
+          TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.alert_pct == '0' }}
         run: |
           gh label create ops-alert --color B60205 \
             --description "Automated monitoring alert (NFR-COST-4)" 2>/dev/null || true
@@ -100,7 +101,7 @@ jobs:
           ALERT: ${{ steps.usage.outputs.alert }}
           PCT: ${{ steps.usage.outputs.pct }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          TEST: ${{ inputs.alert_pct == '0' }}
+          TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.alert_pct == '0' }}
         run: |
           title="Techhub: Workers $ALERT alert"
           [ "$TEST" = "true" ] && title="TEST: $title"
