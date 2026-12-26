@@ -2,9 +2,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { messages } from "@/lib/messages/en";
-import { ANALYTICS_RANGES, getSiteAnalytics, type AnalyticsRange, type Ranked } from "@/modules/analytics";
+import {
+  ANALYTICS_RANGES,
+  getPlatformStats,
+  getSiteAnalytics,
+  type AnalyticsRange,
+  type Ranked,
+  type SiteAnalytics,
+} from "@/modules/analytics";
 import { isCurrentUserAdmin } from "@/modules/identity";
+import { BarList } from "./bar-list";
 import { DailyChart } from "./daily-chart";
+import { PlatformStatsSection } from "./platform-stats";
 
 export const metadata: Metadata = { title: `${messages.admin.navTitle} · ${messages.admin.analyticsTab}`, robots: { index: false } };
 
@@ -21,47 +30,32 @@ function countryLabel(code: string): string {
 }
 
 function RankedList({ title, rows, format = (s) => s }: { title: string; rows: Ranked[]; format?: (label: string) => string }) {
-  const max = Math.max(1, ...rows.map((r) => r.visits));
   return (
-    <section className="rounded-xl border border-line bg-surface p-4">
-      <h2 className="mb-3 text-base font-semibold text-fg">{title}</h2>
-      {rows.length === 0 ? (
-        <p className="text-sm text-fg-muted">{m.empty}</p>
-      ) : (
-        <ol className="flex flex-col gap-2">
-          {rows.map((r) => (
-            <li key={r.label} className="relative flex items-baseline justify-between gap-3 text-sm">
-              <span
-                aria-hidden="true"
-                className="absolute inset-y-0 left-0 rounded bg-gold-400/15"
-                style={{ width: `${(r.visits / max) * 100}%` }}
-              />
-              <span className="relative truncate px-2 py-0.5 text-fg">{format(r.label)}</span>
-              <span className="relative tabular-nums text-fg-muted">{nf.format(r.visits)}</span>
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
+    <BarList
+      title={title}
+      rows={rows.map((r) => ({ key: r.label, label: format(r.label), value: r.visits }))}
+      empty={m.empty}
+    />
   );
 }
 
-// FR-ADM-14. Checks admin itself: the layout's check runs in parallel with this page, and the data
-// here comes from a server credential, not from Postgres under RLS.
+// FR-ADM-14, FR-ADM-15. Checks admin itself: the layout's check runs in parallel with this page, and
+// the traffic data comes from a server credential, not from Postgres under RLS.
 export default async function AdminAnalyticsPage({ searchParams }: PageProps<"/admin/analytics">) {
   if (!(await isCurrentUserAdmin())) notFound();
 
   const { range: raw } = await searchParams;
   const range: AnalyticsRange = raw === "30d" ? "30d" : "7d";
-  const result = await getSiteAnalytics(range);
+  const [stats, result] = await Promise.all([getPlatformStats(), getSiteAnalytics(range)]);
 
   const tabs = (
-    <nav className="flex gap-2" aria-label={messages.admin.analyticsTab}>
+    <nav className="flex gap-2" aria-label={m.rangeLabel}>
       {(Object.keys(ANALYTICS_RANGES) as AnalyticsRange[]).map((r) => (
         <Link
           key={r}
           href={`/admin/analytics?range=${r}`}
           prefetch={false}
+          scroll={false}
           aria-current={r === range ? "page" : undefined}
           className={r === range ? "btn-primary" : "btn-secondary"}
         >
@@ -71,22 +65,28 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps<"/a
     </nav>
   );
 
-  if (!result.ok) {
-    return (
-      <div className="flex flex-col gap-4">
+  return (
+    <div className="flex flex-col gap-10">
+      <PlatformStatsSection stats={stats} />
+      <section className="flex flex-col gap-4" aria-labelledby="traffic-heading">
+        <h2 id="traffic-heading" className="text-xl font-semibold text-fg">{m.trafficHeading}</h2>
         {tabs}
-        <p role="alert" className="text-sm text-warning">{result.reason === "not_configured" ? m.notConfigured : m.unavailable}</p>
-      </div>
-    );
-  }
+        {result.ok ? (
+          <Traffic d={result.data} />
+        ) : (
+          <p role="alert" className="text-sm text-warning">{result.reason === "not_configured" ? m.notConfigured : m.unavailable}</p>
+        )}
+      </section>
+    </div>
+  );
+}
 
-  const d = result.data;
+function Traffic({ d }: { d: SiteAnalytics }) {
   const perVisit = d.visits > 0 ? (d.pageViews / d.visits).toFixed(1) : "–";
 
   return (
-    <div className="flex flex-col gap-4">
-      {tabs}
-      <section className="grid grid-cols-3 gap-3" aria-label={messages.admin.analyticsTab}>
+    <>
+      <section className="grid grid-cols-3 gap-3" aria-label={m.totalsLabel}>
         {[
           [m.visits, nf.format(d.visits)],
           [m.pageViews, nf.format(d.pageViews)],
@@ -100,7 +100,7 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps<"/a
       </section>
 
       <section className="rounded-xl border border-line bg-surface p-4">
-        <h2 className="mb-3 text-base font-semibold text-fg">{m.daily}</h2>
+        <h3 className="mb-3 text-base font-semibold text-fg">{m.daily}</h3>
         {d.daily.length === 0 ? (
           <p className="text-sm text-fg-muted">{m.empty}</p>
         ) : (
@@ -139,6 +139,6 @@ export default async function AdminAnalyticsPage({ searchParams }: PageProps<"/a
       </div>
 
       <p className="text-xs text-fg-muted">{m.footnote(d.from, d.to)}</p>
-    </div>
+    </>
   );
 }

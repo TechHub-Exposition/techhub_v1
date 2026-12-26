@@ -48,7 +48,7 @@ it, unpublish the events first, then remove the verification.
 
 - **Taxonomy:** topics, cities and the introductions on landing pages. A landing page needs enough events and an introduction of at least 80 words before Google is allowed to list it.
 - **Institutions:** add universities, and merge duplicates.
-- **Analytics:** visits, top pages and where people came from.
+- **Analytics:** how many accounts (by role), pages, page owners and admins, and events we have, then visits, top pages and where people came from.
 - **Audit log:** who did what. Your own actions are recorded too.
 
 ## Ask the lead
