@@ -71,6 +71,14 @@ export function searchDateRange({ date, from, to, past }: EventSearch, now: Date
   }
 }
 
+/**
+ * FR-DISC-8b: the first page of a search also lists recently held matches. Not with a date filter or
+ * "Include past events", whose own results already cover ended events.
+ */
+export function showHeldMatches({ date, past, after }: EventSearch): boolean {
+  return !date && !past && !after;
+}
+
 export function searchLandingHref(search: EventSearch, now: Date): string | null {
   const { q, type, subtype, topic, city, institution, mode, date, price } = search;
   // Landing pages list recent past events too, so `past` doesn't rule a landing link out.

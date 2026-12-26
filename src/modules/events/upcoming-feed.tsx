@@ -84,7 +84,12 @@ export async function UpcomingFeed({
     loadEventSearchOptions(),
   ]);
   const searchResult = search ? await searchPublicEvents(search, searchOptions) : null;
-  const events = search ? await getSearchFeedCards(searchResult?.events.map((event) => event.slug) ?? []) : feedPage?.events ?? [];
+  const heldSlugs = new Set(searchResult?.held);
+  const searchCards = searchResult
+    ? await getSearchFeedCards([...searchResult.events.map((event) => event.slug), ...heldSlugs])
+    : [];
+  const held = searchCards.filter((event) => heldSlugs.has(event.slug));
+  const events = search ? searchCards.filter((event) => !heldSlugs.has(event.slug)) : feedPage?.events ?? [];
   const nextCursor = feedPage?.nextCursor;
   const followingState = feedPage?.followingState;
   const currentHref = feedHref(filters);
@@ -140,7 +145,16 @@ export async function UpcomingFeed({
               <p>{labels.followingEmpty}</p>
               <Link href="/pages" prefetch={false}>{labels.browsePages}</Link>
             </div>
-          ) : search && !searchResult ? <p role="status">{messages.search.unavailable}</p> : <EmptyEvents filtered={Boolean(search) || currentHref !== "/"} href={search ? "/search" : "/#upcoming"} />
+          ) : search && !searchResult ? <p role="status">{messages.search.unavailable}</p> : held.length > 0 ? <p role="status" className="feed-only-held">{messages.search.onlyHeld}</p> : <EmptyEvents filtered={Boolean(search) || currentHref !== "/"} href={search ? "/search" : "/#upcoming"} />
+        )}
+        {held.length > 0 && (
+          <section id="recently-held" className="feed-held" aria-labelledby="feed-held-heading">
+            <header className="home-recent-heading">
+              <h2 id="feed-held-heading">{labels.recentlyHeld}</h2>
+              <p>{messages.search.recentlyHeldIntro}</p>
+            </header>
+            <div className="feed-entries"><FeedCards events={held} urls={urls} grouped={false} /></div>
+          </section>
         )}
         {showWeekend && <WeekendRail />}
       </div>

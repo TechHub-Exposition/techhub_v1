@@ -654,7 +654,7 @@ export const messages = {
   explore: {
     title: "Explore tech events",
     heading: "Explore",
-    intro: "Every upcoming tech event in Sri Lanka, by category.",
+    intro: "Every upcoming tech event in Sri Lanka by category, plus the ones held recently.",
     description: "Browse upcoming tech events in Sri Lanka by category: hackathons, workshops, meetups, conferences, webinars and more.",
     quickFilters: "Quick filters",
     categories: "Categories",
@@ -665,6 +665,7 @@ export const messages = {
     online: "Online",
     seeMore: "See more",
     seeMoreLabel: (row: string) => `See more: ${row}`,
+    recentlyHeldIntro: "These events are over. Open one to see what it was about.",
   },
   home: {
     headline: "Tech events in Sri Lanka",
@@ -798,6 +799,8 @@ export const messages = {
     submit: "Search events",
     clear: "Clear filters",
     results: "Results",
+    recentlyHeldIntro: "Matching events from the past year that are already over.",
+    onlyHeld: "No upcoming events match. These matching events were held recently.",
     ended: "Ended",
     empty: "No events match. Try a different keyword or remove a filter.",
     invalid: "Check the search filters. For a custom range, enter both dates in order.",
@@ -940,7 +943,7 @@ export const messages = {
   },
   eventCard: {
     ongoing: "Ongoing",
-    ended: "Ended",
+    held: "Held",
     ends: "Ends",
     moreDetails: "More details",
     backToCard: "Back to card",

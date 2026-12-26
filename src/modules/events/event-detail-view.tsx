@@ -13,7 +13,7 @@ import {
 } from "@/lib/json-ld";
 import { messages } from "@/lib/messages/en";
 import { SafeMarkdown } from "@/lib/safe-markdown";
-import { buildMapUrl, getHostname, isSafeHttpsUrl } from "@/lib/safe-url";
+import { buildMapUrl, endedEventWebsite, getHostname, isSafeHttpsUrl } from "@/lib/safe-url";
 import { VerifiedBadge } from "@/lib/verified-badge";
 import { AddedByTechhubBadge } from "@/lib/added-by-techhub-badge";
 import { formatCalendarLocation, googleCalendarUrl } from "./calendar";
@@ -86,6 +86,7 @@ export function EventDetailView({
     : formatEventDateTimeSlt(event.startsAt);
   const deadline = event.details?.submission_deadline;
   const headerCta = !ended && !event.cancelledAt && event.registrationMode === "url" && isSafeHttpsUrl(event.registrationUrl);
+  const pastWebsite = ended && !event.cancelledAt && event.registrationMode === "url" ? endedEventWebsite(event.registrationUrl) : null;
   const siteUrl = env.NEXT_PUBLIC_SITE_URL;
   const mapUrl =
     event.mode === "online" ? null : buildMapUrl(event.venueName, event.address, event.city);
@@ -251,6 +252,13 @@ export function EventDetailView({
           <div id="registration" className="event-detail-cta scroll-mt-24">
             <RegistrationButton registrationMode={event.registrationMode} registrationUrl={event.registrationUrl} className="btn-solid event-detail-cta-btn" />
             <span className="event-detail-cta-note">{messages.eventDetail.outboundNote}</span>
+          </div>
+        ) : null}
+
+        {/* After the event the site still has photos, winners and the next edition, so keep the link. */}
+        {pastWebsite ? (
+          <div className="event-detail-cta">
+            <RegistrationButton registrationMode="url" registrationUrl={pastWebsite} className="btn-solid event-detail-cta-btn" />
           </div>
         ) : null}
 

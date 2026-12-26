@@ -27,7 +27,8 @@ function HostAvatar({ event, urls }: { event: EventCard; urls: EventCardUrls }) 
   return <Avatar src={src} name={event.hostName ?? "?"} size={36} className="social-card-avatar" />;
 }
 
-export function EventCardView({ event, urls, focusTitle, follow, post = false, ended = false }: { event: EventCard; urls: EventCardUrls; focusTitle?: boolean; follow?: ReactNode; post?: boolean; ended?: boolean }) {
+export function EventCardView({ event, urls, focusTitle, follow, post = false }: { event: EventCard; urls: EventCardUrls; focusTitle?: boolean; follow?: ReactNode; post?: boolean }) {
+  const { ended = false } = event;
   const path = eventPath(event.slug);
   const url = eventCanonicalUrl(event.slug);
   const { price, location } = formatCardDetails(event);
@@ -52,6 +53,7 @@ export function EventCardView({ event, urls, focusTitle, follow, post = false, e
       <Link href={path} prefetch={false} tabIndex={-1} aria-hidden="true" className="social-card-media">
         {coverUrl && <EventCover coverUrl={coverUrl} type={event.type} width={640} height={360} className="social-card-backdrop" />}
         <EventCover coverUrl={coverUrl} type={event.type} width={640} height={360} className="social-card-cover" title={event.title} typeName={event.typeName} startsAt={date} />
+        {ended && <span className="social-card-held">{messages.eventCard.held}</span>}
         <CardArrow />
       </Link>
       <div className="social-card-body">
@@ -66,7 +68,7 @@ export function EventCardView({ event, urls, focusTitle, follow, post = false, e
         <div className="social-card-facts">
           <time dateTime={date}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M8 3v4m8-4v4M3 10h18" /></svg>
-            <span>{ended && <><strong>{labels.ended}</strong> · </>}{event.ongoing && <><strong>{labels.ongoing}</strong> · {labels.ends} </>}{formatEventDay(date)} · <span className="event-time">{formatEventTime(date)}</span></span>
+            <span>{ended && <><strong>{labels.held}</strong> · </>}{event.ongoing && <><strong>{labels.ongoing}</strong> · {labels.ends} </>}{formatEventDay(date)} · <span className="event-time">{formatEventTime(date)}</span></span>
           </time>
           <span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></svg>

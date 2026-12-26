@@ -89,11 +89,11 @@ export async function HomeSocialFeed({ top, aside }: { top?: ReactNode; aside?: 
   const urls = { storageUrl: publicEnv().NEXT_PUBLIC_SUPABASE_URL };
   const posts = events.slice(0, HOME_POST_LIMIT);
   const pageIds = [...new Set([...posts, ...recent].flatMap(e => e.hostPageId ? [e.hostPageId] : []))];
-  function post(event: EventCard, ended = false) {
+  function post(event: EventCard) {
     const follow = event.hostPageId && (
       <PostFollowButton pageId={event.hostPageId} name={event.hostName ?? messages.eventCard.unknownHost} />
     );
-    return <EventCardView key={event.slug} event={event} urls={urls} post ended={ended} follow={follow} />;
+    return <EventCardView key={event.slug} event={event} urls={urls} post follow={follow} />;
   }
   return (
     <div className="home-social">
@@ -116,7 +116,7 @@ export async function HomeSocialFeed({ top, aside }: { top?: ReactNode; aside?: 
                 <h2 id="home-recent-heading">{L.recentlyHeld}</h2>
                 <p>{L.recentlyHeldIntro}</p>
               </header>
-              {recent.map(event => post(event, true))}
+              {recent.map(event => post(event))}
               <Link href="/calendar" prefetch={false} className="home-rows-all">{L.recentlyHeldMore}</Link>
             </section>
           )}
