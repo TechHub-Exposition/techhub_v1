@@ -920,6 +920,7 @@ export const messages = {
     removedNotice: "Member removed.",
     lastOwnerError: "A page must always have at least one owner.",
     memberNotFound: "No active user found with that handle.",
+    rateLimited: "You have reached the daily limit for this. Please try again tomorrow.",
     transferHeading: "Offer ownership",
     transferHelp:
       "Starts a two-step ownership transfer offer. The recipient must accept before ownership moves.",

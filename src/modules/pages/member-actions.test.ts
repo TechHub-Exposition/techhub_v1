@@ -63,6 +63,14 @@ describe("page member actions (FR-PAGE-7)", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/me/pages/[handle]/members", "page");
   });
 
+  it("maps the daily limit to its own message", async () => {
+    const { client } = mockClient({ rpcError: { message: "rate_limited" } });
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+
+    const res = await addPageMemberAction({ pageId: PAGE_ID, handle: "@bob", role: "admin" });
+    expect(res).toEqual({ ok: false, error: messages.pageMembers.rateLimited });
+  });
+
   it("maps last_owner error on removePageMemberAction", async () => {
     const { client } = mockClient({ rpcError: { message: "last_owner" } });
     vi.mocked(createUserClient).mockResolvedValue(client as never);

@@ -6,7 +6,7 @@ Techhub sends a few service emails (SRS §3.21, FR-MAIL-1..10). Nothing else is 
 |---|---|---|---|
 | `page.*`, `event.*`, `organiser_request.*`, `profile.*` decisions | An admin approves, rejects or unpublishes a page or event, decides on an organizer request, or verifies or unverifies an account or page | The page's owners, the submitter, the requester or the account holder | 0 |
 | `page.edit_approved`, `page.edit_rejected` | An admin decides on an owner's page edit proposal | The page's owners | 0 |
-| `page.member_added` | A page owner or admin adds someone as a page admin (or an admin adds an owner) | The new member | 0 |
+| `page.member_added` | A page owner or admin adds someone as a page admin (or an admin adds an owner). New page admins are told once the page is approved, at most once per page every 30 days | The new member | 0 |
 | `page.owner_changed` | An admin transfers or reassigns a page to someone. Accepting a transfer yourself sends nothing | The new owner | 0 |
 | `event.saved_cancelled`, `event.saved_rescheduled` | An event someone marked Interested or Going is canceled, or its start time changes once the change is public | Everyone who marked it, except whoever made the change | 1 |
 | `welcome` | A new account finishes onboarding (once per account) | The new user | 2 |
