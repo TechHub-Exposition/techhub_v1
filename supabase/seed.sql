@@ -245,5 +245,15 @@ insert into public.event_faq (event_id, kind, question, answer, sort) values
   ('00000000-0000-4000-c000-000000000002', 'faq', 'Who can participate?', 'This sample challenge is for teams of two to four university students or recent graduates.', 1),
   ('00000000-0000-4000-c000-000000000002', 'rule', 'What are the rules?', 'Work only on the designated challenge systems and do not share flags with other teams.', 2),
   ('00000000-0000-4000-c000-000000000003', 'faq', 'What should I bring?', 'Bring a laptop with Python installed and an interest in building a small application.', 1);
+insert into public.event_key_dates (event_id, kind, title, at)
+select e.id, d.kind, d.title, e.starts_at + d.shift
+from public.events e
+cross join (values
+  ('registration_opens', 'Registration opens', interval '-60 days'),
+  ('registration_closes', 'Registration closes', interval '-3 days'),
+  ('other', 'Workshop', interval '-20 days'),
+  ('deadline', 'Proposal deadline', interval '-2 days'),
+  ('main_event', 'Final', interval '0 days')) as d (kind, title, shift)
+where e.id = '00000000-0000-4000-c000-000000000002';
 update public.event_review set rejection_reason = 'Registration link does not belong to the organiser.'
   where event_id = '00000000-0000-4000-c000-000000000005';

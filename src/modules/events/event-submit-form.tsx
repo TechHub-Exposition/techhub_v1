@@ -23,6 +23,8 @@ import { OrgsEditor } from "./orgs-editor";
 import { PrizesEditor } from "./prizes-editor";
 import { FaqsEditor } from "./faqs-editor";
 import { DetailsEditor } from "./details-editor";
+import { KeyDatesEditor } from "./key-dates-editor";
+import { keyDatesFromDraft, type KeyDateDraft } from "./key-dates";
 
 const f = messages.submit;
 
@@ -87,6 +89,7 @@ type FormState = {
   orgs: OrgInput[];
   prizes: PrizeInput[];
   faqs: FaqInput[];
+  keyDates: KeyDateDraft[];
   details: Record<string, unknown>;
 };
 
@@ -120,6 +123,7 @@ const initialState: FormState = {
   orgs: [],
   prizes: [],
   faqs: [],
+  keyDates: [],
   details: {},
 };
 
@@ -262,6 +266,8 @@ export function EventSubmitForm({
       orgs: willDropOrgs ? [] : prev.orgs,
       prizes: willDropPrizes ? [] : prev.prizes,
       faqs: willDropFaqs ? [] : prev.faqs,
+      // Empty rows of the old type's ready-made set; dated ones stay.
+      keyDates: prev.keyDates.filter((row) => row.date),
     }));
   }
 
@@ -388,6 +394,7 @@ export function EventSubmitForm({
         orgs,
         prizes,
         faqs,
+        key_dates: keyDatesFromDraft(form.keyDates, fromSltInputValue(form.starts_at)),
         turnstileToken,
       }).catch(() => ({ ok: false as const, error: messages.eventValidation.retry }));
       setPending(false);
@@ -610,6 +617,14 @@ export function EventSubmitForm({
           </div>
         </Field>
       </div>
+
+      <KeyDatesEditor
+        type={form.type}
+        rows={form.keyDates}
+        onChange={(rows) => set("keyDates", rows)}
+        startsAt={form.starts_at}
+        endsAt={form.ends_at}
+      />
 
       <Field id="mode" label={f.mode}>
         <select id="mode" className="input" value={form.mode} onChange={(e) => set("mode", e.target.value as FormState["mode"])}>

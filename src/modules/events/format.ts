@@ -47,3 +47,27 @@ export function formatEventDay(iso: string) {
 export function formatEventTime(iso: string) {
   return time.format(new Date(iso));
 }
+
+const parts = new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Colombo" });
+const shortDay = new Intl.DateTimeFormat("en-US", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Colombo" });
+
+/** "Sat, Jan 9", for dates near the event, whose year is already on screen. */
+export function formatShortDay(iso: string) {
+  return shortDay.format(new Date(iso));
+}
+
+/** The pieces of a calendar-style date block, in Sri Lanka time. */
+export function dateBlockParts(iso: string) {
+  const get = (type: string) => parts.formatToParts(new Date(iso)).find((part) => part.type === type)?.value ?? "";
+  return { month: get("month"), day: get("day"), weekday: get("weekday"), year: get("year") };
+}
+
+/** "9 hours" within a day, else the number of calendar days in Sri Lanka time. */
+export function eventLength(startsAt: string, endsAt: string): string {
+  const start = Date.parse(startsAt);
+  const end = Date.parse(endsAt);
+  const hours = Math.max(1, Math.round((end - start) / 3_600_000));
+  if (hours < 24) return messages.eventCard.hours(hours);
+  const sltDay = (ms: number) => Math.floor((ms + 5.5 * 3_600_000) / 86_400_000);
+  return messages.eventCard.days(sltDay(end - 1) - sltDay(start) + 1);
+}

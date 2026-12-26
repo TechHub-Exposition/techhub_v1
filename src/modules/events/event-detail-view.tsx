@@ -20,6 +20,9 @@ import { formatCalendarLocation, googleCalendarUrl } from "./calendar";
 import { EventCalendarMenu } from "./event-calendar-menu";
 import { EventShareMenu } from "./event-card-share";
 import { EventSocialLinksRow } from "./event-social-links";
+import { MIN_TIMELINE_DATES, buildTimeline } from "./key-dates";
+import { KeyDatesTimeline } from "./key-dates-timeline";
+import { RegistrationGate } from "./registration-gate";
 import { EventCover, coverUrlFor } from "./event-cover";
 import { eventDescriptionPreview } from "./description-preview";
 import { formatEventDay } from "./format";
@@ -94,6 +97,8 @@ export function EventDetailView({
     ? `${messages.eventCard.ongoing} · ${messages.eventCard.ends} ${formatEventDateTimeSlt(event.endsAt)}`
     : formatEventDateTimeSlt(event.startsAt);
   const deadline = event.details?.submission_deadline;
+  const timeline = buildTimeline({ startsAt: event.startsAt, endsAt: event.endsAt, details: event.details, keyDates: event.keyDates ?? [] });
+  const renderedAt = new Date().getTime();
   const headerCta = !ended && !event.cancelledAt && event.registrationMode === "url" && isSafeHttpsUrl(event.registrationUrl);
   const pastWebsite = ended && !event.cancelledAt && event.registrationMode === "url" ? endedEventWebsite(event.registrationUrl) : null;
   const siteUrl = env.NEXT_PUBLIC_SITE_URL;
@@ -251,8 +256,12 @@ export function EventDetailView({
         {/* Outbound first: the organiser's site has the full details, so registration leads the header. */}
         {headerCta ? (
           <div id="registration" className="event-detail-cta scroll-mt-24">
-            <RegistrationButton registrationMode={event.registrationMode} registrationUrl={event.registrationUrl} showDomain={false} className="btn-solid event-detail-cta-btn" />
-            <span className="event-detail-cta-note">{messages.eventDetail.registerNote(getHostname(event.registrationUrl ?? ""))}</span>
+            <RegistrationGate timeline={timeline} renderedAt={renderedAt} otherwise={
+              <RegistrationButton registrationMode="url" registrationUrl={event.registrationUrl} past className="btn-secondary event-detail-cta-btn" />
+            }>
+              <RegistrationButton registrationMode={event.registrationMode} registrationUrl={event.registrationUrl} showDomain={false} className="btn-solid event-detail-cta-btn" />
+              <span className="event-detail-cta-note">{messages.eventDetail.registerNote(getHostname(event.registrationUrl ?? ""))}</span>
+            </RegistrationGate>
           </div>
         ) : null}
 
@@ -303,6 +312,14 @@ export function EventDetailView({
           </div>}
         </div>
       </header>
+
+      {/* FR-TYPE-20: the milestones around the event. The header already shows a lone entry deadline. */}
+      {!event.cancelledAt && timeline.length >= MIN_TIMELINE_DATES ? (
+        <section className="card event-detail-key-dates">
+          <h2>{messages.keyDates.heading}</h2>
+          <KeyDatesTimeline dates={timeline} renderedAt={renderedAt} expanded />
+        </section>
+      ) : null}
 
       {/* Core metadata grid (FR-EVT-1) */}
       <section className="card event-detail-facts">
@@ -438,6 +455,7 @@ export function EventDetailView({
       ) : null}
 
       {headerCta && event.status === "approved" && (
+        <RegistrationGate timeline={timeline} renderedAt={renderedAt}>
         <MobileRegistration endsAt={event.endsAt}>
           {event.priceLkr !== null && (
             <strong className="shrink-0 text-sm text-gold-200">
@@ -447,6 +465,7 @@ export function EventDetailView({
           <RegistrationButton registrationMode={event.registrationMode} registrationUrl={event.registrationUrl}
             className="btn-solid min-h-11 min-w-0 flex-1 justify-center break-all text-center" />
         </MobileRegistration>
+        </RegistrationGate>
       )}
     </article>
     <aside className="event-detail-sidebar">
