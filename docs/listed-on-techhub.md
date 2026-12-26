@@ -1,6 +1,7 @@
 # "Listed on Techhub" snippet and Exposition site links (FR-SEO-13, T1.5, #101)
 
-Draft copy and markup. Nothing here is wired into the app yet.
+The snippet is live in the app: `/me/submissions` (approved events) and `/me/pages` (approved pages),
+built by `src/modules/events/listing-snippet.ts`. The exposition.lk links (section 1) are still to do.
 
 ## Why
 
@@ -13,9 +14,6 @@ Add a plain link to `https://techhub.exposition.lk`:
 
 - **Navigation:** label `Techhub`.
 - **Footer:** label `Tech events in Sri Lanka`, linking to `https://techhub.exposition.lk`.
-
-Add it only once `techhub.exposition.lk` serves production (DNS is still pending), so the link
-never points at a dead host.
 
 Rules: a normal `<a href>` (no `rel="nofollow"`, no JavaScript-only navigation), present in the
 server-rendered HTML of every page, with the production origin spelled exactly as above.
@@ -58,23 +56,7 @@ Find this event on Techhub: https://techhub.exposition.lk/e/EVENT-SLUG
 
 ## 3. Placement
 
-Techhub sends no emails or notifications (SRS §1 scope, OI-11), and an admin approves events
-later, so there is no "approval screen". The snippet goes where the owner comes back to:
+1. **`/me/submissions`**: on each **approved** event.
+2. **`/me/pages`**: on each **approved** page, linking to `https://techhub.exposition.lk/p/<handle>`.
 
-1. **`/me/submissions`**: a "Share your listing" panel on each **approved** row.
-2. **Submit confirmation** (the `/submit` flow, #26): only when the event was auto-approved for a
-   trusted submitter (FR-VER-2), since only then does the link already resolve.
-3. **Page (organiser) profile**: one snippet pointing at the organiser's page
-   `https://techhub.exposition.lk/p/<handle>`, for organisers with several events.
-
-Only offer it for `approved` events, since the link must resolve (a pending event 404s publicly).
-Not on `/me/events/[slug]`: that is the private preview of pending and rejected events.
-
-## 4. Implementation notes for the UI (T1.5)
-
-- Build the URL from `canonicalUrl()` in `src/lib/canonical.ts` so it always uses the production origin.
-- Treat the slug and handle as untrusted even though they are slugs: `encodeURIComponent` them as
-  URL path segments, and HTML-attribute-escape the whole URL in the HTML format, because the
-  organiser pastes it into other people's sites.
-- Strings go in `src/lib/messages/en.ts`, as for the rest of the UI.
-- No new permissions or tables are needed, so no `supabase/` change.
+Only approved listings get it, since the link must resolve (a pending event 404s publicly).

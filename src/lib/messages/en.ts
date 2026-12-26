@@ -235,6 +235,20 @@ export const messages = {
       removed: "Removed",
     },
   },
+  // FR-SEO-13 (#101): link snippet for approved events and pages.
+  listingSnippet: {
+    heading: "Link to your listing",
+    summaryLabel: (name: string) => `Link to your listing: ${name}`,
+    help: {
+      event: "Add this to your website, newsletter or registration page. It helps people find your event, and helps search engines find Techhub.",
+      page: "Add this to your website or newsletter. It helps people find your events, and helps search engines find Techhub.",
+    },
+    badge: "Listed on Techhub",
+    plain: { event: "Find this event on Techhub:", page: "Find our events on Techhub:" },
+    copy: { html: "Copy HTML", markdown: "Copy Markdown", text: "Copy text link" },
+    copied: { html: "HTML copied", markdown: "Markdown copied", text: "Text link copied" },
+    manual: "Couldn't copy automatically. Select the text and copy it.",
+  },
   // FR-SUB-11, FR-SUB-12, FR-PAGE-4 (#32): ownership transfer, self-service side.
   transfers: {
     inboxHeading: "Transfers waiting for you",
@@ -732,6 +746,10 @@ export const messages = {
     following: "Following",
     followingSignIn: "Sign in to see upcoming events from pages you follow.",
     followingEmpty: "You aren't following any pages yet. Follow pages to see their upcoming events here.",
+    forYou: "For you",
+    forYouSignIn: "Sign in to see upcoming events that match your interests.",
+    forYouEmpty: "Choose your interests to see upcoming events on those topics here.",
+    chooseInterests: "Choose interests",
     browsePages: "Browse pages",
     allFilters: "All filters",
     allSubtypes: "All subtypes",
@@ -1023,7 +1041,7 @@ export const messages = {
   },
   eventDetail: {
     entryDeadline: "Competition submission deadline",
-    relatedEventsHeading: "Related events",
+    similarEventsHeading: "Upcoming similar events",
     informationHeading: "Event information",
     registrationHeading: "Registration",
     breadcrumbHome: "Home",
@@ -1144,7 +1162,7 @@ export const messages = {
     cityHelp: "Optional. Only you and our admins can see it. Saved for future nearby-event suggestions; not used for anything yet.",
     cityNone: "Not set",
     interests: "Interests",
-    interestsHelp: "Optional. Only you and our admins can see them. Saved for a future topic filter; not used for anything yet.",
+    interestsHelp: "Optional. Only you and our admins can see them. Used for the \"For you\" filter, which shows upcoming events on these topics.",
     showGoing: "Show events I'm going to",
     showGoingHelp: "Off by default. When on, your profile lists upcoming events you marked Going.",
     showInterested: "Show events I'm interested in",
@@ -1633,8 +1651,10 @@ Each item says what it is for and who can see it.
 - **Handle and display name**: your profile address and name. Public.
 - **Role, bio, organization and links** (optional): so people know who they're talking to.
   Public, on your profile.
-- **City and interests** (optional): saved for future features (suggesting nearby events and
-  filtering by topic) and not used for anything yet. Only you and our admins can see them.
+- **Interests** (optional): to show you upcoming events on those topics when you choose the "For
+  you" filter. Only you and our admins can see them.
+- **City** (optional): saved for a future feature (suggesting nearby events) and not used for
+  anything yet. Only you and our admins can see it.
 - **Institution** (optional): we use this to show you events hosted by your institution. It isn't
   shown on your profile unless you turn on "Show my institution".
 - **Interested and Going reactions**: to keep your list and show totals on each event. Others see

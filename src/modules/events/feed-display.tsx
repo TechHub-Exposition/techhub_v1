@@ -101,7 +101,7 @@ function FeedControls({ options, search, filters, view, setView }: {
           <button type="submit" aria-label={labels.search}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 4 4" /></svg></button>
           <input id="toolbar-search" type="search" name="q" maxLength={200} placeholder={messages.search.placeholder} value={query} onChange={(event) => setQuery(event.target.value)} />
           {Object.entries(search ?? filters).map(([name, value]) => {
-            if (!value || ["q", "after", "afterId", "following"].includes(name)) return null;
+            if (!value || ["q", "after", "afterId", "following", "foryou"].includes(name)) return null;
             const applied = name === "date" && !search ? dateForSearch(filters.date) : value;
             return <input key={name} type="hidden" name={name} value={applied} />;
           })}

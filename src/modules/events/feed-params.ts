@@ -16,6 +16,8 @@ const filtersSchema = z.object({
   type: lookupSlug.optional(),
   subtype: lookupSlug.optional(),
   following: z.literal("1").optional(),
+  /** FR-PRO-7: only events with one of the signed-in user's interest topics. */
+  foryou: z.literal("1").optional(),
 });
 
 export type FeedCursor = z.infer<typeof feedCursorSchema>;

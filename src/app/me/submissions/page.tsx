@@ -7,6 +7,7 @@ import {
   eventPath,
   eventPreviewPath,
   formatEventDate,
+  ListingSnippetPanel,
   listMySubmissions,
   type SubmissionStatus,
 } from "@/modules/events";
@@ -98,6 +99,8 @@ export default async function MySubmissionsPage() {
                     />
                   )}
                 </div>
+                {/* FR-SEO-13: approved only, because the link has to resolve. */}
+                {s.status === "approved" && <ListingSnippetPanel kind="event" slug={s.slug} name={s.title} />}
               </li>
             );
           })}

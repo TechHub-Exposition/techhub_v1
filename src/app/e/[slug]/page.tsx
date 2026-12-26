@@ -10,7 +10,7 @@ import {
   EventDetailView,
   getEventRouteStatus,
   getPublicEventBySlug,
-  getUpcomingFeed,
+  getSimilarEvents,
   ogImageForType,
 } from "@/modules/events";
 
@@ -74,9 +74,8 @@ export default async function EventDetailPage({ params }: PageProps) {
   const now = new Date().getTime();
   const ended = !event.cancelledAt && Date.parse(event.endsAt) <= now;
   const ongoing = !ended && !event.cancelledAt && Date.parse(event.startsAt) < now;
-  const related = (await getUpcomingFeed({ type: event.type })).events
-    .filter((item) => item.slug !== event.slug)
-    .slice(0, 5);
+  // FR-SEO-10: gives a past event's page somewhere to go next.
+  const similar = await getSimilarEvents(event);
   // FR-PAGE-9: follow the host page right from its event (count is public; follow state hydrates client-side).
   const hostAction = event.hostPageId ? (
     <FollowButton pageId={event.hostPageId} initialCount={await getPageFollowerCount(event.hostPageId)} />
@@ -85,7 +84,7 @@ export default async function EventDetailPage({ params }: PageProps) {
   const series = event.hostPageId ? await getSeriesLink(event.hostPageId) : null;
   return (
     <>
-      <EventDetailView event={event} ended={ended} ongoing={ongoing} related={related} hostAction={hostAction} series={series} />
+      <EventDetailView event={event} ended={ended} ongoing={ongoing} similar={similar} hostAction={hostAction} series={series} />
       {/* FR-SEO-13: footer links to every indexable hub, so any event is two clicks from them. */}
       <div className="mx-auto mt-8 max-w-3xl">
         <BrowseLinks />

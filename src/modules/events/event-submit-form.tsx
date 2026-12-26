@@ -1,5 +1,6 @@
 "use client";
 import Script from "next/script";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useCallback, useRef, useState, type ReactNode } from "react";
 import { formatEventDateTimeSlt } from "@/lib/format-slt";
@@ -380,9 +381,9 @@ export function EventSubmitForm({
           <a href={result.href} className="btn-primary">
             {result.pending ? f.preview : f.viewEvent}
           </a>
-          <a href="/me/submissions" className="btn-secondary">
+          <Link href="/me/submissions" prefetch={false} className="btn-secondary">
             {f.viewSubmissions}
-          </a>
+          </Link>
         </div>
       </div>
     );

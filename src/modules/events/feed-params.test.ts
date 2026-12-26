@@ -22,6 +22,12 @@ describe("Public feed parameters", () => {
     expect(parseFeedParams(new URLSearchParams(query))).toBeNull();
   });
 
+  it("round-trips foryou=1 and rejects any other value", () => {
+    expect(feedHref({ foryou: "1" })).toBe("/feed?foryou=1");
+    expect(parseFeedParams(new URLSearchParams("foryou=1"))).toEqual({ filters: { foryou: "1" } });
+    expect(parseFeedParams(new URLSearchParams("foryou=ai-ml"))).toBeNull();
+  });
+
   it("parses following=1 and builds /feed?following=1", () => {
     const href = feedHref({ following: "1" });
     expect(href).toBe("/feed?following=1");

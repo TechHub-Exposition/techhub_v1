@@ -20,11 +20,12 @@ const RECENT_LIMIT = 6;
 const monthDay = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "Asia/Colombo" });
 const dayOfMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", timeZone: "Asia/Colombo" });
 
-/** Feed tabs: "Upcoming" is this page; the rest are /feed filters (Following needs login there). */
+/** Feed tabs: "Upcoming" is this page; the rest are /feed filters (Following and For you need login there). */
 function FeedTabs() {
   const tabs: { label: string; href: string; current?: boolean }[] = [
     { label: L.tabUpcoming, href: "/", current: true },
     { label: L.tabFollowing, href: feedHref({ following: "1" }) },
+    { label: L.forYou, href: feedHref({ foryou: "1" }) },
     { label: L.thisWeek, href: feedHref({ date: "this-week" }) },
     { label: L.free, href: feedHref({ price: "free" }) },
     { label: L.online, href: feedHref({ mode: "online" }) },
