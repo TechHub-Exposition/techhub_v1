@@ -4,9 +4,9 @@ import { publicEnv } from "@/lib/env";
 import { messages } from "@/lib/messages/en";
 import { VerifiedBadge } from "@/lib/verified-badge";
 import { listApprovedPages } from "./queries";
-import { topPages } from "./top-pages";
 
 const p = messages.pages;
+const TOP_PAGES = 5;
 
 /**
  * Home side panel: pages worth following. ISR-safe (public client, no per-user follow state; the
@@ -14,7 +14,7 @@ const p = messages.pages;
  */
 export async function PagesToFollow() {
   const { pages } = await listApprovedPages({});
-  const top = topPages(pages);
+  const top = pages.slice(0, TOP_PAGES);
   if (top.length === 0) return null;
   const storageUrl = publicEnv().NEXT_PUBLIC_SUPABASE_URL;
   return (

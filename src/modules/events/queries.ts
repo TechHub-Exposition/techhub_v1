@@ -608,7 +608,11 @@ export async function getSimilarEvents(event: SimilarSource): Promise<SimilarEve
   })));
 }
 
-/** Reads only public, active events. On refresh failure, ISR keeps serving the last good page. */
+/**
+ * Reads only public, active events, most engaging first (FR-DISC-12), then soonest. A score that
+ * changes between two pages can move an event across the cursor: FeedContinuation drops repeats.
+ * On refresh failure, ISR keeps serving the last good page.
+ */
 export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCursor) {
   try {
     const now = new Date();
@@ -648,7 +652,7 @@ export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCu
 
     let query = createPublicClient()
       .from("events")
-      .select(FEED_CARD_SELECT)
+      .select(`${FEED_CARD_SELECT}, engagement_score`)
       .eq("comments.hidden", false)
       .limit(CARD_COMMENT_CAP, { referencedTable: "comments" })
       .eq("status", "approved")
@@ -667,11 +671,16 @@ export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCu
     if (filters.type) query = query.eq("type", filters.type);
     if (filters.subtype) query = query.eq("subtype", filters.subtype);
     if (cursor) {
-      const { startsAt, slug } = feedCursorSchema.parse(cursor);
-      query = query.or(`starts_at.gt.${startsAt},and(starts_at.eq.${startsAt},slug.gt.${slug})`);
+      const { score, startsAt, slug } = feedCursorSchema.parse(cursor);
+      query = query.or([
+        `engagement_score.lt.${score}`,
+        `and(engagement_score.eq.${score},starts_at.gt.${startsAt})`,
+        `and(engagement_score.eq.${score},starts_at.eq.${startsAt},slug.gt.${slug})`,
+      ].join(","));
     }
 
     const { data, error } = await query
+      .order("engagement_score", { ascending: false })
       .order("starts_at", { ascending: true })
       .order("slug", { ascending: true })
       .limit(FEED_PAGE_SIZE + 1);
@@ -680,15 +689,15 @@ export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCu
       throw new Error(error.message);
     }
 
-    const rows = (data ?? []) as unknown as RawFeedCardRow[];
+    const rows = (data ?? []) as unknown as (RawFeedCardRow & { engagement_score: number })[];
     const pageRows = rows.slice(0, FEED_PAGE_SIZE);
     const counts = await loadReactionCounts(pageRows.map((row) => row.id));
     const events: EventCard[] = pageRows.map((row) => mapFeedCardRow(row, counts));
-    const last = events.at(-1);
+    const last = pageRows.at(-1);
     return {
       events,
       nextCursor: rows.length > FEED_PAGE_SIZE && last
-        ? { startsAt: last.startsAt, slug: last.slug }
+        ? { score: last.engagement_score, startsAt: last.starts_at, slug: last.slug }
         : undefined,
       emptyReason: undefined,
     };
@@ -704,8 +713,8 @@ export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCu
 const HOME_ROWS_LIMIT = 120;
 
 /**
- * Home rows (ISR, cookie-free): the next HOME_ROWS_LIMIT upcoming events with card signals, for
- * the "this week" row and one row per event type.
+ * Home rows (ISR, cookie-free): up to HOME_ROWS_LIMIT upcoming events with card signals, most
+ * engaging first (FR-DISC-12), for the home feed, the "this week" row and one row per event type.
  */
 export async function getHomeRowEvents(): Promise<EventCard[]> {
   try {
@@ -718,6 +727,7 @@ export async function getHomeRowEvents(): Promise<EventCard[]> {
       .is("cancelled_at", null)
       .is("removed_at", null)
       .gt("ends_at", new Date().toISOString())
+      .order("engagement_score", { ascending: false })
       .order("starts_at", { ascending: true })
       .order("slug", { ascending: true })
       .limit(HOME_ROWS_LIMIT);

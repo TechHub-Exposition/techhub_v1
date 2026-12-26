@@ -9,7 +9,7 @@ select is(
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname in ('public', 'private') and has_function_privilege('anon', p.oid, 'EXECUTE')),
   'private.can_edit_event, private.is_admin, private.is_https_url, private.is_page_member, '
-  'private.is_page_owner, private.is_storage_path, public.event_reaction_counts, public.event_route_status, '
+  'private.is_page_owner, private.is_storage_path, public.engagement_score, public.event_reaction_counts, public.event_route_status, '
   'public.get_public_profile, public.list_comments, public.page_follower_counts, public.search_events',
   'anon can execute only the allowlisted functions');
 
@@ -22,7 +22,7 @@ select is(
   'private.is_page_owner, private.is_storage_path, public.add_page_member, public.admin_list_events, public.admin_list_organiser_requests, public.admin_list_organisers, public.admin_list_pages, public.admin_reassign_page_owner, '
   'public.admin_transfer, '
   'public.approve_event, public.approve_page, public.approve_page_edit, public.can_moderate_event_comments, public.cancel_event, public.cancel_transfer, '
-  'public.delete_comment, public.delete_my_account, public.delete_notifications, public.event_reaction_counts, public.event_route_status, '
+  'public.delete_comment, public.delete_my_account, public.delete_notifications, public.engagement_score, public.event_reaction_counts, public.event_route_status, '
   'public.get_admin_note, public.get_article_body, '
   'public.get_public_profile, public.get_submitter_contact, public.hide_comment, public.institution_feed, public.is_current_admin, '
   'public.link_page_institution, public.list_comments, public.list_page_members, public.mark_institution_seen, public.mark_notifications_read, public.merge_institution, public.merge_page, '

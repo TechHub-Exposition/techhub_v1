@@ -2,6 +2,7 @@ import "server-only";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createUserClient } from "@/lib/supabase/server";
 import { PAGE_TYPES, type PageType } from "./schemas";
+import { rankPages } from "./top-pages";
 
 export type PublicPageVerification = {
   id: string;
@@ -268,7 +269,7 @@ export async function listFollowedPageIds(): Promise<string[] | null> {
   return (data as { page_id: string }[]).map((r) => r.page_id);
 }
 
-/** FR-PAGE-10: Approved pages directory with optional type and city filters. */
+/** FR-PAGE-10: approved pages, most followed first, with optional type and city filters. */
 export async function listApprovedPages(filters: {
   type?: string;
   city?: string;
@@ -339,7 +340,7 @@ export async function listApprovedPages(filters: {
   }
 
   return {
-    pages: rows.map((r) => ({
+    pages: rankPages(rows.map((r) => ({
       id: r.id,
       handle: r.handle,
       name: r.name,
@@ -352,7 +353,7 @@ export async function listApprovedPages(filters: {
       logoPath: r.logo_path,
       bannerPath: r.banner_path,
       upcoming: upcomingMap.get(r.id) ?? 0,
-    })),
+    }))),
     cities: (citiesRes.data ?? []) as { slug: string; name: string }[],
   };
 }

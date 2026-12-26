@@ -3,7 +3,7 @@ import { feedHref, parseFeedParams, sriLankaWeekend } from "./feed-params";
 
 describe("Public feed parameters", () => {
   it("keeps a city other than Colombo and a precise timestamp across pages", () => {
-    const cursor = { startsAt: "2026-12-10T00:00:00.123456+05:30", slug: "meetup-20" };
+    const cursor = { score: 3000002, startsAt: "2026-12-10T00:00:00.123456+05:30", slug: "meetup-20" };
     const href = feedHref({ city: "sri-jayawardenepura-kotte" }, cursor);
     const { searchParams } = new URL(href, "https://example.test");
 
@@ -17,7 +17,10 @@ describe("Public feed parameters", () => {
     "city=colombo&city=kandy",
     "city=kandy%2Cstatus.eq.pending",
     "afterSlug=meetup-20",
-    "after=2026-12-10T00:00:00Z&afterSlug=meetup-20%29",
+    "score=5",
+    "after=2026-12-10T00:00:00Z&afterSlug=meetup-20",
+    "score=-1&after=2026-12-10T00:00:00Z&afterSlug=meetup-20",
+    "score=0&after=2026-12-10T00:00:00Z&afterSlug=meetup-20%29",
   ])("rejects invalid or repeated feed input (%s)", (query) => {
     expect(parseFeedParams(new URLSearchParams(query))).toBeNull();
   });
