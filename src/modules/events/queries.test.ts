@@ -115,7 +115,7 @@ describe("listUpcomingEvents (FR-VER-1)", () => {
     expect(mockSupabase.is).toHaveBeenCalledWith("removed_at", null);
   });
 
-  it("paginates tied start times using the last visible slug", async () => {
+  it("ranks by engagement and paginates ties using the last visible slug (FR-DISC-12)", async () => {
     (createPublicClient as Mock).mockReturnValue(mockSupabase);
     const startsAt = "2026-12-10T00:00:00+00:00";
     const rows = Array.from({ length: 45 }, (_, index) => ({
@@ -123,6 +123,7 @@ describe("listUpcomingEvents (FR-VER-1)", () => {
       title: "Event",
       registration_mode: index === 0 ? "url" : "none",
       starts_at: startsAt,
+      engagement_score: 2000001,
       auto_approved: false,
       host_page: index === 0 ? { id: "page-1", handle: "club", name: "Club", verified: false } : null,
       submitter: null,
@@ -134,15 +135,19 @@ describe("listUpcomingEvents (FR-VER-1)", () => {
     expect(first.events[1].hostPageId).toBeNull();
     expect(first.events[0].registrationMode).toBe("url");
     expect(first.events[1].registrationMode).toBe("none");
-    expect(first.nextCursor).toEqual({ startsAt, slug: "event-20" });
-    expect(mockSupabase.order).toHaveBeenLastCalledWith("slug", { ascending: true });
+    expect(first.nextCursor).toEqual({ score: 2000001, startsAt, slug: "event-20" });
+    expect(mockSupabase.order.mock.calls.slice(-3)).toEqual([
+      ["engagement_score", { ascending: false }],
+      ["starts_at", { ascending: true }],
+      ["slug", { ascending: true }],
+    ]);
 
     mockRows = rows.slice(20, 41);
     const second = await getUpcomingFeed({}, first.nextCursor);
     expect(mockSupabase.or).toHaveBeenLastCalledWith(
-      `starts_at.gt.${startsAt},and(starts_at.eq.${startsAt},slug.gt.event-20)`,
+      `engagement_score.lt.2000001,and(engagement_score.eq.2000001,starts_at.gt.${startsAt}),and(engagement_score.eq.2000001,starts_at.eq.${startsAt},slug.gt.event-20)`,
     );
-    expect(second.nextCursor).toEqual({ startsAt, slug: "event-40" });
+    expect(second.nextCursor).toEqual({ score: 2000001, startsAt, slug: "event-40" });
 
     mockRows = rows.slice(40);
     const third = await getUpcomingFeed({}, second.nextCursor);

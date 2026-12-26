@@ -1550,6 +1550,10 @@ export const messages = {
             a: "Techhub doesn't take registrations. Open the event and use its Register button, which takes you to the organizer's own registration page. Questions about tickets, fees or changes to the event go to the organizer.",
           },
           {
+            q: "How are events and pages ordered?",
+            a: "Upcoming events with the most people Interested or Going come first. If two are level, the one with more people commenting goes first, then the one that starts sooner. Each person counts once, and comments from the event's own team don't count. Pages are ordered by followers. Search results and the calendar stay in date order.",
+          },
+          {
             q: "Can I add an event to my calendar?",
             a: "Yes. On any event page choose Add to calendar, then Google Calendar or Download .ics for Apple Calendar, Outlook and others.",
           },

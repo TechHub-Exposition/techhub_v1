@@ -54,7 +54,10 @@ function SubmitPrompt() {
 function ThisWeekPanel({ events }: { events: EventCard[] }) {
   // Late in the week the window can be empty: show what's next instead of an empty panel.
   const thisWeek = thisWeekEvents(events);
-  const week = (thisWeek.length ? thisWeek : events.filter((event) => !event.ongoing)).slice(0, WEEK_LIMIT);
+  // The feed is ranked by engagement; this panel is the "what's next" view, so it stays by date.
+  const week = (thisWeek.length ? thisWeek : events.filter((event) => !event.ongoing))
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
+    .slice(0, WEEK_LIMIT);
   if (week.length === 0) return null;
   return (
     <section className="home-panel" aria-labelledby="home-week-heading">
@@ -79,7 +82,7 @@ function ThisWeekPanel({ events }: { events: EventCard[] }) {
 }
 
 /**
- * Home feed (social layout): tabs, a submit prompt, then upcoming events as posts in date order.
+ * Home feed (social layout): tabs, a submit prompt, then upcoming events as posts, most engaging first.
  * The side column (wide screens) has this week's events plus whatever the caller adds. ISR-safe:
  * public client only; logged-in bits (reactions, login sheet) hydrate on the client.
  */
