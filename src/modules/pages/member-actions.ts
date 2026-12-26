@@ -31,7 +31,7 @@ function mapMemberError(raw: string | undefined): string {
   if (msg.includes("last_owner")) return messages.pageMembers.lastOwnerError;
   if (msg.includes("not_found")) return messages.pageMembers.memberNotFound;
   if (msg.includes("forbidden")) return messages.errors.forbidden;
-  if (msg.includes("rate_limited")) return messages.errors.rateLimited;
+  if (msg.includes("rate_limited")) return messages.pageMembers.rateLimited;
   return messages.errors.generic;
 }
 

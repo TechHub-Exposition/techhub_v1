@@ -143,7 +143,8 @@ them.
 
 Any insert, update, delete or truncate on `public.user_roles` sends one push per statement:
 which role, how many, the new totals, and whether a signed-in admin did it in the app or someone
-ran SQL. No ids, names or emails. At most 10 per rolling hour (the 10th says so); account
+ran SQL. No ids, names or emails. At most 10 per rolling hour (the 10th says so),
+counted separately for changes to admins and for other roles; account
 deletions also show up, as removals. Needs the release with migration
 `20261221010000_role_change_alerts`.
 
