@@ -31,6 +31,8 @@ describe("listUpcomingEvents (FR-VER-1)", () => {
     limit: vi.fn().mockImplementation(function (this: unknown, _n: number, opts?: { referencedTable?: string }) {
       return opts?.referencedTable ? this : { data: mockRows, error: null };
     }),
+    // The cards' key dates query ends in .in().
+    in: vi.fn().mockResolvedValue({ data: [], error: null }),
     rpc: vi.fn().mockResolvedValue({ data: [], error: null }),
   };
 
@@ -113,6 +115,16 @@ describe("listUpcomingEvents (FR-VER-1)", () => {
     await listUpcomingEvents();
     expect(mockSupabase.is).toHaveBeenCalledWith("cancelled_at", null);
     expect(mockSupabase.is).toHaveBeenCalledWith("removed_at", null);
+  });
+
+  it("still loads the feed before the key dates migration has run, but not on other errors (FR-TYPE-20)", async () => {
+    (createPublicClient as Mock).mockReturnValue(mockSupabase);
+    mockRows = [{ slug: "event-1", title: "Event", starts_at: "2026-12-10T00:00:00Z", auto_approved: false, host_page: null, submitter: null }];
+    mockSupabase.in.mockResolvedValueOnce({ data: null, error: { code: "PGRST205", message: "Could not find the table" } });
+    expect((await getUpcomingFeed()).events).toHaveLength(1);
+
+    mockSupabase.in.mockResolvedValueOnce({ data: null, error: { code: "57014", message: "statement timeout" } });
+    await expect(getUpcomingFeed()).rejects.toThrow("statement timeout");
   });
 
   it("ranks by engagement and paginates ties using the last visible slug (FR-DISC-12)", async () => {

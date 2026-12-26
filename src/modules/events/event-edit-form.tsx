@@ -14,6 +14,8 @@ import { OrgsEditor } from "./orgs-editor";
 import { PrizesEditor } from "./prizes-editor";
 import { FaqsEditor } from "./faqs-editor";
 import { DetailsEditor } from "./details-editor";
+import { KeyDatesEditor } from "./key-dates-editor";
+import { keyDatesFromDraft, keyDatesToDraft, type KeyDateDraft } from "./key-dates";
 import { CoverField } from "./cover-field";
 import { SocialLinksFields, type SocialLinksFormValue } from "./social-links-fields";
 import type { FaqInput, OrgInput, PersonInput, PrizeInput, ScheduleItemInput } from "./schemas";
@@ -57,6 +59,7 @@ type FormState = {
   orgs: OrgInput[];
   prizes: PrizeInput[];
   faqs: FaqInput[];
+  keyDates: KeyDateDraft[];
   details: Record<string, unknown>;
 };
 
@@ -129,6 +132,7 @@ function initialState(event: EventDetail): FormState {
     orgs,
     prizes,
     faqs,
+    keyDates: keyDatesToDraft(event.keyDates ?? []),
     details,
   };
 }
@@ -260,6 +264,7 @@ export function EventEditForm({ event, cities, userId }: { event: EventDetail; c
         orgs,
         prizes,
         faqs,
+        key_dates: keyDatesFromDraft(form.keyDates, startsAt),
       }).catch(() => ({ ok: false as const, error: messages.eventValidation.retry }));
       setPending(false);
       if (!result.ok) {
@@ -357,6 +362,13 @@ export function EventEditForm({ event, cities, userId }: { event: EventDetail; c
             />
           </Field>
         </div>
+        <KeyDatesEditor
+          type={event.type}
+          rows={form.keyDates}
+          onChange={(rows) => set("keyDates", rows)}
+          startsAt={form.starts_at}
+          endsAt={form.ends_at}
+        />
         <Field id="mode" label={f.mode}>
           <select
             id="mode"

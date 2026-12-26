@@ -8,6 +8,8 @@ import { RECENTLY_HELD_DAYS } from "./home-rows";
 import { rankSimilarEvents, type SimilarSource } from "./similar-events";
 import { feedCursorSchema, sriLankaWeekEnd, sriLankaWeekend, type FeedCursor, type FeedFilters } from "./feed-params";
 import type { EventSocialLinks } from "./field-rules";
+import { buildTimeline, type EventKeyDate, type TimelineDate } from "./key-dates";
+import { isSafeHttpsUrl } from "@/lib/safe-url";
 
 export type EventSummary = {
   slug: string;
@@ -45,6 +47,13 @@ export type EventCard = EventSummary & {
   interestedCount?: number;
   goingCount?: number;
   commentCount?: number;
+  /** When the card was loaded (ms): the first render's "now" (useNow). */
+  renderedAt?: number;
+  registrationUrl?: string | null;
+  /** Key dates in order, with the entry deadline and the event itself (FR-TYPE-20). */
+  timeline?: TimelineDate[];
+  prizeTotalLkr?: number | null;
+  teamSize?: { min: number | null; max: number | null } | null;
 };
 
 export type EventRouteStatus = "ok" | "gone" | "not_found";
@@ -176,6 +185,8 @@ export type EventDetail = {
   prizes?: EventPrize[];
   /** Full FAQ/rule data for detail page sections (FR-TYPE-6). */
   faqs?: EventFaq[];
+  /** Stored key dates (FR-TYPE-18). */
+  keyDates?: EventKeyDate[];
 };
 
 export type RawCardRow = {
@@ -207,6 +218,9 @@ type RawFeedCardRow = RawCardRow & {
   event_type: { name: string } | null;
   event_subtype: { name: string } | null;
   event_city: { name: string } | null;
+  registration_url: string | null;
+  details: Record<string, unknown> | null;
+  event_prizes: { amount_lkr: number | null }[] | null;
 };
 
 type RawDetailRow = {
@@ -356,6 +370,43 @@ async function loadFaqs(
   return (data ?? []) as EventFaq[];
 }
 
+/**
+ * A Worker can be built and served before its migration has run: PR previews, and staging, where the
+ * two run side by side. Without the table there are no key dates yet, and pages must still render.
+ * Any other failure throws, so a cached page keeps its last good copy.
+ */
+function keyDateRows<T>({ data, error }: { data: unknown; error: { code?: string; message: string } | null }): T[] {
+  if (error && error.code !== "PGRST205" && error.code !== "42P01") {
+    console.error("event_key_dates read failed:", error.message);
+    throw new Error(error.message);
+  }
+  return (error ? [] : data ?? []) as T[];
+}
+
+/** Load key dates for the detail page timeline and the edit form. */
+async function loadKeyDates(
+  supabase: ReturnType<typeof createPublicClient>,
+  eventId: string,
+): Promise<EventKeyDate[]> {
+  return keyDateRows<EventKeyDate>(await supabase
+    .from("event_key_dates")
+    .select("id, kind, title, at, has_time")
+    .eq("event_id", eventId)
+    .order("at"));
+}
+
+/** Key dates for a page of cards, by event id. */
+async function loadCardKeyDates(ids: string[]): Promise<Map<string, EventKeyDate[]>> {
+  const byEvent = new Map<string, EventKeyDate[]>();
+  if (!ids.length) return byEvent;
+  const rows = keyDateRows<EventKeyDate & { event_id: string }>(await createPublicClient()
+    .from("event_key_dates")
+    .select("event_id, id, kind, title, at, has_time")
+    .in("event_id", ids));
+  for (const { event_id, ...date } of rows) byEvent.set(event_id, [...(byEvent.get(event_id) ?? []), date]);
+  return byEvent;
+}
+
 /** Load full people data for detail page sections. */
 async function loadPeople(
   supabase: ReturnType<typeof createPublicClient>,
@@ -469,7 +520,7 @@ function addedByTechhub(row: { added_by_techhub?: boolean; host_page: { added_by
 export const EVENT_CARD_SELECT =
   "slug, title, starts_at, auto_approved, added_by_techhub, host_page:pages(name, verified, added_by_techhub), submitter:profiles!events_submitted_by_fkey(display_name, verified)";
 
-const FEED_CARD_SELECT = "id, registration_mode, slug, title, summary, starts_at, auto_approved, added_by_techhub, host_page:pages(id, handle, name, verified, logo_path, added_by_techhub), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified, avatar_url), ends_at, type, subtype, tags, city, mode, price_lkr, cover_path, event_type:event_types(name), event_subtype:event_subtypes!events_subtype_fk(name), event_city:cities(name), comments(id)";
+const FEED_CARD_SELECT = "id, registration_mode, slug, title, summary, starts_at, auto_approved, added_by_techhub, host_page:pages(id, handle, name, verified, logo_path, added_by_techhub), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified, avatar_url), ends_at, type, subtype, tags, city, mode, price_lkr, cover_path, event_type:event_types(name), event_subtype:event_subtypes!events_subtype_fk(name), event_city:cities(name), comments(id), registration_url, details, event_prizes(amount_lkr)";
 /** Cards show "99+" past this; keeps the embedded comment ids small. */
 const CARD_COMMENT_CAP = 100;
 
@@ -489,11 +540,27 @@ async function loadReactionCounts(ids: string[]): Promise<Map<string, { interest
   return counts;
 }
 
-function mapFeedCardRow(row: RawFeedCardRow, counts: Map<string, { interested: number; going: number }>): EventCard {
+const wholeNumber = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null);
+
+/** Cards for the loaded rows, with their reaction counts and key dates. */
+async function toFeedCards(rows: RawFeedCardRow[]): Promise<EventCard[]> {
+  const ids = rows.map((row) => row.id);
+  const [counts, keyDates] = await Promise.all([loadReactionCounts(ids), loadCardKeyDates(ids)]);
+  return rows.map((row) => mapFeedCardRow(row, counts, keyDates.get(row.id) ?? []));
+}
+
+function mapFeedCardRow(row: RawFeedCardRow, counts: Map<string, { interested: number; going: number }>, keyDates: EventKeyDate[]): EventCard {
   const c = counts.get(row.id);
   const now = Date.now();
+  const prizeTotal = (row.event_prizes ?? []).reduce((sum, prize) => sum + (prize.amount_lkr ?? 0), 0);
+  const team = { min: wholeNumber(row.details?.team_size_min), max: wholeNumber(row.details?.team_size_max) };
   return {
     ...mapCardRow(row),
+    renderedAt: now,
+    registrationUrl: isSafeHttpsUrl(row.registration_url) ? row.registration_url : null,
+    timeline: buildTimeline({ startsAt: row.starts_at, endsAt: row.ends_at, details: row.details, keyDates }),
+    prizeTotalLkr: prizeTotal || null,
+    teamSize: team.min || team.max ? team : null,
     registrationMode: row.registration_mode,
     id: row.id,
     summary: row.summary,
@@ -526,12 +593,8 @@ export async function getSearchFeedCards(slugs: string[]): Promise<EventCard[]> 
     .eq("comments.hidden", false).limit(CARD_COMMENT_CAP, { referencedTable: "comments" });
   if (error) throw new Error(error.message);
   const rows = (data ?? []) as unknown as RawFeedCardRow[];
-  const counts = await loadReactionCounts(rows.map((row) => row.id));
-  const bySlug = new Map(rows.map((row) => [row.slug, row]));
-  return slugs.flatMap((slug) => {
-    const row = bySlug.get(slug);
-    return row ? [mapFeedCardRow(row, counts)] : [];
-  });
+  const bySlug = new Map((await toFeedCards(rows)).map((card) => [card.slug, card]));
+  return slugs.flatMap((slug) => bySlug.get(slug) ?? []);
 }
 
 export function mapCardRow(row: RawCardRow): EventSummary {
@@ -691,8 +754,7 @@ export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCu
 
     const rows = (data ?? []) as unknown as (RawFeedCardRow & { engagement_score: number })[];
     const pageRows = rows.slice(0, FEED_PAGE_SIZE);
-    const counts = await loadReactionCounts(pageRows.map((row) => row.id));
-    const events: EventCard[] = pageRows.map((row) => mapFeedCardRow(row, counts));
+    const events = await toFeedCards(pageRows);
     const last = pageRows.at(-1);
     return {
       events,
@@ -733,8 +795,7 @@ export async function getHomeRowEvents(): Promise<EventCard[]> {
       .limit(HOME_ROWS_LIMIT);
     if (error) throw new Error(error.message);
     const rows = (data ?? []) as unknown as RawFeedCardRow[];
-    const counts = await loadReactionCounts(rows.map((row) => row.id));
-    return rows.map((row) => mapFeedCardRow(row, counts));
+    return await toFeedCards(rows);
   } catch (err) {
     console.error("getHomeRowEvents failed:", err);
     if (process.env.NEXT_PHASE === "phase-production-build") return [];
@@ -764,8 +825,7 @@ export async function getRecentlyHeldCards(limit: number): Promise<EventCard[]> 
       .limit(limit);
     if (error) throw new Error(error.message);
     const rows = (data ?? []) as unknown as RawFeedCardRow[];
-    const counts = await loadReactionCounts(rows.map((row) => row.id));
-    return rows.map((row) => mapFeedCardRow(row, counts));
+    return await toFeedCards(rows);
   } catch (err) {
     console.error("getRecentlyHeldCards failed:", err);
     // The section is optional: never fail the page over it.
@@ -790,8 +850,7 @@ export async function getPageUpcomingCards(pageId: string, limit = 12): Promise<
     .limit(limit);
   if (error) throw new Error(`getPageUpcomingCards failed: ${error.code}`);
   const rows = (data ?? []) as unknown as RawFeedCardRow[];
-  const counts = await loadReactionCounts(rows.map((row) => row.id));
-  return rows.map((row) => mapFeedCardRow(row, counts));
+  return await toFeedCards(rows);
 }
 
 export async function listWeekendEvents() {
@@ -860,7 +919,7 @@ export const getPublicEventBySlug = cache(async (slug: string): Promise<EventDet
   if (!data) return null;
 
   const row = data as unknown as RawDetailRow;
-  const [{ subtypeName, topicLabels }, orgs, { data: countsData }, people, schedule, prizes, faqs] = await Promise.all([
+  const [{ subtypeName, topicLabels }, orgs, { data: countsData }, people, schedule, prizes, faqs, keyDates] = await Promise.all([
     resolveLookupLabels(supabase, row),
     loadOrgs(supabase, row.id),
     // FR-RX-3: public counts only, through the aggregate RPC - never the reactions table itself.
@@ -869,6 +928,7 @@ export const getPublicEventBySlug = cache(async (slug: string): Promise<EventDet
     loadSchedule(supabase, row.id),
     loadPrizes(supabase, row.id),
     loadFaqs(supabase, row.id),
+    loadKeyDates(supabase, row.id),
   ]);
   const sections = { performers: performersFromPeople(people), sponsors: sponsorsFromOrgs(orgs) };
   const countsRow = (countsData as { interested: number; going: number }[] | null)?.[0];
@@ -879,7 +939,7 @@ export const getPublicEventBySlug = cache(async (slug: string): Promise<EventDet
   const { data: commentsData } = await supabase.rpc("list_comments", { p_event_id: row.id });
   const comments = ((commentsData ?? []) as RawListCommentsRow[]).map(mapCommentRow);
 
-  return { ...mapDetailRow(row, subtypeName, topicLabels, sections, counts, comments), people, schedule, orgs, prizes, faqs };
+  return { ...mapDetailRow(row, subtypeName, topicLabels, sections, counts, comments), people, schedule, orgs, prizes, faqs, keyDates };
 });
 
 /** The calendar download only needs times, title and location. It never loads event discussion. */
@@ -955,17 +1015,18 @@ export async function getRestrictedEventBySlug(slug: string): Promise<EventDetai
 
   const row = data as unknown as RawDetailRow;
   const publicClient = createPublicClient();
-  const [{ subtypeName, topicLabels }, orgs, people, schedule, prizes, faqs] = await Promise.all([
+  const [{ subtypeName, topicLabels }, orgs, people, schedule, prizes, faqs, keyDates] = await Promise.all([
     resolveLookupLabels(publicClient, row),
     loadOrgs(supabase, row.id),
     loadPeople(supabase, row.id),
     loadSchedule(supabase, row.id),
     loadPrizes(supabase, row.id),
     loadFaqs(supabase, row.id),
+    loadKeyDates(supabase, row.id),
   ]);
   const sections = { performers: performersFromPeople(people), sponsors: sponsorsFromOrgs(orgs) };
   // A preview of a pending/rejected event: reactions and comments only apply once it's approved.
-  return { ...mapDetailRow(row, subtypeName, topicLabels, sections, { interested: 0, going: 0 }, []), people, schedule, orgs, prizes, faqs };
+  return { ...mapDetailRow(row, subtypeName, topicLabels, sections, { interested: 0, going: 0 }, []), people, schedule, orgs, prizes, faqs, keyDates };
 }
 
 /** One event on /calendar: enough for a grid chip and the day panel. */

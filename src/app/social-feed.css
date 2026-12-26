@@ -110,7 +110,8 @@
 .event-action--feed .event-action-status:empty { padding: 0; }
 .event-action--feed > input { position: absolute; inset: auto 0 calc(100% + 3.4rem) auto; width: 12rem; }
 @container event-card (width < 22rem) {
-  .social-card-action > span:not(.social-card-count) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  /* Interested and Going keep their words; the speech bubble is clear without one. */
+  .social-card:not(.social-post) .social-card-comment > span:not(.social-card-count) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 /* The main feed has room for a larger poster and a short introduction. */
@@ -298,7 +299,6 @@
 .social-post .social-card-media:has(> .event-poster) { aspect-ratio: 2 / 1; }
 .social-card-body { display: flex; flex: 1; flex-direction: column; gap: .45rem; padding: 1rem 0 0; }
 .social-card-title { color: var(--color-fg); overflow-wrap: anywhere; text-wrap: balance; font-size: 1.0625rem; font-weight: 500; line-height: 1.25; letter-spacing: -.015em; }
-.social-post .social-card-title { font-size: 1.375rem; line-height: 1.15; letter-spacing: -.028em; }
 .social-card-facts { overflow-wrap: anywhere; font-size: .875rem; line-height: 1.35; font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap; gap: .15rem 1.1rem; color: var(--color-fg-muted); }
 .social-card:not([data-ended]) .social-card-facts time { color: var(--color-fg-body); font-weight: 500; }
 .social-card-facts > span { font-weight: 500; }
@@ -430,8 +430,156 @@
   transition: background-color 200ms var(--ease-out), color 200ms var(--ease-out), transform 300ms var(--ease-out);
 }
 .card-arrow svg { width: 1.25rem; height: 1.25rem; transition: transform 300ms var(--ease-out); }
-.social-card:not(.social-post) .card-arrow { right: .625rem; bottom: .625rem; width: 2.5rem; height: 2.5rem; }
 :is(.social-card, .landing-card):hover .card-arrow { background: #e8c896; color: #14110d; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   :is(.social-card, .landing-card):hover .card-arrow svg { transform: rotate(45deg); }
+}
+
+/* ---- Home feed post (FR-DISC-2) ---------------------------------------------------------- */
+.social-post { gap: 1rem; padding-block: 1.75rem 1.25rem; }
+.social-post .social-card-host { padding: 0; }
+.social-post .social-card-host-meta a:is(:hover, :focus-visible) { color: var(--color-gold-200); text-decoration: underline; text-underline-offset: .25em; }
+.post-head { display: flex; align-items: center; gap: .875rem; }
+.post-head-text { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: .375rem; }
+.social-card.social-post .social-card-title { font-size: 1.5rem; line-height: 1.12; }
+.post-dates { display: flex; flex: none; align-items: center; gap: .5rem; color: var(--color-fg-muted); font-size: .875rem; }
+.post-date {
+  display: flex; width: 3.75rem; flex-direction: column; overflow: hidden; border-radius: .875rem;
+  background: var(--color-surface-2); box-shadow: inset 0 0 0 1px var(--color-line);
+  text-align: center;
+}
+.post-date > span { padding-block: .25rem; background: var(--color-brand-200); color: var(--color-on-brand); font-size: .8125rem; font-weight: 500; line-height: 1.2; }
+.post-date > strong { padding-top: .375rem; color: var(--color-fg); font-size: 1.75rem; font-weight: 500; line-height: 1; letter-spacing: -.03em; }
+.post-date > small { padding: .2rem 0 .5rem; color: var(--color-fg-muted); font-size: .75rem; line-height: 1.2; }
+.post-date-extra { display: none; }
+.social-card[data-ended] .post-date > span { background: var(--color-line-strong); color: var(--color-fg-body); }
+.social-card[data-ended] .post-date > strong { color: var(--color-fg-muted); }
+.post-where, .post-countdown { display: flex; flex-wrap: wrap; gap: .125rem .875rem; color: var(--color-fg-body); font-size: .9375rem; line-height: 1.45; }
+.post-where [data-free] { color: var(--color-gold-200); font-weight: 500; }
+.post-countdown { color: var(--color-fg-muted); line-height: 1.35; }
+.post-countdown strong { color: var(--color-gold-200); font-weight: 500; }
+.social-post-text { color: var(--color-fg-body); font-size: .9375rem; line-height: 1.5; text-wrap: pretty; }
+.post-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1rem; }
+.post-facts dt { color: var(--color-fg-muted); font-size: .8125rem; line-height: 1.4; }
+.post-facts dd { color: var(--color-fg); font-size: 1rem; font-weight: 500; line-height: 1.3; }
+.post-next { display: flex; align-items: flex-start; gap: .625rem; padding: .75rem .875rem; border-radius: .875rem; background: color-mix(in srgb, var(--color-gold-400) 10%, transparent); color: var(--color-fg-body); font-size: .9375rem; line-height: 1.4; }
+.post-next svg { flex: none; width: 1.125rem; height: 1.125rem; margin-top: .1rem; color: var(--color-gold-200); }
+.post-next strong { color: var(--color-fg); font-weight: 500; }
+.post-next time { white-space: nowrap; }
+.social-card:not(.social-post) .post-next { gap: .4rem; padding: 0; background: none; font-size: .8125rem; line-height: 1.35; }
+.social-card:not(.social-post) .post-next svg { width: 1rem; height: 1rem; margin-top: .05rem; }
+/* Phones: the timeline says more than the introduction does. */
+@container event-card (width < 34rem) {
+  .social-post[data-timeline] .social-post-text { display: none; }
+}
+@container event-card (width >= 34rem) {
+  .post-head { gap: 1.25rem; }
+  .post-date { width: 4.5rem; }
+  .post-date > strong { font-size: 2.125rem; }
+  .post-date > small { font-size: .8125rem; }
+  .post-date.post-date-extra { display: flex; }
+  span.post-date-extra { display: inline; }
+  .social-card.social-post .social-card-title { font-size: 1.875rem; line-height: 1.08; }
+  .post-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.post-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.25rem; }
+.post-counts, .post-note { flex: 0 0 100%; color: var(--color-fg-muted); font-size: .875rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+.post-note { color: var(--color-fg-body); }
+.post-note a { color: var(--color-gold-200); text-decoration: underline; text-underline-offset: .2em; overflow-wrap: anywhere; }
+.post-buttons { display: flex; flex: 1 1 20rem; gap: .625rem; }
+.post-btn {
+  display: inline-flex; min-height: 2.75rem; flex: 1 1 0; align-items: center; justify-content: center; gap: .4rem; padding: 0 1rem;
+  border-radius: 999px; font-size: .9375rem; font-weight: 500; line-height: 1.2; white-space: nowrap; cursor: pointer;
+  transition: background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out), color 160ms var(--ease-out), transform var(--dur-press) var(--ease-out);
+}
+.post-btn svg { flex: none; width: 1.05rem; height: 1.05rem; }
+.post-btn:disabled { cursor: default; }
+.post-btn:not(:disabled):active { transform: scale(.96); }
+.post-btn-gold { background: var(--color-brand-200); color: var(--color-on-brand); }
+.post-btn-gold:is(:hover, :focus-visible) { background: var(--color-brand-50); }
+.post-btn-line { box-shadow: inset 0 0 0 1px var(--color-line-strong); color: var(--color-fg); }
+.post-btn-line:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 1px var(--color-fg-muted); background: var(--color-veil); }
+.post-btn-on { background: color-mix(in srgb, var(--color-gold-400) 16%, transparent); box-shadow: inset 0 0 0 1px var(--color-line-gold); color: var(--color-gold-200); }
+.post-quiet { display: flex; flex: 1 1 auto; align-items: center; gap: .25rem 1.25rem; }
+.post-quiet .event-action { margin-inline-start: auto; }
+.social-post .social-card-action { font-size: .875rem; }
+
+@container event-card (width >= 34rem) {
+  .post-buttons { flex: none; }
+  .post-btn { flex: none; padding-inline: 1.375rem; }
+}
+
+/* Grid cards: words next to the icons, wrapping rather than hiding them. */
+.social-card:not(.social-post) .social-card-actions { flex-wrap: wrap; gap: 0 .875rem; }
+.social-card:not(.social-post) .social-card-actions .event-action { margin-inline-start: auto; }
+
+/* ---- Key dates (FR-TYPE-20) -------------------------------------------------------------- */
+.key-dates { --kd-bg: color-mix(in srgb, var(--color-gold-400) 5%, var(--color-bg)); display: flex; min-width: 0; flex-direction: column; gap: .75rem; padding: 1rem; border-radius: 1rem; background: var(--kd-bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-gold-400) 20%, transparent); }
+.key-dates-status { color: var(--color-gold-200); font-size: .875rem; font-weight: 500; line-height: 1.4; }
+.key-dates-status[data-done] { color: var(--color-fg-muted); }
+.key-dates-title { color: var(--color-fg); font-size: 1.25rem; font-weight: 500; line-height: 1.25; letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
+.key-dates-when { color: var(--color-fg-body); font-size: .9375rem; line-height: 1.45; }
+.key-dates-track { position: relative; }
+.key-dates-line { position: absolute; top: calc(1.375rem - 1px); height: 2px; background: color-mix(in srgb, var(--color-gold-400) 32%, var(--kd-bg)); }
+.key-dates-line-done { background: var(--color-brand-400); }
+.key-dates-dots { position: relative; display: grid; }
+.key-dates-dot { display: flex; min-width: 0; height: 2.75rem; align-items: center; justify-content: center; color: var(--color-on-brand); cursor: pointer; }
+.key-dates-dot i { display: flex; width: 1.125rem; height: 1.125rem; align-items: center; justify-content: center; border-radius: 50%; background: var(--color-brand-400); transition: transform 150ms var(--ease-out), box-shadow 150ms var(--ease-out); }
+.key-dates-dot svg { width: .75rem; height: .75rem; }
+.key-dates-dot[data-state="next"] i { width: 1.5rem; height: 1.5rem; border: 6px solid var(--color-brand-200); background: var(--kd-bg); }
+.key-dates-dot[data-state="todo"] i { border: 2px solid color-mix(in srgb, var(--color-gold-400) 65%, var(--kd-bg)); background: var(--kd-bg); }
+.key-dates-dot[aria-pressed="true"] i { box-shadow: 0 0 0 3px var(--kd-bg), 0 0 0 5px var(--color-brand-200); }
+:root[data-theme="light"] :is(.key-dates-dot[data-state="next"] i) { border-color: var(--color-brand-600); }
+:root[data-theme="light"] :is(.key-dates-dot[aria-pressed="true"] i) { box-shadow: 0 0 0 3px var(--kd-bg), 0 0 0 5px var(--color-brand-600); }
+@media (hover: hover) { .key-dates-dot:hover i { transform: scale(1.15); } }
+.key-dates-ends { position: relative; display: flex; justify-content: space-between; color: var(--color-fg-muted); font-size: .8125rem; line-height: 1.3; }
+.key-dates-today { position: absolute; transform: translateX(-50%); color: var(--color-gold-200); font-weight: 500; }
+.key-dates-lists { container-type: inline-size; display: grid; gap: .5rem; }
+.key-dates-list > p { padding-top: .25rem; color: var(--color-gold-200); font-size: .875rem; font-weight: 500; }
+.key-dates-list li { display: grid; min-height: 2.5rem; grid-template-columns: 1.125rem minmax(0, 1fr); align-items: center; gap: 0 .75rem; padding-block: .4rem; color: var(--color-fg); font-size: .9375rem; line-height: 1.35; }
+.key-dates-list svg { width: 1.125rem; height: 1.125rem; grid-row: span 2; color: var(--color-gold-200); }
+.key-dates-list time { color: var(--color-gold-200); font-size: .8125rem; }
+.key-dates-list span { font-weight: 500; overflow-wrap: anywhere; }
+.key-dates-list[data-done] :is(p, li, svg, time) { color: var(--color-fg-muted); }
+.key-dates-toggle { min-height: 2.75rem; align-self: flex-start; margin-block: -.375rem -.625rem; color: var(--color-gold-200); font-size: .875rem; font-weight: 500; cursor: pointer; }
+.key-dates-toggle:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .25em; }
+@container event-card (width >= 34rem) {
+  .key-dates-title { font-size: 1.375rem; }
+  .key-dates-lists { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; }
+}
+.event-detail-key-dates { display: flex; flex-direction: column; gap: 1rem; }
+.event-detail-key-dates > h2 { color: var(--color-fg); font-size: 1.125rem; font-weight: 500; }
+@media (width >= 48rem) { .event-detail-key-dates .key-dates-lists { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; } }
+.registration-state { color: var(--color-fg); font-weight: 500; }
+
+/* Key dates in the organizer forms (FR-TYPE-19). */
+.key-dates-editor { display: flex; min-width: 0; flex-direction: column; gap: .75rem; padding: 1rem; border: 1px solid var(--color-line); border-radius: .75rem; }
+.key-dates-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 2.75rem; align-items: end; gap: .5rem; padding-bottom: .75rem; border-bottom: 1px solid var(--color-line-soft); }
+.key-dates-row label { display: flex; min-width: 0; flex-direction: column; gap: .3rem; color: var(--color-fg-muted); font-size: .8125rem; }
+.key-dates-row .input { min-width: 0; width: 100%; height: 2.875rem; }
+.key-dates-what { grid-column: 1 / 3; }
+/* Phones: date and time share the whole row, so "01/05/2027" is never cut off by its picker icon. */
+.key-dates-inputs { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: .5rem; }
+.key-dates-inputs .input { padding-inline: .625rem; }
+.key-dates-row .key-dates-remove { grid-column: 3; grid-row: 1; }
+.key-dates-remove { display: inline-flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; border-radius: .6rem; color: var(--color-fg-muted); cursor: pointer; }
+.key-dates-remove:is(:hover, :focus-visible) { background: var(--color-veil); color: var(--color-danger); }
+.key-dates-remove svg { width: 1.125rem; height: 1.125rem; }
+.key-dates-fixed { grid-column: 1 / 3; color: var(--color-fg-muted); font-size: .875rem; line-height: 1.4; }
+.key-dates-fixed span { display: block; color: var(--color-fg); }
+.key-dates-note { grid-column: 1 / -1; color: var(--color-fg-muted); font-size: .75rem; }
+.key-dates-add { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; color: var(--color-fg-muted); font-size: .8125rem; }
+.key-dates-add .chip { min-height: 2.5rem; cursor: pointer; }
+.key-dates-preview { display: flex; flex-direction: column; gap: .5rem; }
+@media (width >= 48rem) {
+  .key-dates-row { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, .8fr) 2.75rem; }
+  .key-dates-what { grid-column: 1; }
+  .key-dates-inputs { grid-column: 2 / 4; }
+  .key-dates-row .key-dates-remove { grid-column: 4; }
+  .key-dates-fixed { grid-column: 2 / 4; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .key-dates-dot i, .post-btn { transition-property: background-color, box-shadow, color; }
+  .key-dates-dot:hover i, .post-btn:active { transform: none; }
 }

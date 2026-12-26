@@ -51,5 +51,6 @@ export {
 export { ReportEventButton } from "./report-button";
 export { ReactionButtons } from "./reaction-buttons";
 export { CardReactions } from "./card-reactions";
+export { useReaction } from "./use-reaction";
 export { CommentSection } from "./comment-section";
 export { RemoveReactionButton } from "./remove-reaction-button";

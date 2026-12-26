@@ -2,6 +2,7 @@ import { z } from "zod";
 import { postgresId } from "@/lib/postgres-id";
 import { validateEventDetails } from "./details-schema";
 import { crossFieldIssues, eventFields, httpsUrl, isoDateTime } from "./field-rules";
+import { KEY_DATE_KINDS, MAX_KEY_DATES } from "./key-dates";
 
 const uuidOrNull = z.uuid().nullable().optional();
 const storagePath = z
@@ -63,6 +64,45 @@ const faqSchema = z.object({
   answer: z.string().trim().max(1000, "must be 1000 characters or fewer").optional().or(z.literal("")),
 });
 
+/** FR-TYPE-18. The DB has the same limits, and sets the main event's date itself. */
+const keyDateSchema = z.object({
+  id: clientKey,
+  kind: z.enum(KEY_DATE_KINDS),
+  title: z
+    .string()
+    .trim()
+    .min(1, "required")
+    .max(60, "must be 60 characters or fewer")
+    .refine((v) => !/(?:https?:\/\/|javascript:|www\.)/i.test(v), "links are not allowed"),
+  at: isoDateTime(),
+  has_time: z.boolean(),
+});
+const keyDatesSchema = z
+  .array(keyDateSchema)
+  .max(MAX_KEY_DATES)
+  .refine((rows) => {
+    const single = rows.map((r) => r.kind).filter((k) => k !== "deadline" && k !== "other");
+    return new Set(single).size === single.length;
+  }, "at most one of each registration date and one main event")
+  .optional();
+
+const YEAR_MS = 365 * 86_400_000;
+function addKeyDateRangeIssues(
+  d: { starts_at?: string; ends_at?: string; key_dates?: KeyDateInput[] },
+  ctx: z.RefinementCtx,
+): void {
+  if (!d.starts_at || !d.ends_at) return;
+  const min = Date.parse(d.starts_at) - YEAR_MS;
+  const max = Date.parse(d.ends_at) + YEAR_MS;
+  d.key_dates?.forEach((row, i) => {
+    const at = Date.parse(row.at);
+    if (at < min || at > max) {
+      ctx.addIssue({ code: "custom", path: ["key_dates", i, "at"], message: "must be within a year of the event" });
+    }
+  });
+}
+
+export type KeyDateInput = z.infer<typeof keyDateSchema>;
 export type PersonInput = z.infer<typeof personSchema>;
 export type ScheduleItemInput = z.infer<typeof scheduleItemSchema>;
 export type OrgInput = z.infer<typeof orgSchema>;
@@ -103,6 +143,7 @@ export const submitEventSchema = z
     orgs: z.array(orgSchema).max(100).optional(),
     prizes: z.array(prizeSchema).max(20).optional(),
     faqs: z.array(faqSchema).max(30).optional(),
+    key_dates: keyDatesSchema,
   })
   .superRefine((d, ctx) => {
     // On a new event an omitted field is empty, so every cross-field rule applies.
@@ -115,6 +156,7 @@ export const submitEventSchema = z
       },
       ctx,
     );
+    addKeyDateRangeIssues(d, ctx);
     if (d.details !== undefined) {
       const check = validateEventDetails(d.type, d.subtype, d.details);
       if (!check.ok) {
@@ -154,9 +196,11 @@ export const editEventSchema = z
     orgs: z.array(orgSchema).max(100).optional(),
     prizes: z.array(prizeSchema).max(20).optional(),
     faqs: z.array(faqSchema).max(30).optional(),
+    key_dates: keyDatesSchema,
   })
   .superRefine((d, ctx) => {
     addCrossFieldIssues(d, ctx);
+    addKeyDateRangeIssues(d, ctx);
     if (d.people) {
       d.people.forEach((p, i) => {
         if (!p.consent) {
