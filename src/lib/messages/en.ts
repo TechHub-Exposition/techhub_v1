@@ -159,6 +159,7 @@ export const messages = {
     title: "Me",
     viewProfile: "View public profile",
     profileTab: "Profile",
+    saved: "Saved events",
     mySubmissions: "My submissions",
     myPages: "My pages",
     notifications: "Notifications",
@@ -166,6 +167,18 @@ export const messages = {
     dangerZone: "Delete account",
     dangerZoneBody: "Permanently delete your Techhub account and your personal data.",
     deleteAccount: "Delete account…",
+  },
+  // FR-RX-6: the private list of events the user marked Interested or Going.
+  savedEvents: {
+    title: "Saved events",
+    intro: "Events you marked Interested or Going. Only you can see this list.",
+    upcoming: "Upcoming",
+    past: "Past",
+    canceled: "Canceled",
+    empty: "You haven’t saved any events yet.",
+    emptyHelp: "Choose Interested or Going on any event and it will show up here.",
+    noUpcoming: "None of your saved events are coming up.",
+    browse: "Browse upcoming events",
   },
   // FR-LEGAL-3
   deleteAccount: {
@@ -272,7 +285,16 @@ export const messages = {
   // sections, and per-type "details" fields (e.g. team size), are T1.5 - not rendered here yet.
   submit: {
     steps: ["Event essentials", "Date and location", "Participation", "Event details", "Review and submit"],
-    optionalExtras: "Photo album and tags (optional)",
+    moreDetails: "Add more details (optional)",
+    moreDetailsHelp: (sections: string[]) => `${sections.join(", ")}. You can also add these later.`,
+    moreDetailsExtras: "photo album, social links and tags",
+    draftHeading: "You have an unfinished event",
+    draftSaved: (title: string, when: string) => `${title}, last edited ${when}. It’s kept only in this browser, for 7 days.`,
+    draftUntitled: "Untitled event",
+    draftContinue: "Continue",
+    draftDiscard: "Discard",
+    draftAutosave: "Your entries are kept in this browser until you submit.",
+    draftUploadsDropped: "Your images were removed because the draft is more than a day old. Please add them again.",
     missingDetail: "Not entered",
     reviewHelp: "Check the date, price and registration details before submitting.",
     heading: "Share your event",
@@ -421,9 +443,9 @@ export const messages = {
     detailYes: "Yes",
     detailNo: "No",
     hackathonDetailsHelp:
-      "Prizes, Organizations and FAQ/rules are not yet available. Put that information in the full description for now.",
+      "Add the submission deadline, team size, prizes, rules and schedule here. Entrants look for these first.",
     careerFairDetailsHelp:
-      "Companies, Schedule and FAQ are not yet fully structured. Put additional details in the full description for now.",
+      "Add the companies taking part, the schedule and common questions here.",
     typeSwitchWarning: "Switching type will remove People/Schedule entries it doesn't use. Continue?",
     originalContentWarning:
       "Write the summary in your own words - please don't paste it from your event page or poster.",
@@ -663,6 +685,7 @@ export const messages = {
     monthCount: (count: number) => (count === 0 ? "No events this month yet." : `${count} ${count === 1 ? "event" : "events"} this month`),
     more: (count: number) => `+${count} more`,
     dayEmpty: "Nothing on this day.",
+    nextEvent: "Next event",
     browseExplore: "Browse Explore",
   },
   explore: {
@@ -1024,13 +1047,17 @@ export const messages = {
     noResults: "No results found",
     noEvents: "No upcoming events yet",
     tryDifferent: "Try a different search or clear your filters.",
-    checkBack: "Check back soon for upcoming events.",
+    checkBack: "Follow pages to hear about their next event, or look at what was held recently.",
+    includePast: "Include past events",
+    allUpcoming: "See all upcoming events",
+    calendar: "Open the calendar",
+    pages: "Find pages to follow",
     clear: "Clear filters",
   },
   /** Optional social media links on events (submit/edit forms and the event page). */
   eventSocial: {
     heading: "Social media links",
-    help: "Optional. Shown on the event page under the Visit button. https:// links only.",
+    help: "Optional. Shown on the event page. https:// links only.",
     networks: {
       linkedin: "LinkedIn",
       facebook: "Facebook",
@@ -1065,8 +1092,10 @@ export const messages = {
     capacityLabel: "Capacity",
     institutionLabel: "Host institution",
     hostedBy: "Hosted by",
-    outboundNote: "Register on the organizer’s website. Marking “Going” doesn’t register you.",
     visit: "Visit",
+    register: "Register",
+    registerNote: (domain: string) => `Opens ${domain}. Marking “Going” doesn’t register you.`,
+    registerLabel: (domain: string) => `Register on ${domain} (opens in a new tab)`,
     freeNoRegistration: "Free entry, no registration",
     aboutHeading: "About this event",
     orgsHeading: "Organizations",
@@ -1108,6 +1137,11 @@ export const messages = {
     registrationLink: "View registration",
     interested: "Interested",
     going: "Going",
+    savedNotice: "Saved to your account.",
+    viewSaved: "View saved events",
+    remove: "Remove",
+    removing: "Removing…",
+    removeLabel: (title: string) => `Remove ${title} from your saved events`,
     closed: "This event is no longer open for reactions.",
     interestedCount: "interested",
     goingCount: "going",
@@ -1612,6 +1646,10 @@ export const messages = {
           {
             q: "How are events and pages ordered?",
             a: "Upcoming events with the most people Interested or Going come first. If two are level, the one with more people commenting goes first, then the one that starts sooner. Each person counts once, and comments from the event's own team don't count. Pages are ordered by followers. Search results and the calendar stay in date order.",
+          },
+          {
+            q: "Where do I find events I marked Interested or Going?",
+            a: "Open the menu on your profile picture and choose Saved events. Only you can see that list. Marking an event doesn't register you for it.",
           },
           {
             q: "Can I add an event to my calendar?",

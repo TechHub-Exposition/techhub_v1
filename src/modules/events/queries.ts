@@ -1027,6 +1027,16 @@ export async function getCalendarEvents(range: { start: string; end: string }): 
   }
 }
 
+/** The next event to start, for a calendar that opens on an empty day. Optional: null on failure. */
+export async function getNextCalendarEvent(now: Date) {
+  const { data, error } = await createPublicClient().from("events").select("slug, title, starts_at")
+    .eq("status", "approved").is("cancelled_at", null).is("removed_at", null)
+    .gt("starts_at", now.toISOString())
+    .order("starts_at").order("slug").limit(1).maybeSingle();
+  if (error) console.error("getNextCalendarEvent failed", error.code);
+  return data;
+}
+
 /** Only fetch timestamps for the year overview. The public API caps each page at 100 rows. */
 export async function getCalendarCounts(year: number): Promise<Record<string, number> | null> {
   const start = monthRange({ year, month: 1 }).start;

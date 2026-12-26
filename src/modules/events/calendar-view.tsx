@@ -2,12 +2,12 @@ import Link from "next/link";
 import { messages } from "@/lib/messages/en";
 import { CalendarBoard, type CalendarDayItem } from "./calendar-board";
 import { addMonths, buildMonthGrid, currentSltMonth, isMonthInWindow, monthParam, monthRange, sltDayKey, type CalendarMonth } from "./calendar-month";
-import { formatEventTime } from "./format";
+import { formatEventDate, formatEventTime } from "./format";
 import { eventPath } from "./paths";
-import { getCalendarCounts, getCalendarEvents } from "./queries";
+import { getCalendarCounts, getCalendarEvents, getNextCalendarEvent } from "./queries";
 
 const L = messages.calendar;
-const monthTitle = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+const monthTitle = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
 export function calendarPath(target: CalendarMonth): string {
   return `/calendar/${monthParam(target)}`;
@@ -35,6 +35,8 @@ export async function CalendarMonthView({ month }: { month?: CalendarMonth }) {
   const todayKey = sltDayKey(now);
   const inMonth = (key: string) => cells.some((c) => c.inMonth && c.key === key);
   const initialKey = inMonth(todayKey) ? todayKey : Object.keys(days)[0] ?? cells.find((c) => c.inMonth)!.key;
+  // Today is usually empty: point at what comes next. One small read, only when it is needed.
+  const upNext = initialKey === todayKey && !days[todayKey] ? await getNextCalendarEvent(now) : null;
   const prev = addMonths(target, -1);
   const next = addMonths(target, 1);
   const title = monthTitle.format(new Date(Date.UTC(target.year, target.month - 1, 1)));
@@ -52,7 +54,8 @@ export async function CalendarMonthView({ month }: { month?: CalendarMonth }) {
         </div>
         <p className="cal-count">{L.monthCount(events.length)}</p>
       </header>
-      <CalendarBoard key={monthParam(target)} counts={counts} current={current} target={target} cells={cells} days={days} todayKey={todayKey} initialKey={initialKey} />
+      <CalendarBoard key={monthParam(target)} counts={counts} current={current} target={target} cells={cells} days={days} todayKey={todayKey} initialKey={initialKey}
+        nextEvent={upNext ? { href: eventPath(upNext.slug), title: upNext.title, startsAt: upNext.starts_at, when: formatEventDate(upNext.starts_at) } : undefined} />
     </div>
   );
 }

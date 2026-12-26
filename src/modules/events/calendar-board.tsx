@@ -11,7 +11,7 @@ export type CalendarDayItem = { slug: string; href: string; title: string; time:
 const L = messages.calendar;
 const CHIPS_PER_DAY = 2;
 
-const dayTitle = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const dayTitle = new Intl.DateTimeFormat("en-US", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
 function subscribeDay(listener: () => void) {
   window.addEventListener("hashchange", listener);
@@ -26,7 +26,7 @@ function readDay() {
  * Month grid plus the selected day's events. The server passes everything for the month, so picking
  * a day needs no request. Chips are real links (crawlable); the day button sits underneath them.
  */
-export function CalendarBoard({ cells, days, todayKey, initialKey, counts, current, target }: {
+export function CalendarBoard({ cells, days, todayKey, initialKey, counts, current, target, nextEvent }: {
   counts: Record<string, number> | null;
   current: CalendarMonth;
   target: CalendarMonth;
@@ -34,6 +34,8 @@ export function CalendarBoard({ cells, days, todayKey, initialKey, counts, curre
   days: Record<string, CalendarDayItem[]>;
   todayKey: string;
   initialKey: string;
+  /** Shown when the opening day is empty, so the calendar never opens on nothing. */
+  nextEvent?: { href: string; title: string; startsAt: string; when: string };
 }) {
   const linkedDay = useSyncExternalStore(subscribeDay, readDay, () => "");
   const [choice, setChoice] = useState<{ day: string; hash: string }>();
@@ -43,11 +45,13 @@ export function CalendarBoard({ cells, days, todayKey, initialKey, counts, curre
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!choice && linkedDay !== selected) return;
-    if (!window.matchMedia("(max-width: 47.99rem)").matches) return;
     const node = panel.current;
     if (!node) return;
     const rect = node.getBoundingClientRect();
-    if (rect.top >= 64 && rect.bottom <= window.innerHeight - 80) return;
+    const phone = window.matchMedia("(max-width: 47.99rem)").matches;
+    // Phones need the whole panel in view. Wider screens only when it is out of sight, which
+    // happens after picking a day in the year overview below the month.
+    if (phone ? rect.top >= 64 && rect.bottom <= window.innerHeight - 80 : rect.top < window.innerHeight - 160 && rect.bottom > 160) return;
     node.focus({ preventScroll: true });
     node.scrollIntoView({
       block: "start",
@@ -57,10 +61,6 @@ export function CalendarBoard({ cells, days, todayKey, initialKey, counts, curre
   const items = days[selected] ?? [];
   return (
     <>
-    {counts && (
-      <CalendarYear target={target} current={current} counts={counts} selected={selected}
-        todayKey={todayKey} onSelect={setSelected} />
-    )}
     <div className="cal-layout">
       <div className="cal-grid-wrap">
         <div className="cal-weekdays" aria-hidden="true">
@@ -95,7 +95,16 @@ export function CalendarBoard({ cells, days, todayKey, initialKey, counts, curre
         <p className="cal-day-kicker">{selected === todayKey ? L.today : selected < todayKey ? L.past : L.selectedDay}</p>
         <h2 id="cal-day-heading">{dayTitle.format(new Date(`${selected}T00:00:00Z`))}</h2>
         {items.length === 0 ? (
+          <>
           <p className="cal-day-empty">{L.dayEmpty} <Link href="/explore" prefetch={false}>{L.browseExplore} <span aria-hidden="true">→</span></Link></p>
+          {nextEvent && selected === initialKey && (
+            <div className="cal-next">
+              <p>{L.nextEvent}</p>
+              <Link href={nextEvent.href} prefetch={false}>{nextEvent.title}</Link>
+              <time dateTime={nextEvent.startsAt}>{nextEvent.when}</time>
+            </div>
+          )}
+          </>
         ) : (
           <ul className="cal-day-list">
             {items.map((e) => (
@@ -111,6 +120,11 @@ export function CalendarBoard({ cells, days, todayKey, initialKey, counts, curre
         )}
       </section>
     </div>
+    {/* After the month: most of the year is empty, and people come for what is on next. */}
+    {counts && (
+      <CalendarYear target={target} current={current} counts={counts} selected={selected}
+        todayKey={todayKey} onSelect={setSelected} />
+    )}
     </>
   );
 }

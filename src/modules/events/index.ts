@@ -96,3 +96,6 @@ export { landingEventsOf, landingSitemapEntries, landingSitemapFiles } from "./s
 export { listLandingIntroWords, listSitemapEvents } from "./sitemap-queries";
 
 export { PAGES_SITEMAP_NAME, pageSitemapEntries } from "./sitemap-pages";
+
+export { listMySavedEvents, type SavedEvents } from "./saved-queries";
+export { SavedEventList, type SavedEvent } from "./saved-events";

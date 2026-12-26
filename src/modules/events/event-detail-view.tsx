@@ -37,10 +37,13 @@ function RegistrationButton({
   registrationMode,
   registrationUrl,
   className,
+  past = false,
 }: {
   registrationMode: "url" | "none";
   registrationUrl: string | null;
   className?: string;
+  /** The event is over: the site is still worth a visit, but there is nothing to register for. */
+  past?: boolean;
 }) {
   if (registrationMode === "url" && isSafeHttpsUrl(registrationUrl)) {
     const domain = getHostname(registrationUrl);
@@ -50,8 +53,9 @@ function RegistrationButton({
         target="_blank"
         rel="noopener noreferrer nofollow ugc"
         className={className ?? "btn-solid"}
+        aria-label={past ? undefined : messages.eventDetail.registerLabel(domain)}
       >
-        {messages.eventDetail.visit} {domain}
+        {past ? `${messages.eventDetail.visit} ${domain}` : messages.eventDetail.register}
       </a>
     );
   }
@@ -82,6 +86,7 @@ export function EventDetailView({
   series?: EventSeriesLink | null;
 }) {
   const env = publicEnv();
+  const cityName = event.cityName ?? event.city;
   const overviewDate = ongoing
     ? `${messages.eventCard.ongoing} · ${messages.eventCard.ends} ${formatEventDateTimeSlt(event.endsAt)}`
     : formatEventDateTimeSlt(event.startsAt);
@@ -90,7 +95,7 @@ export function EventDetailView({
   const pastWebsite = ended && !event.cancelledAt && event.registrationMode === "url" ? endedEventWebsite(event.registrationUrl) : null;
   const siteUrl = env.NEXT_PUBLIC_SITE_URL;
   const mapUrl =
-    event.mode === "online" ? null : buildMapUrl(event.venueName, event.address, event.city);
+    event.mode === "online" ? null : buildMapUrl(event.venueName, event.address, cityName);
   const coverUrl = event.coverPath
     ? `${env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${event.coverPath}`
     : null;
@@ -124,7 +129,7 @@ export function EventDetailView({
     mode: event.mode,
     venueName: event.venueName,
     address: event.address,
-    city: event.city,
+    city: cityName,
     priceLkr: event.priceLkr,
     cancelledAt: event.cancelledAt,
     previousStartsAt: event.previousStartsAt,
@@ -159,7 +164,7 @@ export function EventDetailView({
       mode: event.mode,
       venueName: event.venueName,
       address: event.address,
-      city: event.cityName ?? event.city,
+      city: cityName,
     }),
     url: canonicalEventUrl,
   });
@@ -219,12 +224,6 @@ export function EventDetailView({
             {hostAction ? <div className="event-detail-host-action">{hostAction}</div> : null}
           </div>
         ) : null}
-        {event.addedByTechhub ? (
-          <p className="text-sm text-fg-muted" data-testid="added-by-techhub-note">
-            {messages.addedByTechhub.eventNote}{" "}
-            <Link href="/contact" className="underline hover:text-fg">{messages.addedByTechhub.claimLink}</Link>
-          </p>
-        ) : null}
         {series ? (
           <Link href={`/p/${series.handle}`} className="event-detail-series">
             {messages.series.partOf(series.name, series.editions)}
@@ -236,11 +235,9 @@ export function EventDetailView({
             <FactIcon name="date" />
             {overviewDate}
           </time>
-          <span><FactIcon name="location" />{event.mode === "online" ? messages.eventDetail.formats.online : event.venueName || event.city || messages.eventDetail.formats[event.mode]}</span>
+          <span><FactIcon name="location" />{event.mode === "online" ? messages.eventDetail.formats.online : event.venueName || cityName || messages.eventDetail.formats[event.mode]}</span>
           {event.priceLkr !== null && <span><FactIcon name="price" />{event.priceLkr ? `LKR ${event.priceLkr.toLocaleString("en-LK")}` : messages.eventDetail.freePrice}</span>}
         </div>
-        <p className="text-base text-fg-muted">{event.summary}</p>
-
         {!event.cancelledAt && typeof deadline === "string" && Number.isFinite(Date.parse(deadline)) && (
           <p className="text-sm text-fg">
             <strong>{messages.eventDetail.entryDeadline}</strong>{" · "}
@@ -252,25 +249,31 @@ export function EventDetailView({
         {headerCta ? (
           <div id="registration" className="event-detail-cta scroll-mt-24">
             <RegistrationButton registrationMode={event.registrationMode} registrationUrl={event.registrationUrl} className="btn-solid event-detail-cta-btn" />
-            <span className="event-detail-cta-note">{messages.eventDetail.outboundNote}</span>
+            <span className="event-detail-cta-note">{messages.eventDetail.registerNote(getHostname(event.registrationUrl ?? ""))}</span>
           </div>
         ) : null}
 
         {/* After the event the site still has photos, winners and the next edition, so keep the link. */}
         {pastWebsite ? (
           <div className="event-detail-cta">
-            <RegistrationButton registrationMode="url" registrationUrl={pastWebsite} className="btn-solid event-detail-cta-btn" />
+            <RegistrationButton registrationMode="url" registrationUrl={pastWebsite} past className="btn-solid event-detail-cta-btn" />
           </div>
         ) : null}
-
-        {/* Optional organiser social links, under the Visit button (or alone when there is none). */}
-        <EventSocialLinksRow links={event.socialLinks} />
 
         {/* FR-RX-1, FR-RX-2: Interested/Going, only for the publicly live event */}
         {event.status === "approved" && !event.cancelledAt && !ended ? (
           <div className="event-detail-reactions">
             <ReactionButtons externalRegistration={headerCta} eventId={event.id} interestedCount={event.interestedCount} goingCount={event.goingCount} />
           </div>
+        ) : null}
+
+        <p className="text-base text-fg-muted">{event.summary}</p>
+        <EventSocialLinksRow links={event.socialLinks} />
+        {event.addedByTechhub ? (
+          <p className="event-detail-added-note" data-testid="added-by-techhub-note">
+            {messages.addedByTechhub.eventNote}{" "}
+            <Link href="/contact" className="underline hover:text-fg">{messages.addedByTechhub.claimLink}</Link>
+          </p>
         ) : null}
         <div className="event-detail-chips flex flex-wrap items-center gap-2 text-xs">
           <span className="rounded-full bg-gold-400/15 px-2.5 py-0.5 font-medium text-gold-200">
@@ -341,7 +344,7 @@ export function EventDetailView({
             )
           ) : (
             <div className="mt-1 flex flex-wrap items-baseline gap-x-3 text-sm text-fg">
-              <p>{[event.venueName, event.address, event.city].filter(Boolean).join(", ")}</p>
+              <p>{[event.venueName, event.address, cityName].filter(Boolean).join(", ")}</p>
               {mapUrl ? (
                 <a
                   href={mapUrl}

@@ -38,7 +38,7 @@
   gap: .35rem 1.25rem;
 }
 
-.feed-heading h2 {
+.feed-heading h1 {
   color: var(--color-gold-50);
   font-size: clamp(1.95rem, 4.1vw, 3.5rem);
   line-height: 1.02;

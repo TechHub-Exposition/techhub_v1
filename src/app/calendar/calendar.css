@@ -106,3 +106,6 @@ span.cal-day { cursor: default; }
     line-height: 1.05;
     letter-spacing: -.035em;
   }
+.cal-next { display: grid; gap: .2rem; padding-top: .75rem; border-top: 1px solid var(--color-line-soft); color: var(--color-fg-muted); font-size: .8125rem; }
+.cal-next a { color: var(--color-fg); font-size: 1rem; font-weight: 500; overflow-wrap: anywhere; }
+.cal-next a:is(:hover, :focus-visible) { color: var(--color-gold-200); text-decoration: underline; }

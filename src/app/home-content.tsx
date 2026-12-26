@@ -39,7 +39,8 @@ export async function HomeContent({ feed }: { feed?: Parameters<typeof UpcomingF
       {/* FR-SEO-13: every indexable type hub plus the top cities and topics, one click from home */}
       <BrowseLinks home />
 
-      <section className="home-close" aria-labelledby="home-submit">
+      {/* `/` already has the submit prompt in its feed, and the footer repeats the link everywhere. */}
+      {feed && <section className="home-close" aria-labelledby="home-submit">
         <div>
           <h2 id="home-submit">{messages.home.hostingHeading}</h2>
           <p>{messages.home.submitPrompt}</p>
@@ -48,7 +49,7 @@ export async function HomeContent({ feed }: { feed?: Parameters<typeof UpcomingF
           <LoginRequiredLink href="/submit" className="btn-solid">{messages.nav.submit}</LoginRequiredLink>
           <Link href="/guidelines" className="home-secondary">{messages.legal.footerGuidelines}</Link>
         </div>
-      </section>
+      </section>}
 
       <p hidden data-testid="rendered-at">
         {messages.home.renderedAt} {renderedAt}

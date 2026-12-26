@@ -156,9 +156,12 @@
 .event-empty-state { display: flex; min-height: 16rem; flex-direction: column; align-items: center; justify-content: center; gap: .75rem; padding: 2.5rem 1.5rem; border: 1px solid var(--color-line); border-radius: 1.25rem; background: var(--color-surface); text-align: center; }
 .event-empty-state h2 { color: var(--color-fg); font-size: 1.35rem; font-weight: 500; line-height: 1.2; }
 .event-empty-state p { max-width: 32ch; color: var(--color-fg-muted); line-height: 1.5; }
-.event-empty-state a { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; margin-top: .5rem; padding: .65rem 1.25rem; border-radius: 999px; background: var(--color-fg); color: var(--color-bg); font-size: .875rem; font-weight: 500; }
-.event-empty-state a:hover { opacity: .8; }
+.event-empty-state > a { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; margin-top: .5rem; padding: .65rem 1.25rem; border-radius: 999px; background: var(--color-fg); color: var(--color-bg); font-size: .875rem; font-weight: 500; }
+.event-empty-state > a:hover { opacity: .8; }
 .event-empty-state a:focus-visible { outline: 2px solid var(--color-gold-400); outline-offset: 3px; }
+.event-empty-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5rem; }
+.event-empty-links a { display: inline-flex; min-height: 44px; align-items: center; color: var(--color-gold-200); font-size: .875rem; font-weight: 500; }
+.event-empty-links a:hover { text-decoration: underline; text-underline-offset: .25em; }
 
 /* Match action buttons to the hero's pill without changing their colors or motion. */
 :is(.btn-primary, .btn-secondary, .btn-solid, .btn-danger) {

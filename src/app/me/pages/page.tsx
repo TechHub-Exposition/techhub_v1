@@ -53,11 +53,11 @@ export default async function MyPagesPage() {
         <ul className="flex flex-col gap-2">
           {pages.map((p) => (
             <li key={p.id} className="card flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <Link href={p.status === "approved" ? `/p/${p.handle}` : `/me/pages/${p.handle}`} prefetch={false} className="font-semibold text-fg">
                   {p.name}
                 </Link>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className={statusClass[p.status]}>{statusLabel[p.status]}</span>
                   {/* FR-ORG-3: owners and page admins post events under an approved page. */}
                   {p.status === "approved" ? (

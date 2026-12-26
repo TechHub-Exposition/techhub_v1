@@ -30,14 +30,16 @@ export function ReactionButtons({
 }) {
   const { loggedIn, mine, counts, pending, toggle, signIn, error } = useReaction(eventId, interestedCount, goingCount);
   if (loggedIn === undefined) return null;
+  // A zero count reads as "nobody wants this": show the number once there is one.
+  const label = (kind: ReactionKind) => (counts[kind] > 0 ? `${m[kind]} (${counts[kind]})` : m[kind]);
 
   if (!loggedIn) {
     const target = safeNextPath(window.location.pathname + window.location.search);
     return (
       <div className="flex flex-wrap gap-3">
         {REACTION_KINDS.map((kind) => (
-          <Link key={kind} onClick={(event) => { event.preventDefault(); signIn(kind); }} href={`/login?next=${encodeURIComponent(target)}`} className={variant === "icons" ? "event-reaction-icon" : "btn-secondary text-sm"} aria-label={`${m[kind]} (${counts[kind]})`} title={m[kind]}>
-            {variant === "icons" ? <><ReactionIcon kind={kind} /><span>{counts[kind]}</span></> : <>{m[kind]} ({counts[kind]})</>}
+          <Link key={kind} onClick={(event) => { event.preventDefault(); signIn(kind); }} href={`/login?next=${encodeURIComponent(target)}`} className={variant === "icons" ? "event-reaction-icon" : "btn-secondary text-sm"} aria-label={label(kind)} title={m[kind]}>
+            {variant === "icons" ? <><ReactionIcon kind={kind} />{counts[kind] > 0 && <span>{counts[kind]}</span>}</> : label(kind)}
           </Link>
         ))}
       </div>
@@ -53,15 +55,18 @@ export function ReactionButtons({
           onClick={() => toggle(kind)}
           disabled={pending}
           aria-pressed={mine === kind}
-          aria-label={`${m[kind]} (${counts[kind]})`}
+          aria-label={label(kind)}
           title={m[kind]}
           className={variant === "icons" ? "event-reaction-icon" : mine === kind ? "btn-solid text-sm" : "btn-secondary text-sm"}
         >
-          {variant === "icons" ? <><ReactionIcon kind={kind} /><span>{counts[kind]}</span></> : <>{m[kind]} ({counts[kind]})</>}
+          {variant === "icons" ? <><ReactionIcon kind={kind} />{counts[kind] > 0 && <span>{counts[kind]}</span>}</> : label(kind)}
         </button>
       ))}
-      {mine === "going" && externalRegistration && (
-        <p role="status" className="basis-full text-sm text-gold-200">{m.goingReminder}</p>
+      {mine && (
+        <p role="status" className="basis-full text-sm text-fg-muted">
+          {mine === "going" && externalRegistration ? m.goingReminder : m.savedNotice}{" "}
+          <Link href="/me/saved" prefetch={false} className="text-gold-200 underline">{m.viewSaved}</Link>
+        </p>
       )}
       {error && <span role="alert" className="text-sm text-danger">{error}</span>}
     </div>

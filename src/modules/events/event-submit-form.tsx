@@ -2,7 +2,7 @@
 import Script from "next/script";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useCallback, useRef, useState, type ReactNode } from "react";
+import { startTransition, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { formatEventDateTimeSlt } from "@/lib/format-slt";
 import { getHostname } from "@/lib/safe-url";
 import { publicEnv } from "@/lib/env";
@@ -15,6 +15,7 @@ import { SocialLinksFields, type SocialLinksFormValue } from "./social-links-fie
 import { eventEditPath, eventPath, eventPreviewPath } from "./paths";
 import type { FaqInput, OrgInput, PersonInput, PrizeInput, ScheduleItemInput } from "./schemas";
 import { fromSltInputValue } from "./slt-datetime";
+import { draftKey, hasContent, parseDraft, readStoredDraft, storeDraft } from "./submit-draft";
 import type { SubmitFormLookups } from "./submit-queries";
 import { PeopleEditor } from "./people-editor";
 import { ScheduleEditor } from "./schedule-editor";
@@ -122,6 +123,8 @@ const initialState: FormState = {
   details: {},
 };
 
+const noSubscription = () => () => {};
+
 function SubmissionReview({ form }: { form: FormState }) {
   const amount = priceInLkr(form.pricing);
   const price = amount === undefined ? f.missingDetail
@@ -167,10 +170,15 @@ export function EventSubmitForm({
   initialPageId?: string;
 }) {
   const router = useRouter();
-  const [form, setForm] = useState<FormState>(() => ({
-    ...initialState,
-    host: initialPageId ?? (allowJustMe ? "me" : (lookups.myPages[0]?.id ?? "me")),
-  }));
+  const defaultHost = initialPageId ?? (allowJustMe ? "me" : (lookups.myPages[0]?.id ?? "me"));
+  const [form, setForm] = useState<FormState>(() => ({ ...initialState, host: defaultHost }));
+  // FR-SUB-14: the stored draft is offered on the type picker, never applied without asking.
+  const storageKey = draftKey(userId);
+  const [openedAt] = useState(() => Date.now());
+  const [startedAt, setStartedAt] = useState(openedAt);
+  const [uploadsDropped, setUploadsDropped] = useState(false);
+  const [draftDiscarded, setDraftDiscarded] = useState(false);
+  const storedDraft = useSyncExternalStore(noSubscription, () => readStoredDraft(storageKey), () => null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ href: string; editHref: string; pending: boolean; failedSections: string[] } | null>(null);
@@ -188,6 +196,43 @@ export function EventSubmitForm({
   const showOrgs = sections.includes("orgs");
   const showPrizes = sections.includes("prizes");
   const showFaqs = sections.includes("faq");
+  const sectionTitles: Record<string, string> = {
+    prizes: f.prizesSectionTitle,
+    schedule: f.scheduleSectionTitle,
+    people: f.peopleSectionTitle,
+    orgs: f.orgsSectionTitle,
+    faq: f.faqsSectionTitle,
+  };
+  const optionalSections = [
+    ...sections.filter((s) => s in sectionTitles).map((s) => selectedType?.sectionLabels[s] ?? sectionTitles[s]),
+    f.moreDetailsExtras,
+  ];
+  // A continued draft that already has these opens with them showing.
+  const [hasDetails, setHasDetails] = useState(false);
+
+  useEffect(() => {
+    if (form.type && hasContent(form)) storeDraft(storageKey, { form, startedAt, savedAt: Date.now() });
+  }, [form, startedAt, storageKey]);
+
+  // Only while the form is still blank: once the person is typing, that is the draft.
+  const offered = form.type || hasContent(form) || draftDiscarded ? null : parseDraft(storedDraft, initialState, openedAt);
+  const draft = offered && lookups.eventTypes.some((t) => t.slug === offered.form.type) ? offered : null;
+
+  function continueDraft() {
+    if (!draft) return;
+    const { host } = draft.form;
+    const canHost = host === "me" ? allowJustMe : lookups.myPages.some((p) => p.id === host);
+    setForm({ ...draft.form, host: canHost ? host : defaultHost });
+    setStartedAt(draft.startedAt);
+    setUploadsDropped(draft.uploadsDropped);
+    const d = draft.form;
+    setHasDetails([d.people, d.schedule, d.orgs, d.prizes, d.faqs, Object.keys(d.details)].some((list) => list.length > 0));
+  }
+
+  function discardDraft() {
+    storeDraft(storageKey, null);
+    setDraftDiscarded(true);
+  }
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -351,6 +396,7 @@ export function EventSubmitForm({
         resetTurnstile();
         return;
       }
+      storeDraft(storageKey, null);
       setResult({
         // FR-EVT-4: a pending event has no public page yet; its submitter sees the preview.
         href: r.status === "approved" ? eventPath(r.slug) : eventPreviewPath(r.slug),
@@ -391,6 +437,21 @@ export function EventSubmitForm({
 
   if (!form.type) {
     return (
+      <>
+      {draft && (
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line-gold p-4" aria-labelledby="submit-draft">
+          <div className="min-w-0">
+            <h2 id="submit-draft" className="text-sm font-medium text-fg">{f.draftHeading}</h2>
+            <p className="text-sm text-fg-muted [overflow-wrap:anywhere]">
+              {f.draftSaved(draft.form.title.trim() || f.draftUntitled, formatEventDateTimeSlt(new Date(draft.savedAt).toISOString()))}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" className="btn-primary" onClick={continueDraft}>{f.draftContinue}</button>
+            <button type="button" className="btn-secondary" onClick={discardDraft}>{f.draftDiscard}</button>
+          </div>
+        </section>
+      )}
       <fieldset className="submit-type-picker">
         <legend className="submit-type-legend">{f.typePickerLabel}</legend>
           <div className="submit-type-grid">
@@ -406,6 +467,7 @@ export function EventSubmitForm({
             ))}
           </div>
       </fieldset>
+      </>
     );
   }
 
@@ -423,6 +485,8 @@ export function EventSubmitForm({
           {f.changeType}
         </button>
       </div>
+      <p className="-mt-3 text-sm text-fg-muted">{f.draftAutosave}</p>
+      {uploadsDropped && <p role="status" className="text-sm text-warning">{f.draftUploadsDropped}</p>}
 
       <SubmissionHeading step={1} />
       {subtypesForType.length > 0 && (
@@ -613,66 +677,73 @@ export function EventSubmitForm({
         </p>
       )}
 
-      <DetailsEditor
-        type={form.type}
-        subtype={form.subtype}
-        details={form.details}
-        onChange={(d) => set("details", d)}
-        sectionLabel={f.detailsSectionTitle}
-        sectionHelp={f.detailsSectionHelp}
-      />
+      {/* Optional sections stay folded so the required fields read as one short form. A field that
+          fails validation inside a closed <details> can't be focused, so open it when one does. */}
+      <details
+        className="rounded-xl border border-line p-4"
+        open={hasDetails}
+        onInvalidCapture={(e) => { e.currentTarget.open = true; }}
+      >
+        <summary className="cursor-pointer font-medium text-fg">{f.moreDetails}</summary>
+        <p className="mt-1 text-sm text-fg-muted">{f.moreDetailsHelp(optionalSections)}</p>
+        <div className="mt-5 grid min-w-0 gap-5">
+          <DetailsEditor
+            type={form.type}
+            subtype={form.subtype}
+            details={form.details}
+            onChange={(d) => set("details", d)}
+            sectionLabel={f.detailsSectionTitle}
+            sectionHelp={f.detailsSectionHelp}
+          />
 
-      {showPeople && (
-        <PeopleEditor
-          people={form.people}
-          onChange={(p) => set("people", p)}
-          sectionLabel={selectedType?.sectionLabels.people ?? f.peopleSectionTitle}
-          sectionHelp={f.peopleHelp}
-          userId={userId}
-        />
-      )}
+          {showPeople && (
+            <PeopleEditor
+              people={form.people}
+              onChange={(p) => set("people", p)}
+              sectionLabel={selectedType?.sectionLabels.people ?? f.peopleSectionTitle}
+              sectionHelp={f.peopleHelp}
+              userId={userId}
+            />
+          )}
 
-      {showSchedule && (
-        <ScheduleEditor
-          schedule={form.schedule}
-          onChange={(s) => set("schedule", s)}
-          sectionLabel={selectedType?.sectionLabels.schedule ?? f.scheduleSectionTitle}
-          sectionHelp={f.scheduleHelp}
-          peopleOptions={form.people.map((p, i) => ({ id: p.id ?? String(i), name: p.name }))}
-        />
-      )}
+          {showSchedule && (
+            <ScheduleEditor
+              schedule={form.schedule}
+              onChange={(s) => set("schedule", s)}
+              sectionLabel={selectedType?.sectionLabels.schedule ?? f.scheduleSectionTitle}
+              sectionHelp={f.scheduleHelp}
+              peopleOptions={form.people.map((p, i) => ({ id: p.id ?? String(i), name: p.name }))}
+            />
+          )}
 
-      {showOrgs && (
-        <OrgsEditor
-          orgs={form.orgs}
-          onChange={(o) => set("orgs", o)}
-          sectionLabel={selectedType?.sectionLabels.orgs ?? f.orgsSectionTitle}
-          sectionHelp={f.orgsHelp}
-          userId={userId}
-        />
-      )}
+          {showOrgs && (
+            <OrgsEditor
+              orgs={form.orgs}
+              onChange={(o) => set("orgs", o)}
+              sectionLabel={selectedType?.sectionLabels.orgs ?? f.orgsSectionTitle}
+              sectionHelp={f.orgsHelp}
+              userId={userId}
+            />
+          )}
 
-      {showPrizes && (
-        <PrizesEditor
-          prizes={form.prizes}
-          onChange={(p) => set("prizes", p)}
-          sectionLabel={selectedType?.sectionLabels.prizes ?? f.prizesSectionTitle}
-          sectionHelp={f.prizesHelp}
-        />
-      )}
+          {showPrizes && (
+            <PrizesEditor
+              prizes={form.prizes}
+              onChange={(p) => set("prizes", p)}
+              sectionLabel={selectedType?.sectionLabels.prizes ?? f.prizesSectionTitle}
+              sectionHelp={f.prizesHelp}
+            />
+          )}
 
-      {showFaqs && (
-        <FaqsEditor
-          faqs={form.faqs}
-          onChange={(q) => set("faqs", q)}
-          sectionLabel={selectedType?.sectionLabels.faq ?? f.faqsSectionTitle}
-          sectionHelp={f.faqsHelp}
-        />
-      )}
+          {showFaqs && (
+            <FaqsEditor
+              faqs={form.faqs}
+              onChange={(q) => set("faqs", q)}
+              sectionLabel={selectedType?.sectionLabels.faq ?? f.faqsSectionTitle}
+              sectionHelp={f.faqsHelp}
+            />
+          )}
 
-      <details className="rounded-xl border border-line p-4">
-        <summary className="cursor-pointer font-semibold text-fg">{f.optionalExtras}</summary>
-        <div className="mt-4 grid gap-4">
           <Field id="photo_album_url" label={f.photoAlbumUrl} help={f.photoAlbumUrlHelp}>
             <input id="photo_album_url" type="url" pattern="https://.+" className="input" value={form.photo_album_url} onChange={(e) => set("photo_album_url", e.target.value)} />
           </Field>

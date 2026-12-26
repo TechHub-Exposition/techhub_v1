@@ -56,7 +56,7 @@ details[open] .event-show-less { display: inline; }
 .event-detail-host { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 .event-detail-host > a { flex: none; }
 .event-detail-host-text { display: flex; min-width: 0; flex: 1 1 9rem; flex-direction: column; line-height: 1.25; }
-.event-detail-host-name > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.event-detail-host-name > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .event-detail-host-name a { color: var(--color-gold-200); }
 .event-detail-host-name a:is(:hover, :focus-visible) { text-decoration: underline; }
 .event-detail-host [data-testid="verified-badge"] { color: var(--color-gold-50); background: rgb(201 162 95 / .22); }
@@ -204,6 +204,8 @@ details[open] .event-show-less { display: inline; }
 .site-main form .text-xs.text-fg-muted, .site-main label .text-xs.text-fg-muted { font-size: .8125rem; line-height: 1.5; }
 .event-detail-media { flex: 0 0 min(36%, 15rem); min-width: 0; flex-basis: min(42%, 22rem); }
 .event-detail-poster:has(> img) { aspect-ratio: 16 / 9; }
+/* Reactions appear once the session is known; hold their place so the summary doesn't jump. */
+.event-detail-reactions { min-height: 2.5rem; }
 .event-detail-reactions .btn-secondary { min-height: 2.5rem; padding-inline: 1rem; }
 .event-detail > div:not([role]) > section.card { padding: 1.75rem 0 2rem; border: 0; border-top: 1px solid var(--color-line); border-radius: 0; background: none; }
 .submit-type-grid .submit-type-option:hover { border-color: var(--color-line-gold); transform: none; }
@@ -233,7 +235,7 @@ details[open] .event-show-less { display: inline; }
 .event-detail-header .event-action, .event-detail-header .event-action:is([data-open="true"], :has(.event-action-tray :focus-visible)) { width: 44px; }
 .event-detail-header .event-action-tray { left: auto; right: 0; }
 .event-detail-host-label { color: var(--color-fg-muted); font-size: .8125rem; }
-.event-detail-host-name { display: flex; min-width: 0; align-items: center; gap: .4rem; color: var(--color-fg); font-weight: 500; }
+.event-detail-host-name { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: .15rem .4rem; color: var(--color-fg); font-weight: 500; }
 .event-detail-poster { grid-column: 1 / -1; grid-row: 2; aspect-ratio: 16 / 9; border: 0; border-radius: 1.25rem; box-shadow: none; background: var(--color-surface-2); }
 .event-detail-poster img { width: 100%; height: 100%; object-fit: contain; }
 .event-detail-poster:has(> .event-poster) { aspect-ratio: auto; }
@@ -245,6 +247,7 @@ details[open] .event-show-less { display: inline; }
 .event-detail-overview { display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; margin-block-start: .25rem; color: var(--color-fg-soft); font-size: 1rem; }
 .event-detail-overview time { color: var(--color-fg); font-weight: 500; }
 .event-detail-header-content > p { max-width: 60ch; color: var(--color-fg-body); font-size: 1.0625rem; line-height: 1.6; }
+.event-detail-header-content > .event-detail-added-note { color: var(--color-fg-muted); font-size: .875rem; }
 .event-detail-cta { display: flex; flex-direction: column; align-items: flex-start; gap: .4rem; margin-block-start: .5rem; }
 .event-detail-chips { gap: .15rem 1.1rem; margin-top: 0; }
 .event-detail-chips > span { line-height: 1.3; border-color: var(--color-line); padding: 0; border: 0; border-radius: 0; background: none; color: var(--color-fg-muted); font-size: .8125rem; font-weight: 500; }
@@ -330,7 +333,7 @@ details[open] .event-show-less { display: inline; }
 .site-main form.items-end:has(> div > .input + p) { align-items: flex-start; }
 .site-main form.items-end:has(> div > .input + p) > button { margin-top: calc(1.25rem + .375rem); }
 
-/* Event social media links under the Visit button. */
+/* Event social media links. */
 .event-social-links { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .25rem; padding: 0; list-style: none; }
 .event-social-link { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 1px solid var(--color-line-strong); border-radius: 999px; color: var(--color-fg-soft); transition: border-color .15s, color .15s; }
 .event-social-link svg { width: 20px; height: 20px; }

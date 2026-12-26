@@ -14,11 +14,11 @@ export function formatSltDateKey(iso: string): string {
   }).format(date);
 }
 
-/** C-4: Turn a "YYYY-MM-DD" SLT day key (from formatSltDateKey) into a heading like "Sun, 20 Dec 2026". */
+/** C-4: Turn a "YYYY-MM-DD" SLT day key (from formatSltDateKey) into a heading like "Sun, Dec 20, 2026". */
 export function formatSltDayHeading(dateKey: string): string {
   const date = new Date(`${dateKey}T12:00:00+05:30`);
   if (Number.isNaN(date.getTime())) return dateKey;
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat("en-US", {
     timeZone: SLT_TIME_ZONE,
     weekday: "short",
     day: "numeric",
@@ -27,15 +27,15 @@ export function formatSltDayHeading(dateKey: string): string {
   }).format(date);
 }
 
-/** C-4: Format an ISO timestamp as "HH:mm" (24-hour) in Sri Lanka time (Asia/Colombo). */
+/** C-4: Format an ISO timestamp as "9:00 AM" in Sri Lanka time (Asia/Colombo). */
 export function formatSltTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat("en-GB", {
+  return new Intl.DateTimeFormat("en-US", {
     timeZone: SLT_TIME_ZONE,
-    hour: "2-digit",
+    hour: "numeric",
     minute: "2-digit",
-    hour12: false,
+    hour12: true,
   }).format(date);
 }
 
@@ -46,7 +46,7 @@ export function formatEventDateTimeSlt(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
 
-  const formatted = new Intl.DateTimeFormat("en-LK", {
+  const formatted = new Intl.DateTimeFormat("en-US", {
     timeZone: SLT_TIME_ZONE,
     weekday: "short",
     year: "numeric",

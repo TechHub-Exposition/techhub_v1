@@ -12,16 +12,16 @@ describe("formatEventDateTimeSlt (C-4)", () => {
   it("groups and formats schedule dates/times in SLT rather than UTC", () => {
     // 03:30 UTC = 09:00 SLT same day
     expect(formatSltDateKey("2026-12-20T03:30:00Z")).toBe("2026-12-20");
-    expect(formatSltTime("2026-12-20T03:30:00Z")).toBe("09:00");
+    expect(formatSltTime("2026-12-20T03:30:00Z")).toBe("9:00 AM");
 
     // 20:00 UTC = 01:30 SLT next day
     expect(formatSltDateKey("2026-12-20T20:00:00Z")).toBe("2026-12-21");
-    expect(formatSltTime("2026-12-20T20:00:00Z")).toBe("01:30");
+    expect(formatSltTime("2026-12-20T20:00:00Z")).toBe("1:30 AM");
   });
 
   it("formats an SLT day key as a readable heading", () => {
-    expect(formatSltDayHeading("2026-12-20")).toBe("Sun, 20 Dec 2026");
-    expect(formatSltDayHeading(formatSltDateKey("2026-12-20T20:00:00Z"))).toBe("Mon, 21 Dec 2026");
+    expect(formatSltDayHeading("2026-12-20")).toBe("Sun, Dec 20, 2026");
+    expect(formatSltDayHeading(formatSltDateKey("2026-12-20T20:00:00Z"))).toBe("Mon, Dec 21, 2026");
   });
 });
 

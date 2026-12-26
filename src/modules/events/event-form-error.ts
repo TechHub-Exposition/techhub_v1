@@ -14,6 +14,8 @@ export function explainEventError({ field, error }: { field?: string; error: str
   const message = hints[field] ?? error;
   const input = document.getElementById(ids[field] ?? field);
   if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement || input instanceof HTMLSelectElement) {
+    // Optional sections are folded; a hidden control can't take focus.
+    input.closest("details")?.setAttribute("open", "");
     input.focus();
     input.setCustomValidity(message);
     input.reportValidity();

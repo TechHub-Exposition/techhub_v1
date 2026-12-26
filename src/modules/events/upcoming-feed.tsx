@@ -26,6 +26,12 @@ const chips = [
   { label: labels.conference, filters: { type: "conferences" } },
 ] satisfies { label: string; filters: FeedFilters }[];
 
+/** Clearing the last filter stays on the full list instead of jumping to the home page. */
+function listHref(filters: FeedFilters) {
+  const href = feedHref(filters);
+  return href === "/" ? "/feed" : href;
+}
+
 function quickFilters(filters: FeedFilters) {
   return chips.map((chip) => {
     const selected = Object.entries(chip.filters).every(([key, value]) => filters[key as keyof FeedFilters] === value);
@@ -34,7 +40,7 @@ function quickFilters(filters: FeedFilters) {
       for (const key of Object.keys(chip.filters)) delete next[key as keyof FeedFilters];
     }
     if ("type" in chip.filters) delete next.subtype;
-    return { id: chip.label, label: chip.label, selected, href: feedHref(next) };
+    return { id: chip.label, label: chip.label, selected, href: listHref(next) };
   });
 }
 
@@ -93,7 +99,7 @@ export async function UpcomingFeed({
   const events = search ? searchCards.filter((event) => !heldSlugs.has(event.slug)) : feedPage?.events ?? [];
   const nextCursor = feedPage?.nextCursor;
   const emptyReason = feedPage?.emptyReason;
-  const currentHref = feedHref(filters);
+  const currentHref = listHref(filters);
   const env = publicEnv();
   const urls = { storageUrl: env.NEXT_PUBLIC_SUPABASE_URL };
   const visibleChips = search ? searchFilters(search, searchOptions) : quickFilters(filters).sort((a, b) => Number(b.selected) - Number(a.selected));
@@ -101,12 +107,12 @@ export async function UpcomingFeed({
   return (
     <section id="upcoming" aria-labelledby="feed-heading" className="discovery discovery-feed wrap">
       <header className="feed-heading">
-        <h2 id="feed-heading">{search ? messages.search.heading : labels.upcoming}</h2>
+        <h1 id="feed-heading">{search ? messages.search.heading : labels.upcoming}</h1>
         {events.length > 0 && <span>{labels.shownEvents(events.length, Boolean(nextCursor || searchResult?.next))}</span>}
       </header>
       <FeedDisplay options={searchOptions} search={search} filters={filters}>
       {visibleChips.length > 0 && <nav aria-label={labels.filters} className="feed-filters">
-        <Link href={search ? eventSearchHref({ q: search.q }) : "/"} className="feed-filter" prefetch={false}>
+        <Link href={search ? eventSearchHref({ q: search.q }) : "/feed"} className="feed-filter" prefetch={false}>
           {search ? messages.search.clear : labels.allEvents}
         </Link>
         {visibleChips.map((chip) => (
@@ -151,7 +157,7 @@ export async function UpcomingFeed({
               <p>{labels.followingEmpty}</p>
               <Link href="/pages" prefetch={false}>{labels.browsePages}</Link>
             </div>
-          ) : search && !searchResult ? <p role="status">{messages.search.unavailable}</p> : held.length > 0 ? <p role="status" className="feed-only-held">{messages.search.onlyHeld}</p> : <EmptyEvents filtered={Boolean(search) || currentHref !== "/"} href={search ? "/search" : "/#upcoming"} />
+          ) : search && !searchResult ? <p role="status">{messages.search.unavailable}</p> : held.length > 0 ? <p role="status" className="feed-only-held">{messages.search.onlyHeld}</p> : <EmptyEvents filtered={Boolean(search) || currentHref !== "/feed"} href={search ? "/search" : "/feed"} pastHref={search?.date && !search.past ? eventSearchHref({ ...search, past: "1", after: undefined, afterId: undefined }) : undefined} />
         )}
         {held.length > 0 && (
           <section id="recently-held" className="feed-held" aria-labelledby="feed-held-heading">

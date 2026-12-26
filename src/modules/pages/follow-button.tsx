@@ -79,7 +79,7 @@ export function FollowButton({
   return (
     <div className="flex flex-wrap items-center gap-3">
       {error && <span role="alert" className="text-sm text-danger">{error}</span>}
-      <span className="text-sm text-fg-muted">{p.followers(count)}</span>
+      {count > 0 && <span className="text-sm text-fg-muted">{p.followers(count)}</span>}
       {loggedIn === false && (
         <Link
           href={`/login?next=${encodeURIComponent(safeNextPath(pathname || "/pages"))}`}
