@@ -51,6 +51,7 @@ test.describe("event submission form", () => {
       await page.getByLabel("Registration", { exact: true }).selectOption("none");
       await page.getByRole("checkbox", { name: "AI & Machine Learning" }).check();
 
+      await page.getByText(messages.submit.moreDetails).click();
       await page.getByRole("button", { name: "Add a person" }).click();
       await page.getByLabel("Name").fill("Nimali Perera");
       await page.getByLabel(messages.submit.personConsent).check();
@@ -82,6 +83,38 @@ test.describe("event submission form", () => {
       await cleanup`delete from public.pages where handle = ${pageHandle}`;
       await cleanup`delete from auth.users where id = ${user.id}`;
       await cleanup.end();
+    }
+  });
+
+  test("an unfinished event survives a reload and can be discarded (FR-SUB-14)", async ({ page, context }, testInfo) => {
+    const user = await createLocalUser(sql, { prefix: "evt-draft" });
+    const pageHandle = `e2e_${user.id.slice(0, 8)}`;
+    await sql`insert into public.pages (handle, name, type, description, status, created_by, approved_at)
+      values (${pageHandle}, 'E2E Draft Club', 'university_club', 'A page for the draft test.', 'approved', ${user.id}, now())`;
+    try {
+      await signInLocal(context, testInfo, user);
+      await page.goto(`/submit?page=${pageHandle}`);
+      await page.getByRole("button", { name: "Meetup / Talk" }).click();
+      await page.getByLabel("Title").fill("E2E Draft Meetup");
+      await page.getByText(messages.submit.moreDetails).click();
+      await page.getByRole("button", { name: "Add a person" }).click();
+      await page.getByLabel("Name").fill("Nimali Perera");
+
+      await page.reload();
+      await expect(page.getByText(messages.submit.draftHeading)).toBeVisible();
+      await page.getByRole("button", { name: messages.submit.draftContinue }).click();
+      await expect(page.getByLabel("Title", { exact: true })).toHaveValue("E2E Draft Meetup");
+      await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Nimali Perera");
+
+      await page.reload();
+      await page.getByRole("button", { name: messages.submit.draftDiscard }).click();
+      await expect(page.getByText(messages.submit.draftHeading)).toHaveCount(0);
+      await page.reload();
+      await expect(page.getByRole("button", { name: "Meetup / Talk" })).toBeVisible();
+      await expect(page.getByText(messages.submit.draftHeading)).toHaveCount(0);
+    } finally {
+      await sql`delete from public.pages where handle = ${pageHandle}`;
+      await sql`delete from auth.users where id = ${user.id}`;
     }
   });
 

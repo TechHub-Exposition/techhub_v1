@@ -17,8 +17,8 @@ const HOME_POST_LIMIT = 20;
 const WEEK_LIMIT = 5;
 const RECENT_LIMIT = 6;
 
-const monthDay = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "Asia/Colombo" });
-const dayOfMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", timeZone: "Asia/Colombo" });
+const monthDay = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "Asia/Colombo" });
+const dayOfMonth = new Intl.DateTimeFormat("en-US", { day: "numeric", timeZone: "Asia/Colombo" });
 
 /** Feed tabs: "Upcoming" is this page; the rest are /feed filters (Following and For you need login there). */
 function FeedTabs() {

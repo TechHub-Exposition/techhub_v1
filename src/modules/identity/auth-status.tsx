@@ -124,6 +124,7 @@ function AccountMenu({ name, profileHref, children }: { name: string; profileHre
         <div id={menuId} className="site-account-popup">
           <Link href={profileHref} prefetch={false} onClick={close}>{messages.me.viewProfile}</Link>
           <Link href="/me" prefetch={false} onClick={close}>{messages.auth.account}</Link>
+          <Link href="/me/saved" prefetch={false} onClick={close}>{messages.me.saved}</Link>
           <Link href="/me/pages" prefetch={false} onClick={close}>{messages.me.myPages}</Link>
           <Link href="/me/submissions" prefetch={false} onClick={close}>{messages.me.mySubmissions}</Link>
           <button type="button" onClick={signOut} disabled={busy} data-testid="sign-out">{messages.auth.signOut}</button>

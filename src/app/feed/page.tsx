@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { messages } from "@/lib/messages/en";
-import { feedHref, parseFeedParams } from "@/modules/events";
+import { parseFeedParams } from "@/modules/events";
 import { HomeContent } from "../home-content";
 
 export const metadata: Metadata = {
@@ -12,7 +12,6 @@ export const metadata: Metadata = {
 export default async function FeedPage({ searchParams }: PageProps<"/feed">) {
   const feed = parseFeedParams(await searchParams);
   if (!feed) notFound();
-  if (feedHref(feed.filters, feed.cursor) === "/") redirect("/");
-
+  // No filters is the full list: home links here for everything past its first posts.
   return <HomeContent feed={feed} />;
 }

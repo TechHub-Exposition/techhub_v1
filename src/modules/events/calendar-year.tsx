@@ -6,7 +6,7 @@ import { messages } from "@/lib/messages/en";
 import { addMonths, buildYearGrid, MONTH_WINDOW, monthParam, type CalendarMonth } from "./calendar-month";
 
 const L = messages.calendar;
-const dateLabel = new Intl.DateTimeFormat("en-GB", {
+const dateLabel = new Intl.DateTimeFormat("en-US", {
   weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
 });
 const directions: Record<string, number> = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 };

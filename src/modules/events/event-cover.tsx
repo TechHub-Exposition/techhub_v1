@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-const posterDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Colombo" });
+const posterDate = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", timeZone: "Asia/Colombo" });
 const POSTER_TONES = ["ink", "bronze", "ink", "champagne", "bronze"] as const;
 
 /** Stable tone per event so a poster keeps its colour on every screen. */

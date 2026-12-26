@@ -9,8 +9,8 @@ export function formatCardDetails(event: { mode: "in_person" | "online" | "hybri
   return { location, price };
 }
 
-/** Event dates in Sri Lanka time (C-4, NFR-L10N-1), e.g. "Sat 12 Dec 2026, 6:00 pm". */
-const dateTime = new Intl.DateTimeFormat("en-GB", {
+/** Event dates in Sri Lanka time (C-4, NFR-L10N-1), e.g. "Sat, Dec 12, 2026, 6:00 PM". */
+const dateTime = new Intl.DateTimeFormat("en-US", {
   weekday: "short",
   day: "numeric",
   month: "short",
@@ -25,7 +25,7 @@ export function formatEventDate(iso: string): string {
   return dateTime.format(new Date(iso));
 }
 
-const day = new Intl.DateTimeFormat("en-GB", {
+const day = new Intl.DateTimeFormat("en-US", {
   weekday: "short",
   day: "numeric",
   month: "short",

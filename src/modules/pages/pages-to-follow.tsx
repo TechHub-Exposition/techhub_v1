@@ -26,7 +26,7 @@ export async function PagesToFollow() {
             <Avatar src={page.logoPath ? `${storageUrl}/storage/v1/object/public/${page.logoPath}` : null} name={page.name} size={40} />
             <span className="home-pages-text">
               <span className="home-pages-name"><Link href={`/p/${page.handle}`} prefetch={false}>{page.name}</Link><VerifiedBadge verified={page.verified} /></span>
-              <span>{p.types[page.type]} · {p.followers(page.followers)}</span>
+              <span>{[p.types[page.type], page.followers > 0 && p.followers(page.followers)].filter(Boolean).join(" · ")}</span>
             </span>
           </li>
         ))}

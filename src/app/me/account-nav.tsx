@@ -10,6 +10,7 @@ export async function AccountNav() {
       label={messages.me.title}
       items={[
         { href: "/me", label: messages.me.profileTab, exact: true },
+        { href: "/me/saved", label: messages.me.saved },
         { href: "/me/submissions", label: messages.me.mySubmissions },
         { href: "/me/pages", label: messages.me.myPages },
         { href: "/me/notifications", label: messages.me.notifications },

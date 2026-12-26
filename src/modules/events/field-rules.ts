@@ -65,7 +65,7 @@ export const eventFields = {
   registration_url: httpsUrl().optional().or(z.literal("")),
   /** Link to an external album of past editions; Techhub hosts no event photos (FR-SUB-1). */
   photo_album_url: httpsUrl().optional().or(z.literal("")),
-  /** Optional social media links shown under the Visit button (DB CHECK: these keys, https, 300). */
+  /** Optional social media links shown on the event page (DB CHECK: these keys, https, 300). */
   social_links: z
     .object({
       linkedin: socialUrl(),
