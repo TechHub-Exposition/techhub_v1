@@ -1,4 +1,7 @@
+import { CSP_REPORT_PATH } from "./csp-report";
 import { THEME_INIT_SCRIPT_HASH } from "./theme";
+
+const CSP_REPORT_GROUP = "csp";
 
 /**
  * Baseline security headers for every route (SEC-9).
@@ -28,6 +31,9 @@ function buildCsp(scriptSrc: string): string {
     // The login Server Action redirects to Supabase Auth; form-action also governs that redirect.
     `form-action 'self' ${supabase}`,
     "frame-ancestors 'none'",
+    // Browsers with the Reporting API use report-to (see Reporting-Endpoints below); others report-uri.
+    `report-uri ${CSP_REPORT_PATH}`,
+    `report-to ${CSP_REPORT_GROUP}`,
   ]
     .join("; ")
     .replace(/\s+/g, " ")
@@ -56,6 +62,7 @@ export function baseSecurityHeaders(): { key: string; value: string }[] {
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+    { key: "Reporting-Endpoints", value: `${CSP_REPORT_GROUP}="${CSP_REPORT_PATH}"` },
     { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   ];
 }

@@ -14,6 +14,7 @@ import { WeekendRail } from "./weekend-rail";
 const labels = messages.home;
 const chips = [
   { label: labels.following, filters: { following: "1" } },
+  { label: labels.forYou, filters: { foryou: "1" } },
   { label: labels.online, filters: { mode: "online" } },
   { label: labels.thisWeek, filters: { date: "this-week" } },
   { label: labels.free, filters: { price: "free" } },
@@ -91,7 +92,7 @@ export async function UpcomingFeed({
   const held = searchCards.filter((event) => heldSlugs.has(event.slug));
   const events = search ? searchCards.filter((event) => !heldSlugs.has(event.slug)) : feedPage?.events ?? [];
   const nextCursor = feedPage?.nextCursor;
-  const followingState = feedPage?.followingState;
+  const emptyReason = feedPage?.emptyReason;
   const currentHref = feedHref(filters);
   const env = publicEnv();
   const urls = { storageUrl: env.NEXT_PUBLIC_SUPABASE_URL };
@@ -133,14 +134,19 @@ export async function UpcomingFeed({
             {search && searchResult?.next && <Link href={`${eventSearchHref({ ...search, ...searchResult.next })}#upcoming`} className="feed-load-more">{messages.search.next}</Link>}
           </div>
         ) : (
-          invalidSearch ? <p role="status">{messages.search.invalid}</p> : followingState === "signed_out" ? (
+          invalidSearch ? <p role="status">{messages.search.invalid}</p> : emptyReason === "signed_out" ? (
             <div className="event-empty-state" role="status">
-              <p>{labels.followingSignIn}</p>
-              <Link href={`/login?next=${encodeURIComponent("/feed?following=1")}`} prefetch={false}>
+              <p>{filters.foryou ? labels.forYouSignIn : labels.followingSignIn}</p>
+              <Link href={`/login?next=${encodeURIComponent(currentHref)}`} prefetch={false}>
                 {messages.auth.signIn}
               </Link>
             </div>
-          ) : followingState === "empty" ? (
+          ) : emptyReason === "no_interests" ? (
+            <div className="event-empty-state" role="status">
+              <p>{labels.forYouEmpty}</p>
+              <Link href="/me#interests" prefetch={false}>{labels.chooseInterests}</Link>
+            </div>
+          ) : emptyReason === "no_follows" ? (
             <div className="event-empty-state" role="status">
               <p>{labels.followingEmpty}</p>
               <Link href="/pages" prefetch={false}>{labels.browsePages}</Link>

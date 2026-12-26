@@ -184,7 +184,7 @@ export function InstitutionField({
 export function InterestsField({ value, topics, error }: { value: string[]; topics: Option[]; error?: string }) {
   const selected = new Set(value);
   return (
-    <fieldset className="flex flex-col gap-1.5" aria-describedby={describedBy("interests", true, error)}>
+    <fieldset id="interests" className="flex scroll-mt-24 flex-col gap-1.5" aria-describedby={describedBy("interests", true, error)}>
       <legend className="mb-1.5 text-sm font-semibold text-fg">{f.interests}</legend>
       <div className="flex flex-wrap gap-2">
         {topics.map((t) => (

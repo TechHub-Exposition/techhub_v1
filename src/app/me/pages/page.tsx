@@ -10,6 +10,7 @@ import {
   TransferControl,
   type MyPageWithStatus,
 } from "@/modules/pages";
+import { ListingSnippetPanel } from "@/modules/events";
 import { getCurrentUser, getMyOrganiserRequest, getPublishingRights, PublishingNotice } from "@/modules/identity";
 import { AccountNav } from "../account-nav";
 
@@ -90,6 +91,8 @@ export default async function MyPagesPage() {
                   pendingTransferId={outgoingByPageId.get(p.id)?.id ?? null}
                 />
               ) : null}
+              {/* FR-SEO-13: approved only, because the link has to resolve. */}
+              {p.status === "approved" ? <ListingSnippetPanel kind="page" slug={p.handle} name={p.name} /> : null}
             </li>
           ))}
         </ul>

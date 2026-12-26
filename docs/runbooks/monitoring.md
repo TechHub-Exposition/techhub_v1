@@ -71,6 +71,19 @@ trigger (NFR-PERF-6).
 **Uptime.** Open the site. A Cloudflare 1027 page means quota (above); 1102 means CPU (above);
 5xx from the app means check Workers Logs and Supabase status.
 
+## CSP violation reports (SEC-9)
+
+Browsers post blocked-content reports to `/api/csp-report`, which writes one `[csp]` line each to
+Workers Logs (Free plan keeps them 3 days). Nothing is stored in KV or the database.
+
+1. Cloudflare > Workers & Pages > `techhub` > Observability > Logs, search `[csp]`.
+2. Read `directive` and `blocked`. A host or script we use ourselves means the policy in
+   `src/lib/security-headers.ts` is missing it: fix that before enforcing. An unknown host, or
+   `inline`/`eval` on one page only, is usually a visitor's browser extension.
+3. Anyone can post fake reports, so treat a line as a hint and reproduce it in a browser.
+
+The policy is still Report-Only. Enforce it (#81) once a few days of prod logs show nothing of ours.
+
 ## Limits of this setup
 
 - Analytics are sampled, so counts are estimates. 70% leaves margin for that.

@@ -5,6 +5,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { createUserClient } from "@/lib/supabase/server";
 import { mapCommentRow, type CommentRow, type RawListCommentsRow } from "@/modules/engagement";
 import { RECENTLY_HELD_DAYS } from "./home-rows";
+import { rankSimilarEvents, type SimilarSource } from "./similar-events";
 import { feedCursorSchema, sriLankaWeekEnd, sriLankaWeekend, type FeedCursor, type FeedFilters } from "./feed-params";
 import type { EventSocialLinks } from "./field-rules";
 
@@ -551,8 +552,60 @@ export function mapCardRow(row: RawCardRow): EventSummary {
 
 const FEED_PAGE_SIZE = 20;
 
+/** Why a personal filter (Following, For you) has nothing to filter by. */
+type FeedEmptyReason = "signed_out" | "no_follows" | "no_interests";
+function emptyFeed(emptyReason?: FeedEmptyReason) {
+  return { events: [] as EventCard[], nextCursor: undefined, emptyReason };
+}
+
 export async function listUpcomingEvents(): Promise<EventCard[]> {
   return (await getUpcomingFeed()).events;
+}
+
+/** What the "Upcoming similar events" block shows per event. */
+export type SimilarEvent = Pick<EventCard, "slug" | "title" | "startsAt" | "type" | "typeName" | "subtypeName" | "coverPath">;
+
+/** Upcoming events are few; this only bounds the row count if they stop being few. */
+const SIMILAR_SCAN = 100;
+
+/**
+ * FR-SEO-10: upcoming events like this one (rankSimilarEvents has the order). The block is
+ * optional, so a failed read hides it instead of failing the event page.
+ */
+export async function getSimilarEvents(event: SimilarSource): Promise<SimilarEvent[]> {
+  const matches = [
+    `type.eq.${event.type}`,
+    event.city && `city.eq.${event.city}`,
+    event.hostPageId && `host_page_id.eq.${event.hostPageId}`,
+  ].filter(Boolean).join(",");
+  const { data, error } = await createPublicClient()
+    .from("events")
+    .select("slug, title, starts_at, type, subtype, city, host_page_id, cover_path, event_type:event_types(name), event_subtype:event_subtypes!events_subtype_fk(name)")
+    .eq("status", "approved")
+    .is("cancelled_at", null)
+    .is("removed_at", null)
+    .gt("ends_at", new Date().toISOString())
+    .neq("slug", event.slug)
+    .or(matches)
+    .order("starts_at")
+    .limit(SIMILAR_SCAN);
+  if (error) {
+    console.error("getSimilarEvents failed:", error.code);
+    return [];
+  }
+  const rows = (data ?? []) as unknown as (Pick<RawFeedCardRow, "slug" | "title" | "starts_at" | "type" | "subtype" | "city" | "cover_path" | "event_type" | "event_subtype"> & { host_page_id: string | null })[];
+  return rankSimilarEvents(event, rows.map((row) => ({
+    slug: row.slug,
+    title: row.title,
+    startsAt: row.starts_at,
+    type: row.type,
+    typeName: row.event_type?.name ?? row.type,
+    subtype: row.subtype,
+    subtypeName: row.event_subtype?.name ?? row.subtype,
+    city: row.city,
+    hostPageId: row.host_page_id,
+    coverPath: row.cover_path,
+  })));
 }
 
 /** Reads only public, active events. On refresh failure, ISR keeps serving the last good page. */
@@ -562,25 +615,34 @@ export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCu
     const nowIso = now.toISOString();
     const weekend = filters.date === "this-weekend" ? sriLankaWeekend(now) : null;
     let followedIds: string[] | null = null;
-    if (filters.following === "1") {
-      // AGENTS.md rule 7: createUserClient() reads cookies, so filters.following === "1" must ONLY
-      // be passed from dynamic routes (/feed, /api/feed) and never from the ISR home page (/).
+    let interests: string[] | null = null;
+    if (filters.following === "1" || filters.foryou === "1") {
+      // AGENTS.md rule 7: createUserClient() reads cookies, so the following and foryou filters must
+      // ONLY be passed from dynamic routes (/feed, /api/feed) and never from the ISR home page (/).
       const userClient = await createUserClient();
       const { data: claims, error: authError } = await userClient.auth.getClaims();
       const userId = claims?.claims?.sub;
-      if (authError || !userId) {
-        return { events: [], nextCursor: undefined, followingState: "signed_out" as const };
+      if (authError || !userId) return emptyFeed("signed_out");
+      if (filters.following === "1") {
+        const { data: follows, error: followsErr } = await userClient
+          .from("page_follows")
+          .select("page_id")
+          .eq("user_id", userId);
+        if (followsErr) throw new Error(followsErr.message);
+        followedIds = (follows ?? []).map((r: { page_id: string }) => r.page_id);
+        if (followedIds.length === 0) return emptyFeed("no_follows");
       }
-      const { data: follows, error: followsErr } = await userClient
-        .from("page_follows")
-        .select("page_id")
-        .eq("user_id", userId);
-      if (followsErr) {
-        throw new Error(followsErr.message);
-      }
-      followedIds = (follows ?? []).map((r: { page_id: string }) => r.page_id);
-      if (followedIds.length === 0) {
-        return { events: [], nextCursor: undefined, followingState: "empty" as const };
+      if (filters.foryou === "1") {
+        // FR-PRO-7. Owner-only by RLS: a caller can only ever read their own interests.
+        const { data: profile, error: profileErr } = await userClient
+          .from("profile_private")
+          .select("interests")
+          .eq("user_id", userId)
+          .maybeSingle();
+        if (profileErr) throw new Error(profileErr.message);
+        const picked = (profile?.interests ?? []) as string[];
+        if (picked.length === 0) return emptyFeed("no_interests");
+        interests = picked;
       }
     }
 
@@ -595,6 +657,7 @@ export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCu
       .gt("ends_at", weekend && weekend.start > nowIso ? weekend.start : nowIso);
 
     if (followedIds) query = query.in("host_page_id", followedIds);
+    if (interests) query = query.overlaps("topics", interests);
 
     if (filters.date === "this-week") query = query.gte("starts_at", nowIso).lt("starts_at", sriLankaWeekEnd(now));
     if (weekend) query = query.lt("starts_at", weekend.end);
@@ -627,12 +690,12 @@ export async function getUpcomingFeed(filters: FeedFilters = {}, cursor?: FeedCu
       nextCursor: rows.length > FEED_PAGE_SIZE && last
         ? { startsAt: last.startsAt, slug: last.slug }
         : undefined,
-      followingState: undefined,
+      emptyReason: undefined,
     };
   } catch (err) {
     console.error("listUpcomingEvents failed:", err);
     if (process.env.NEXT_PHASE === "phase-production-build") {
-      return { events: [], nextCursor: undefined, followingState: undefined };
+      return emptyFeed();
     }
     throw err;
   }

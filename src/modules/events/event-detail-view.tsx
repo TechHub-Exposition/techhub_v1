@@ -22,9 +22,10 @@ import { EventShareMenu } from "./event-card-share";
 import { EventSocialLinksRow } from "./event-social-links";
 import { EventCover, coverUrlFor } from "./event-cover";
 import { eventDescriptionPreview } from "./description-preview";
+import { formatEventDay } from "./format";
 import { eventFacetLinks } from "./landing";
 import { eventIcsPath, ogImageForType } from "./paths";
-import type { EventCard, EventDetail } from "./queries";
+import type { EventDetail, SimilarEvent } from "./queries";
 import { SectionRender } from "./section-render";
 import { eventCanonicalUrl } from "./share";
 
@@ -69,14 +70,14 @@ export function EventDetailView({
   event,
   ended = false,
   ongoing = false,
-  related = [],
+  similar = [],
   hostAction = null,
   series = null,
 }: {
   event: EventDetail;
   ended?: boolean;
   ongoing?: boolean;
-  related?: EventCard[];
+  similar?: SimilarEvent[];
   hostAction?: ReactNode;
   series?: EventSeriesLink | null;
 }) {
@@ -460,14 +461,14 @@ export function EventDetailView({
           ))}
         </div>
       </nav>
-      {related.length > 0 ? (
-        <section className="event-sidebar-panel" aria-labelledby="related-events-heading">
-          <h2 id="related-events-heading">{messages.eventDetail.relatedEventsHeading}</h2>
+      {similar.length > 0 ? (
+        <section className="event-sidebar-panel" aria-labelledby="similar-events-heading">
+          <h2 id="similar-events-heading">{messages.eventDetail.similarEventsHeading}</h2>
           <div className="event-sidebar-list">
-            {related.map((item) => (
+            {similar.map((item) => (
               <Link key={item.slug} href={`/e/${item.slug}`} className="event-sidebar-event">
                 <span className="event-sidebar-image"><EventCover coverUrl={coverUrlFor(env.NEXT_PUBLIC_SUPABASE_URL, item.coverPath)} type={item.type} width={96} height={96} title={item.title} /></span>
-                <span><strong>{item.title}</strong><small>{item.subtypeName ?? item.typeName}</small></span>
+                <span><strong>{item.title}</strong><small>{item.subtypeName ?? item.typeName} · {formatEventDay(item.startsAt)}</small></span>
               </Link>
             ))}
           </div>
