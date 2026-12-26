@@ -17,7 +17,7 @@ export function CardReactions({ registrationHref, eventId, interestedCount, goin
   return (
     <>
       {REACTION_KINDS.map((kind) => {
-        const label = `${m[kind]} (${counts[kind]})`;
+        const label = counts[kind] > 0 ? `${m[kind]} (${counts[kind]})` : m[kind];
         const body = <><ReactionIcon kind={kind} /><span>{m[kind]}</span>{counts[kind] > 0 && <span className="social-card-count">{counts[kind]}</span>}</>;
         if (loggedIn === false) {
           const next = safeNextPath(window.location.pathname + window.location.search);

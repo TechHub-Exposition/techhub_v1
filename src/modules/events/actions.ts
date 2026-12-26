@@ -18,6 +18,7 @@ import {
   type CancelEventInput,
   type EditEventInput,
   type FaqInput,
+  type KeyDateInput,
   type OrgInput,
   type PersonInput,
   type PrizeInput,
@@ -80,7 +81,7 @@ export async function submitEventAction(
 
   // FR-SUB-4: verified before anything is written, and never sent to the DB as an event field.
   // submitter_note, people and schedule are written separately after the event has an id.
-  const { turnstileToken, submitter_note, people, schedule, orgs, prizes, faqs, details, ...fields } = parsed.data;
+  const { turnstileToken, submitter_note, people, schedule, orgs, prizes, faqs, key_dates, details, ...fields } = parsed.data;
   if (!(await verifyTurnstileToken(turnstileToken))) {
     return { ok: false, error: messages.errors.turnstileFailed };
   }
@@ -123,6 +124,7 @@ export async function submitEventAction(
     orgs,
     prizes,
     faqs,
+    key_dates,
   });
 
   if (publishedOnInsert(data)) {
@@ -152,7 +154,7 @@ export async function editEventAction(
   const parsed = editEventSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
 
-  const { eventId, people, schedule, orgs, prizes, faqs, ...updates } = parsed.data;
+  const { eventId, people, schedule, orgs, prizes, faqs, key_dates, ...updates } = parsed.data;
 
   const supabase = await createUserClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
@@ -212,9 +214,10 @@ export async function editEventAction(
     schedule !== undefined ||
     orgs !== undefined ||
     prizes !== undefined ||
-    faqs !== undefined
+    faqs !== undefined ||
+    key_dates !== undefined
   ) {
-    failedSection = await writeEditSections(supabase, eventId, { people, schedule, orgs, prizes, faqs });
+    failedSection = await writeEditSections(supabase, eventId, { people, schedule, orgs, prizes, faqs, key_dates });
   }
 
   // The DB keeps status 'approved' only when the edit needed no re-review; a slug is locked once
@@ -329,6 +332,10 @@ function toFaqRow(q: FaqInput) {
   };
 }
 
+function toKeyDateRow(d: KeyDateInput) {
+  return { kind: d.kind, title: d.title, at: d.at, has_time: d.has_time };
+}
+
 /** The note and section rows for a freshly inserted event. Return the labels of failed writes. */
 async function writeSections(
   supabase: Awaited<ReturnType<typeof createUserClient>>,
@@ -340,6 +347,7 @@ async function writeSections(
     orgs?: OrgInput[];
     prizes?: PrizeInput[];
     faqs?: FaqInput[];
+    key_dates?: KeyDateInput[];
   },
 ): Promise<string[]> {
   const failed: string[] = [];
@@ -416,6 +424,14 @@ async function writeSections(
     if (error) {
       console.error("event_faq write failed", error.message);
       failed.push(messages.submit.faqsSectionTitle);
+    }
+  }
+  if (sections.key_dates?.length) {
+    const rows = sections.key_dates.map((d) => ({ event_id: eventId, ...toKeyDateRow(d) }));
+    const { error } = await supabase.from("event_key_dates").insert(rows);
+    if (error) {
+      console.error("event_key_dates write failed", error.message);
+      failed.push(messages.keyDates.heading);
     }
   }
   return failed;
@@ -513,6 +529,47 @@ async function diffSimpleSection<
 }
 
 /**
+ * Key dates (FR-TYPE-18) on an edit. Removed rows go first: the table allows one row of each single
+ * kind, so a replacement "Registration closes" would clash with the one it replaces.
+ */
+async function writeKeyDates(
+  supabase: Awaited<ReturnType<typeof createUserClient>>,
+  eventId: string,
+  incoming: KeyDateInput[],
+): Promise<boolean> {
+  const failed = (step: string, message: string) => (console.error(`event_key_dates ${step} failed`, message), false);
+  const { data, error } = await supabase
+    .from("event_key_dates")
+    .select("id, kind, title, at, has_time")
+    .eq("event_id", eventId);
+  if (error) return failed("read", error.message);
+  const existing = new Map(((data ?? []) as (KeyDateInput & { id: string })[]).map((row) => [row.id, row]));
+  const kept = new Set(incoming.map((d) => d.id));
+  const removed = [...existing.keys()].filter((id) => !kept.has(id));
+  if (removed.length) {
+    const { error: deleteError } = await supabase.from("event_key_dates").delete().in("id", removed);
+    if (deleteError) return failed("delete", deleteError.message);
+  }
+  for (const d of incoming) {
+    const old = d.id ? existing.get(d.id) : undefined;
+    // The database keeps the main event's date itself, so only its name can change here.
+    const same = old && old.kind === d.kind && old.title === d.title &&
+      (d.kind === "main_event" || (old.has_time === d.has_time && sameInstant(old.at, d.at)));
+    if (!old || same) continue;
+    const { error: updateError } = await supabase.from("event_key_dates").update(toKeyDateRow(d)).eq("id", old.id);
+    if (updateError) return failed("update", updateError.message);
+  }
+  const added = incoming.filter((d) => !d.id || !existing.has(d.id));
+  if (added.length) {
+    const { error: insertError } = await supabase
+      .from("event_key_dates")
+      .insert(added.map((d) => ({ event_id: eventId, ...toKeyDateRow(d) })));
+    if (insertError) return failed("insert", insertError.message);
+  }
+  return true;
+}
+
+/**
  * Diff-update section rows for an existing event so unchanged rows keep their IDs and
  * don't fire re-review triggers (FR-SUB-8). Return the section where the save stopped.
  */
@@ -525,6 +582,7 @@ async function writeEditSections(
     orgs?: OrgInput[] | null;
     prizes?: PrizeInput[] | null;
     faqs?: FaqInput[] | null;
+    key_dates?: KeyDateInput[] | null;
   },
 ): Promise<string | null> {
   const { data: existingPeopleData, error: peopleReadErr } = await supabase
@@ -753,6 +811,10 @@ async function writeEditSections(
         e.sort !== n.sort,
     );
     if (!ok) return messages.eventEdit.faqsSectionTitle;
+  }
+
+  if (sections.key_dates && !(await writeKeyDates(supabase, eventId, sections.key_dates))) {
+    return messages.keyDates.heading;
   }
 
   return null;

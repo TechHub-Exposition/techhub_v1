@@ -23,7 +23,7 @@ erDiagram
 | Group | Tables |
 |---|---|
 | People | `profiles` (public), `profile_private`, `user_roles`, `organiser_requests` |
-| Events | `events`, `event_review`, and the sections `event_people`, `event_schedule`, `event_orgs`, `event_prizes`, `event_faq` |
+| Events | `events`, `event_review`, and the sections `event_people`, `event_schedule`, `event_orgs`, `event_prizes`, `event_faq`, `event_key_dates` |
 | Pages | `pages`, `page_members`, `page_follows`, `page_review`, `series_editions`, `ownership_transfers` |
 | Lists | `event_types`, `event_subtypes`, `topics`, `cities`, `institutions`, `landing_copy` |
 | Community | `reactions`, `comments`, `reports`, `notifications` |

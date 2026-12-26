@@ -361,6 +361,48 @@ describe("editEventAction (FR-VER-3)", () => {
     expect(calls.filter((c) => c.table === "event_schedule" && c.op !== "select")).toEqual([]);
   });
 
+  it("saves key date changes, removals first, and leaves unchanged rows alone (FR-TYPE-18)", async () => {
+    const [closesId, talkId, dropId] = ["4", "5", "6"].map((n) => `${n.repeat(8)}-${n.repeat(4)}-4${n.repeat(3)}-8${n.repeat(3)}-${n.repeat(12)}`);
+    const { client, calls } = fakeClient({
+      events: [
+        { slug: "ai-2026-12-20", status: "approved", host_page_id: null, submitted_by: "user-1" },
+        { slug: "ai-2026-12-20", status: "approved", host_page_id: null, submitted_by: "user-1" },
+      ],
+      event_key_dates: [[
+        { id: closesId, kind: "registration_closes", title: "Registration closes", at: "2026-12-09T18:30:00Z", has_time: false },
+        { id: talkId, kind: "other", title: "Workshop", at: "2026-12-12T04:30:00Z", has_time: true },
+        { id: dropId, kind: "deadline", title: "Proposals", at: "2026-12-11T18:30:00Z", has_time: false },
+      ]],
+    });
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+
+    const r = await editEventAction({
+      eventId,
+      key_dates: [
+        { id: closesId, kind: "registration_closes", title: "Registration closes", at: "2026-12-10T00:00:00+05:30", has_time: false },
+        { id: talkId, kind: "other", title: "1st workshop", at: "2026-12-12T10:00:00+05:30", has_time: true },
+        { kind: "other", title: "Results", at: "2026-12-14T00:00:00+05:30", has_time: false },
+      ],
+    });
+
+    expect(r).toMatchObject({ ok: true, publishedWithoutReview: true });
+    const writes = calls.filter((c) => c.table === "event_key_dates" && c.op !== "select");
+    expect(writes.map((c) => c.op)).toEqual(["delete", "update", "insert"]);
+    expect(writes[1].payload).toMatchObject({ title: "1st workshop" });
+    expect(writes[2].payload).toEqual([expect.objectContaining({ event_id: eventId, title: "Results" })]);
+  });
+
+  it("rejects two dates of a single kind before reaching the database (FR-TYPE-18)", async () => {
+    const { client, calls } = fakeClient({});
+    vi.mocked(createUserClient).mockResolvedValue(client as never);
+    const date = { kind: "registration_closes" as const, title: "Registration closes", at: "2026-12-10T00:00:00+05:30", has_time: false };
+
+    const r = await editEventAction({ eventId, key_dates: [date, date] });
+
+    expect(r).toMatchObject({ ok: false });
+    expect(calls.filter((c) => c.op !== "select")).toEqual([]);
+  });
+
   it("rejects invalid details for the event's type/subtype on edit (FR-TYPE-8, -16)", async () => {
     const { client } = fakeClient({
       events: [
