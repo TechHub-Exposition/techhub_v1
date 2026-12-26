@@ -21,7 +21,7 @@ person's login and stop working when that person is removed.
 - [ ] Developers.
 - [ ] Two **OC admins**, who review events. They do not have to be developers.
 - [ ] Everyone has two-factor sign-in on.
-- [ ] The outgoing lead agrees to answer questions for a while after step 5.
+- [ ] Agree whether the outgoing lead stays on as an adviser, and what they still decide. See [if the outgoing lead stays](#if-the-outgoing-lead-stays-as-an-adviser).
 
 ## 2. The new team ships code
 
@@ -72,12 +72,28 @@ Replace first, check, then remove.
 - [ ] Submit a test event and check that the bot check passes and the email arrives.
 
 **Remove**
-- [ ] Remove the outgoing team from every service, and their rows from `user_roles`.
+- [ ] Remove everyone who is leaving from every service, and their rows from `user_roles`. An adviser keeps only the access listed below.
 - [ ] Release a `patch` once more, to prove nothing depended on them.
 
 **What the public sees**
 - [ ] Update the contact people on the FAQ page (`src/lib/messages/en.ts`).
 - [ ] Point `privacy@exposition.lk` to the new team and send a test.
+
+## If the outgoing lead stays as an adviser
+
+The handover still happens in full, including step 5. Otherwise the new lead never really runs the
+project, and it breaks when the adviser finally leaves.
+
+| | Adviser |
+|---|---|
+| Decides | Nothing alone. The new lead approves releases and database changes |
+| Helps with | Reviewing risky pull requests, incidents, and why things were built this way |
+| Keeps | GitHub access without admin rights, the status page, and the private documents |
+| Gives up | GitHub owner, being the `production` reviewer, production logins, and the keys made from their own login |
+
+If the new team has no second production holder yet, the adviser can fill that role. Write it down,
+and end it when someone from the new team takes over. When the adviser leaves for good, remove their
+remaining access that day.
 
 ## What we would tell you over coffee
 

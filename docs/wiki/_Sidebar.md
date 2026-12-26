@@ -11,6 +11,6 @@
 - [Operations](Operations)
 - [Troubleshooting](Troubleshooting)
 
-**Yearly**
+**Changing teams**
 - [Handover](Handover)
 - [Accounts and access](Accounts-and-Access)
