@@ -1094,6 +1094,7 @@ export const messages = {
     hostedBy: "Hosted by",
     visit: "Visit",
     register: "Register",
+    registerOn: (domain: string) => `Register on ${domain}`,
     registerNote: (domain: string) => `Opens ${domain}. Marking “Going” doesn’t register you.`,
     registerLabel: (domain: string) => `Register on ${domain} (opens in a new tab)`,
     freeNoRegistration: "Free entry, no registration",

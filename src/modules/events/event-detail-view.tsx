@@ -38,12 +38,15 @@ function RegistrationButton({
   registrationUrl,
   className,
   past = false,
+  showDomain = true,
 }: {
   registrationMode: "url" | "none";
   registrationUrl: string | null;
   className?: string;
   /** The event is over: the site is still worth a visit, but there is nothing to register for. */
   past?: boolean;
+  /** FR-EVT-2: the destination is always shown; false only where the note beside it names the domain. */
+  showDomain?: boolean;
 }) {
   if (registrationMode === "url" && isSafeHttpsUrl(registrationUrl)) {
     const domain = getHostname(registrationUrl);
@@ -55,7 +58,7 @@ function RegistrationButton({
         className={className ?? "btn-solid"}
         aria-label={past ? undefined : messages.eventDetail.registerLabel(domain)}
       >
-        {past ? `${messages.eventDetail.visit} ${domain}` : messages.eventDetail.register}
+        {past ? `${messages.eventDetail.visit} ${domain}` : showDomain ? messages.eventDetail.registerOn(domain) : messages.eventDetail.register}
       </a>
     );
   }
@@ -248,7 +251,7 @@ export function EventDetailView({
         {/* Outbound first: the organiser's site has the full details, so registration leads the header. */}
         {headerCta ? (
           <div id="registration" className="event-detail-cta scroll-mt-24">
-            <RegistrationButton registrationMode={event.registrationMode} registrationUrl={event.registrationUrl} className="btn-solid event-detail-cta-btn" />
+            <RegistrationButton registrationMode={event.registrationMode} registrationUrl={event.registrationUrl} showDomain={false} className="btn-solid event-detail-cta-btn" />
             <span className="event-detail-cta-note">{messages.eventDetail.registerNote(getHostname(event.registrationUrl ?? ""))}</span>
           </div>
         ) : null}
