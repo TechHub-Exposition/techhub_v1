@@ -1146,6 +1146,7 @@ export const messages = {
     },
   },
   eventDetail: {
+    back: "Back",
     entryDeadline: "Competition submission deadline",
     similarEventsHeading: "Upcoming similar events",
     informationHeading: "Event information",

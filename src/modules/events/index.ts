@@ -2,6 +2,7 @@
  * events: event types, subtypes, topics, submission, editing, lifecycle, sections, feed, search,
  * landing pages, calendar export. Public API of the module.
  */
+export { EventBackLink } from "./event-back-link";
 export { EventDetailView } from "./event-detail-view";
 export { EmptyEvents } from "./empty-events";
 export { EventEditForm } from "./event-edit-form";

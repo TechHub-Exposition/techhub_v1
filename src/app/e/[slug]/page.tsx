@@ -7,6 +7,7 @@ import { messages } from "@/lib/messages/en";
 import { FollowButton, getPageFollowerCount, getSeriesLink } from "@/modules/pages";
 import {
   BrowseLinks,
+  EventBackLink,
   EventDetailView,
   getEventRouteStatus,
   getPublicEventBySlug,
@@ -84,6 +85,7 @@ export default async function EventDetailPage({ params }: PageProps) {
   const series = event.hostPageId ? await getSeriesLink(event.hostPageId) : null;
   return (
     <>
+      <EventBackLink />
       <EventDetailView event={event} ended={ended} ongoing={ongoing} similar={similar} hostAction={hostAction} series={series} />
       {/* FR-SEO-13: footer links to every indexable hub, so any event is two clicks from them. */}
       <div className="mx-auto mt-8 max-w-3xl">
