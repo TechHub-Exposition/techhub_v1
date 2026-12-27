@@ -446,7 +446,19 @@
 }
 .social-post .social-card-host { padding: 0; }
 .social-post .social-card-host-meta a:is(:hover, :focus-visible) { color: var(--color-gold-200); text-decoration: underline; text-underline-offset: .25em; }
-.post-head { display: flex; align-items: center; gap: .875rem; }
+.post-head { position: relative; isolation: isolate; display: flex; align-items: center; gap: .875rem; }
+/* The arrow's link is stretched over the row, so dates, title and arrow all open the event. */
+.post-open { display: grid; flex: none; width: 2.25rem; height: 2.25rem; place-items: center; border-radius: 999px; background: var(--color-veil); color: var(--color-fg-body); transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out); }
+.post-open::after { position: absolute; inset: -.5rem; content: ""; }
+.post-open svg { width: 1.25rem; height: 1.25rem; }
+.post-head::before { position: absolute; z-index: -1; inset: -.5rem; border-radius: .75rem; background: var(--color-veil); opacity: 0; transition: opacity 160ms var(--ease-out); content: ""; }
+.post-head:has(.social-card-title a:focus-visible)::before { opacity: 1; }
+.post-head:has(.social-card-title a:focus-visible) .post-open { background: var(--color-brand-200); color: var(--color-on-brand); }
+@media (hover: hover) {
+  .post-head:hover::before { opacity: 1; }
+  .post-head:hover .post-open { background: var(--color-brand-200); color: var(--color-on-brand); }
+  .post-head:hover .social-card-title a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+}
 .post-head-text { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: .125rem; }
 .social-card.social-post .social-card-title { font-size: 1.25rem; line-height: 1.2; }
 .post-dates { display: flex; flex: none; align-items: center; gap: .5rem; color: var(--color-fg-muted); font-size: .875rem; }
