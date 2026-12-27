@@ -220,6 +220,7 @@ export const messages = {
     topics: "Choose 1 to 3 topics.",
     tags: "Use up to 5 tags, each 2 to 24 characters long.",
     registration_url: "Enter a registration link starting with https://.",
+    social_links: "Check the website and social media links. Each must start with https://.",
     photo_album_url: "Enter an album link starting with https://.",
     online_url: "Enter an online event link starting with https://.",
     details: "Check the event specifics for invalid dates, links or numbers.",
@@ -285,10 +286,10 @@ export const messages = {
   // FR-SUB-1..3, -7, FR-TYPE-1, -9 (#26): the submission form. Organisations, Prizes and FAQ/rules
   // sections, and per-type "details" fields (e.g. team size), are T1.5 - not rendered here yet.
   submit: {
-    steps: ["Event essentials", "Date and location", "Participation", "Event details", "Review and submit"],
+    steps: ["Event essentials", "Date and location", "Participation", "Event details", "Social media (optional)", "Review and submit"],
     moreDetails: "Add more details (optional)",
     moreDetailsHelp: (sections: string[]) => `${sections.join(", ")}. You can also add these later.`,
-    moreDetailsExtras: "photo album, social links and tags",
+    moreDetailsExtras: "photo album and tags",
     draftHeading: "You have an unfinished event",
     draftSaved: (title: string, when: string) => `${title}, last edited ${when}. It’s kept only in this browser, for 7 days.`,
     draftUntitled: "Untitled event",
@@ -305,9 +306,9 @@ export const messages = {
     changeType: "Change type",
     title: "Title",
     summary: "Summary",
-    summaryHelp: "20-300 characters, in your own words - used on cards and search results.",
+    summaryHelp: "20 to 300 characters, shown on cards and in search results. Write it in your own words, not pasted from your website or poster.",
     description: "Description",
-    descriptionHelp: "Markdown, up to 10,000 characters.",
+    descriptionHelp: "Supports Markdown: **bold**, lists and links.",
     starts: "Starts (Sri Lanka time)",
     ends: "Ends (Sri Lanka time)",
     dateTimePlaceholder: "MM/DD/YYYY  HH:MM AM/PM",
@@ -324,7 +325,6 @@ export const messages = {
     registrationMode: "Registration",
     registrationModeUrl: "Via a link",
     registrationModeNone: "No registration required",
-    registrationUrl: "Registration link",
     subtype: "Subtype",
     subtypeNone: "None",
     topics: "Topics",
@@ -448,8 +448,6 @@ export const messages = {
     careerFairDetailsHelp:
       "Add the companies taking part, the schedule and common questions here.",
     typeSwitchWarning: "Switching type will remove People/Schedule entries it doesn't use. Continue?",
-    originalContentWarning:
-      "Write the summary in your own words - please don't paste it from your event page or poster.",
     submit: "Submit event",
     submitting: "Submitting…",
     submittedPending: "Submitted for review",
@@ -636,7 +634,6 @@ export const messages = {
     registrationMode: "Registration",
     registrationModeUrl: "Via a link",
     registrationModeNone: "None",
-    registrationUrl: "Registration link",
     photoAlbumUrl: "Photo album link",
     price: "Price (LKR)",
     capacity: "Capacity",
@@ -1049,6 +1046,7 @@ export const messages = {
       min && max ? (min === max ? `${min} people` : `${min} to ${max}`) : max ? `Up to ${max}` : `${min} or more`,
     entry: "Entry",
     register: "Register",
+    website: "Visit website",
     goingOn: "You're going",
     goingNote: "Going doesn't register you. Finish on",
     ongoingUntil: (date: string) => `Happening now, ends ${date}`,
@@ -1125,10 +1123,19 @@ export const messages = {
     pages: "Find pages to follow",
     clear: "Clear filters",
   },
-  /** Optional social media links on events (submit/edit forms and the event page). */
+  /** The event's website and registration link in the submit and edit forms. */
+  eventLinks: {
+    website: "Event website",
+    websiteHelp: "Optional, but recommended. It becomes the main button on your event, because the full details are there.",
+    noWebsite: "None",
+    registrationUrl: "Registration link",
+    useWebsite: "Use the event website",
+    httpsOnly: "A link starting with https://",
+  },
+  /** Optional social media links on events (submit/edit forms, posts and the event page). */
   eventSocial: {
     heading: "Social media links",
-    help: "Optional. Shown on the event page. https:// links only.",
+    help: "Shown as icons beside your event’s main button.",
     networks: {
       linkedin: "LinkedIn",
       facebook: "Facebook",
@@ -1164,9 +1171,12 @@ export const messages = {
     institutionLabel: "Host institution",
     hostedBy: "Hosted by",
     visit: "Visit",
+    visitLabel: (domain: string) => `Visit ${domain} (opens in a new tab)`,
     register: "Register",
     registerOn: (domain: string) => `Register on ${domain}`,
     registerNote: (domain: string) => `Opens ${domain}. Marking “Going” doesn’t register you.`,
+    registerOnWebsiteNote: (domain: string) => `Register on ${domain}. Marking “Going” doesn’t register you.`,
+    registerOpensNote: (domain: string) => `Register opens ${domain}. Marking “Going” doesn’t register you.`,
     registerLabel: (domain: string) => `Register on ${domain} (opens in a new tab)`,
     freeNoRegistration: "Free entry, no registration",
     aboutHeading: "About this event",
@@ -1638,6 +1648,7 @@ export const messages = {
     capacity: "Capacity",
     onlineLink: "Online link",
     photoAlbumLink: "Photo album link",
+    eventWebsite: "Event website",
     socialLinks: "Social links",
     typeDetails: "Type details",
     whatChanged: "What changed",
@@ -1680,7 +1691,7 @@ export const messages = {
       },
       {
         title: "Submit your event from the page",
-        body: "Open your approved page and choose Submit event. Add the date, venue and registration link. New events are reviewed before they appear, unless your page is verified.",
+        body: "Open your approved page and choose Submit event. Add the date, venue, event website and registration link. New events are reviewed before they appear, unless your page is verified.",
       },
     ],
     start: "Get started",
@@ -1713,7 +1724,7 @@ export const messages = {
           },
           {
             q: "How do I register for an event?",
-            a: "Techhub doesn't take registrations. Open the event and use its Register button, which takes you to the organizer's own registration page. Questions about tickets, fees or changes to the event go to the organizer.",
+            a: "Techhub doesn't take registrations. Open the event and use its Register button, which takes you to the organizer's own registration page. If the event has its own website, the Visit button takes you there for the full details. Questions about tickets, fees or changes to the event go to the organizer.",
           },
           {
             q: "How are events and pages ordered?",

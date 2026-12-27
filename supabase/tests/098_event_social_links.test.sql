@@ -79,6 +79,17 @@ select lives_ok($$
 select is((select status from public.events where id = '32000000-0000-4000-8000-000000000001'), 'pending',
   'adding a social link to an approved event sends it back to review (FR-SUB-8)');
 
+-- The event's own website (FR-SUB-15) is one more key of the same column.
+select throws_ok($$
+  update public.events set social_links = '{"website": "http://bobmeetup.lk"}'
+  where id = '32000000-0000-4000-8000-000000000001' $$,
+  '23514', null, 'an http:// website fails the CHECK');
+select throws_ok(format($$
+  update public.events set social_links = jsonb_build_object('website', %L)
+  where id = '32000000-0000-4000-8000-000000000001' $$,
+  'https://bobmeetup.lk/' || repeat('a', 300)),
+  '23514', null, 'a website over 300 characters fails the CHECK');
+
 -- As alice (verified) ---------------------------------------------------------------------------
 select set_config('request.jwt.claims', '{"sub": "12000000-0000-4000-8000-000000000002", "role": "authenticated"}', true);
 
@@ -88,6 +99,18 @@ select lives_ok($$
   'verified owner can change a social link');
 select is((select status from public.events where id = '32000000-0000-4000-8000-000000000002'), 'pending',
   'changing a social link re-reviews even a verified owner''s event (FR-VER-3)');
+
+reset role;
+select set_config('request.jwt.claims', '', true);
+update public.events set status = 'approved' where id = '32000000-0000-4000-8000-000000000002';
+select set_config('request.jwt.claims', '{"sub": "12000000-0000-4000-8000-000000000002", "role": "authenticated"}', true);
+set local role authenticated;
+select lives_ok($$
+  update public.events set social_links = social_links || '{"website": "https://alice.lk"}'
+  where id = '32000000-0000-4000-8000-000000000002' $$,
+  'verified owner can add the event website');
+select is((select status from public.events where id = '32000000-0000-4000-8000-000000000002'), 'pending',
+  'adding a website re-reviews even a verified owner''s event (FR-VER-3)');
 
 -- Admin revert (FR-ADM-11) restores the previous links ------------------------------------------
 reset role;

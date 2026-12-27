@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { detailsSchemaFor } from "./details-schema";
+import { withHttps } from "./field-rules";
 import { cancelEventSchema, editEventSchema, submitEventSchema } from "./schemas";
 
 const valid = {
@@ -46,12 +47,13 @@ describe("submitEventSchema", () => {
   it("drops blank social links and keeps filled ones", () => {
     const r = submitEventSchema.safeParse({
       ...valid,
-      social_links: { facebook: " https://facebook.com/colomboai ", instagram: "", x: "" },
+      social_links: { website: "https://colomboai.lk", facebook: " https://facebook.com/colomboai ", instagram: "", x: "" },
     });
-    expect(r.success && r.data.social_links).toEqual({ facebook: "https://facebook.com/colomboai" });
+    expect(r.success && r.data.social_links).toEqual({ website: "https://colomboai.lk", facebook: "https://facebook.com/colomboai" });
   });
 
   it.each([
+    [{ website: "http://colomboai.lk" }, "social_links.website"],
     [{ linkedin: "http://linkedin.com/x" }, "social_links.linkedin"],
     [{ youtube: "javascript:alert(1)" }, "social_links.youtube"],
     [{ github: `https://github.com/${"a".repeat(300)}` }, "social_links.github"],
@@ -271,3 +273,18 @@ describe("T1.5 sections and details schemas (FR-TYPE-4..8, -16)", () => {
   });
 });
 
+
+describe("withHttps", () => {
+  it.each([
+    ["hackx.lk", "https://hackx.lk"],
+    [" www.hackx.lk/2027?a=1 ", "https://www.hackx.lk/2027?a=1"],
+    ["https://hackx.lk", "https://hackx.lk"],
+    ["http://hackx.lk", "http://hackx.lk"],
+    ["javascript:alert(1)", "javascript:alert(1)"],
+    ["team@hackx.lk", "team@hackx.lk"],
+    ["hackx", "hackx"],
+    ["", ""],
+  ])("%s becomes %s", (typed, expected) => {
+    expect(withHttps(typed)).toBe(expected);
+  });
+});
