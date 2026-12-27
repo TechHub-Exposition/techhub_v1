@@ -11,7 +11,9 @@ import { explainEventError } from "./event-form-error";
 import { messages } from "@/lib/messages/en";
 import { submitEventAction } from "./actions";
 import { CoverField } from "./cover-field";
-import { SocialLinksFields, type SocialLinksFormValue } from "./social-links-fields";
+import { withHttps, type EventLinks } from "./field-rules";
+import { EventWebsiteField, RegistrationUrlField, SocialLinksFields, UrlInput } from "./link-fields";
+import { TextAreaField } from "./text-area-field";
 import { eventEditPath, eventPath, eventPreviewPath } from "./paths";
 import type { FaqInput, OrgInput, PersonInput, PrizeInput, ScheduleItemInput } from "./schemas";
 import { fromSltInputValue } from "./slt-datetime";
@@ -76,7 +78,7 @@ type FormState = {
   registration_mode: "url" | "none";
   registration_url: string;
   photo_album_url: string;
-  social_links: SocialLinksFormValue;
+  social_links: EventLinks;
   host: string; // "me" or a page id
   host_institution_id: string;
   cover_path: string;
@@ -135,6 +137,7 @@ function SubmissionReview({ form }: { form: FormState }) {
     : amount === null ? messages.eventPricing.unknown
     : amount === 0 ? messages.eventPricing.free : `LKR ${amount.toLocaleString("en-LK")}`;
   const rows = [
+    [messages.eventLinks.website, form.social_links.website ? getHostname(withHttps(form.social_links.website)) : messages.eventLinks.noWebsite],
     [f.starts, form.starts_at && formatEventDateTimeSlt(fromSltInputValue(form.starts_at))],
     [f.ends, form.ends_at && formatEventDateTimeSlt(fromSltInputValue(form.ends_at))],
     [messages.eventPricing.label, price],
@@ -520,27 +523,27 @@ export function EventSubmitForm({
           onChange={(e) => set("title", e.target.value)}
         />
       </Field>
-      <Field id="summary" label={f.summary} help={f.summaryHelp}>
-        <textarea
-          id="summary"
-          className="input min-h-20"
-          value={form.summary}
-          minLength={20}
-          maxLength={300}
-          required
-          onChange={(e) => set("summary", e.target.value)}
-        />
-        <p className="text-xs text-fg-subtle">{f.originalContentWarning}</p>
-      </Field>
-      <Field id="description" label={f.description} help={f.descriptionHelp}>
-        <textarea
-          id="description"
-          className="input min-h-32"
-          value={form.description_md}
-          maxLength={10000}
-          onChange={(e) => set("description_md", e.target.value)}
-        />
-      </Field>
+      <EventWebsiteField value={form.social_links} onChange={(links) => set("social_links", links)} />
+      <TextAreaField
+        id="summary"
+        label={f.summary}
+        help={messages.submit.summaryHelp}
+        className="min-h-24"
+        value={form.summary}
+        minLength={20}
+        maxLength={300}
+        required
+        onChange={(value) => set("summary", value)}
+      />
+      <TextAreaField
+        id="description"
+        label={f.description}
+        help={f.descriptionHelp}
+        className="min-h-48"
+        value={form.description_md}
+        maxLength={10000}
+        onChange={(value) => set("description_md", value)}
+      />
 
       <Field id="cover" label={f.coverLabel} help={f.coverHelp}>
         <CoverField userId={userId} value={form.cover_path} onChange={(path) => set("cover_path", path)} onUploadingChange={setCoverUploading} />
@@ -657,7 +660,7 @@ export function EventSubmitForm({
       )}
       {form.mode !== "in_person" && (
         <Field id="online_url" label={f.onlineUrl} help={f.onlineUrlHelp}>
-          <input id="online_url" type="url" pattern="https://.+" className="input" value={form.online_url} onChange={(e) => set("online_url", e.target.value)} />
+          <UrlInput id="online_url" value={form.online_url} onChange={(url) => set("online_url", url)} />
         </Field>
       )}
 
@@ -674,9 +677,7 @@ export function EventSubmitForm({
         </select>
       </Field>
       {form.registration_mode === "url" && (
-        <Field id="registration_url" label={f.registrationUrl}>
-          <input id="registration_url" required type="url" pattern="https://.+" className="input" value={form.registration_url} onChange={(e) => set("registration_url", e.target.value)} />
-        </Field>
+        <RegistrationUrlField value={form.registration_url} onChange={(url) => set("registration_url", url)} website={form.social_links.website} />
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -760,9 +761,8 @@ export function EventSubmitForm({
           )}
 
           <Field id="photo_album_url" label={f.photoAlbumUrl} help={f.photoAlbumUrlHelp}>
-            <input id="photo_album_url" type="url" pattern="https://.+" className="input" value={form.photo_album_url} onChange={(e) => set("photo_album_url", e.target.value)} />
+            <UrlInput id="photo_album_url" value={form.photo_album_url} onChange={(url) => set("photo_album_url", url)} />
           </Field>
-          <SocialLinksFields value={form.social_links} onChange={(links) => set("social_links", links)} />
           <Field id="tags" label={f.tags} help={f.tagsHelp}>
             <input id="tags" className="input" value={form.tags} onChange={(e) => set("tags", e.target.value)} />
           </Field>
@@ -770,10 +770,19 @@ export function EventSubmitForm({
       </details>
 
       <SubmissionHeading step={5} />
+      <p className="-mt-3 text-sm text-fg-muted">{messages.eventSocial.help}</p>
+      <SocialLinksFields value={form.social_links} onChange={(links) => set("social_links", links)} />
+
+      <SubmissionHeading step={6} />
       <SubmissionReview form={form} />
-      <Field id="submitter_note" label={f.noteLabel} help={f.noteHelp}>
-        <textarea id="submitter_note" className="input min-h-16" maxLength={1000} value={form.submitter_note} onChange={(e) => set("submitter_note", e.target.value)} />
-      </Field>
+      <TextAreaField
+        id="submitter_note"
+        label={f.noteLabel}
+        help={f.noteHelp}
+        value={form.submitter_note}
+        maxLength={1000}
+        onChange={(value) => set("submitter_note", value)}
+      />
 
       <Script
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"

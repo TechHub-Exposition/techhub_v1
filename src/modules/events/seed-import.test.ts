@@ -112,6 +112,12 @@ describe("validateEventRow (FR-SEED-2)", () => {
     ).toThrow(/photo_album_url/);
   });
 
+  it("imports the optional event website and rejects an http one", () => {
+    expect(validateEventRow(validRow(), lookups).websiteUrl).toBeNull();
+    expect(validateEventRow(validRow({ website_url: "https://hackx.lk" }), lookups).websiteUrl).toBe("https://hackx.lk");
+    expect(() => validateEventRow(validRow({ website_url: "http://hackx.lk" }), lookups)).toThrow(/website_url/);
+  });
+
   it("reads the optional host page handle and name", () => {
     const none = validateEventRow(validRow(), lookups);
     expect(none.hostPageHandle).toBeNull();

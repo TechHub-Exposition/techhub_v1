@@ -75,6 +75,8 @@ const baseRowSchema = z.object({
   host_institution: z.string().trim().optional().or(z.literal("")),
   // Optional column: not in EVENT_CSV_COLUMNS, so CSVs written before it existed still import.
   photo_album_url: httpsUrl().optional().or(z.literal("")),
+  // Optional column, same reason: the event's own website (events.social_links.website).
+  website_url: httpsUrl(300).optional().or(z.literal("")),
   // Optional host page (FR-ORG: events belong to a page). `host_page` is the page handle; the CLI
   // links an existing approved page or, given `host_page_name`, creates one owned by the importer.
   host_page: z
@@ -113,6 +115,7 @@ export type ValidatedEventRow = {
   tags: string[];
   hostInstitutionSlug: string | null;
   photoAlbumUrl: string | null;
+  websiteUrl: string | null;
   hostPageHandle: string | null;
   hostPageName: string | null;
 };
@@ -248,6 +251,7 @@ export function validateEventRow(raw: RawCsvRow, lookups: SeedImportLookups): Va
     tags: row.tags.map((t) => t.toLowerCase()),
     hostInstitutionSlug,
     photoAlbumUrl: emptyToNull(row.photo_album_url),
+    websiteUrl: emptyToNull(row.website_url),
     hostPageHandle,
     hostPageName,
   };

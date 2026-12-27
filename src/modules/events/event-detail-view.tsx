@@ -20,6 +20,7 @@ import { formatCalendarLocation, googleCalendarUrl } from "./calendar";
 import { EventCalendarMenu } from "./event-calendar-menu";
 import { EventShareMenu } from "./event-card-share";
 import { EventSocialLinksRow } from "./event-social-links";
+import { EVENT_SOCIAL_KEYS } from "./field-rules";
 import { MIN_TIMELINE_DATES, buildTimeline } from "./key-dates";
 import { KeyDatesTimeline } from "./key-dates-timeline";
 import { RegistrationGate } from "./registration-gate";
@@ -73,6 +74,16 @@ function RegistrationButton({
   );
 }
 
+/** FR-EVT-8: the event's own website, where the full details are. Leads the page when there is one. */
+function WebsiteButton({ url, className }: { url: string; className: string }) {
+  const domain = getHostname(url);
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer nofollow ugc" className={className} aria-label={messages.eventDetail.visitLabel(domain)}>
+      {messages.eventDetail.visit} {domain}
+    </a>
+  );
+}
+
 /** FR-SER-2: the series an event belongs to, when an event_series page hosts it. */
 export type EventSeriesLink = { name: string; handle: string; editions: number };
 
@@ -100,7 +111,9 @@ export function EventDetailView({
   const timeline = buildTimeline({ startsAt: event.startsAt, endsAt: event.endsAt, details: event.details, keyDates: event.keyDates ?? [] });
   const renderedAt = new Date().getTime();
   const headerCta = !ended && !event.cancelledAt && event.registrationMode === "url" && isSafeHttpsUrl(event.registrationUrl);
-  const pastWebsite = ended && !event.cancelledAt && event.registrationMode === "url" ? endedEventWebsite(event.registrationUrl) : null;
+  const website = isSafeHttpsUrl(event.socialLinks.website) ? event.socialLinks.website : null;
+  const registersOnWebsite = event.registrationUrl === website;
+  const pastWebsite = !website && ended && !event.cancelledAt && event.registrationMode === "url" ? endedEventWebsite(event.registrationUrl) : null;
   const siteUrl = env.NEXT_PUBLIC_SITE_URL;
   const mapUrl =
     event.mode === "online" ? null : buildMapUrl(event.venueName, event.address, cityName);
@@ -144,6 +157,7 @@ export function EventDetailView({
     previousMode: event.previousMode,
     registrationUrl: event.registrationUrl,
     onlineUrl: event.onlineUrl,
+    sameAs: [website, ...EVENT_SOCIAL_KEYS.map((key) => event.socialLinks[key])],
     capacity: event.capacity,
     approvedAt: event.approvedAt,
     imageUrl: coverUrl ?? `${siteUrl}${ogImageForType(event.type)}`,
@@ -254,7 +268,24 @@ export function EventDetailView({
         )}
 
         {/* Outbound first: the organiser's site has the full details, so registration leads the header. */}
-        {headerCta ? (
+        {website ? (
+          <div id="registration" className="event-detail-cta scroll-mt-24">
+            <div className="event-detail-cta-row">
+              <WebsiteButton url={website} className="btn-solid event-detail-cta-btn" />
+              {headerCta && !registersOnWebsite && (
+                <RegistrationGate timeline={timeline} renderedAt={renderedAt}>
+                  <RegistrationButton registrationMode="url" registrationUrl={event.registrationUrl} showDomain={false} className="btn-secondary event-detail-cta-btn" />
+                </RegistrationGate>
+              )}
+              <EventSocialLinksRow links={event.socialLinks} />
+            </div>
+            {headerCta && (
+              <RegistrationGate timeline={timeline} renderedAt={renderedAt} otherwise={<></>}>
+                <span className="event-detail-cta-note">{(registersOnWebsite ? messages.eventDetail.registerOnWebsiteNote : messages.eventDetail.registerOpensNote)(getHostname(event.registrationUrl ?? ""))}</span>
+              </RegistrationGate>
+            )}
+          </div>
+        ) : headerCta ? (
           <div id="registration" className="event-detail-cta scroll-mt-24">
             <RegistrationGate timeline={timeline} renderedAt={renderedAt} otherwise={
               <RegistrationButton registrationMode="url" registrationUrl={event.registrationUrl} past className="btn-secondary event-detail-cta-btn" />
@@ -280,7 +311,7 @@ export function EventDetailView({
         ) : null}
 
         <p className="text-base text-fg-muted">{event.summary}</p>
-        <EventSocialLinksRow links={event.socialLinks} />
+        {website ? null : <EventSocialLinksRow links={event.socialLinks} />}
         {event.addedByTechhub ? (
           <p className="event-detail-added-note" data-testid="added-by-techhub-note">
             {messages.addedByTechhub.eventNote}{" "}
@@ -454,7 +485,11 @@ export function EventDetailView({
         <div id="comments" className="event-comments-anchor"><CommentSection eventId={event.id} initialComments={event.comments} /></div>
       ) : null}
 
-      {headerCta && event.status === "approved" && (
+      {website && !ended && !event.cancelledAt && event.status === "approved" ? (
+        <MobileRegistration endsAt={event.endsAt}>
+          <WebsiteButton url={website} className="btn-solid min-h-11 min-w-0 flex-1 justify-center break-all text-center" />
+        </MobileRegistration>
+      ) : headerCta && event.status === "approved" && (
         <RegistrationGate timeline={timeline} renderedAt={renderedAt}>
         <MobileRegistration endsAt={event.endsAt}>
           {event.priceLkr !== null && (

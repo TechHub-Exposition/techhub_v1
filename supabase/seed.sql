@@ -245,6 +245,8 @@ insert into public.event_faq (event_id, kind, question, answer, sort) values
   ('00000000-0000-4000-c000-000000000002', 'faq', 'Who can participate?', 'This sample challenge is for teams of two to four university students or recent graduates.', 1),
   ('00000000-0000-4000-c000-000000000002', 'rule', 'What are the rules?', 'Work only on the designated challenge systems and do not share flags with other teams.', 2),
   ('00000000-0000-4000-c000-000000000003', 'faq', 'What should I bring?', 'Bring a laptop with Python installed and an interest in building a small application.', 1);
+update public.events set social_links = '{"website": "https://example.com/ctf", "linkedin": "https://www.linkedin.com/company/example", "facebook": "https://www.facebook.com/example", "instagram": "https://www.instagram.com/example"}'
+where id = '00000000-0000-4000-c000-000000000002';
 insert into public.event_key_dates (event_id, kind, title, at)
 select e.id, d.kind, d.title, e.starts_at + d.shift
 from public.events e

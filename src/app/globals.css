@@ -283,8 +283,15 @@
   .input {
     @apply w-full rounded-lg border border-line bg-surface px-4 py-2.5 text-fg placeholder:text-fg-subtle
            focus:border-gold-400;
-    min-height: 48px;
+    min-height: 44px;
     transition: border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+  }
+  /* Long text stays in view: the box grows with it, then scrolls. In this layer, so `min-h-*` utilities win. */
+  textarea.input {
+    field-sizing: content;
+    min-height: 6rem;
+    max-height: min(70vh, 36rem);
+    overflow-wrap: anywhere;
   }
   .input:focus {
     outline: none;
@@ -423,7 +430,7 @@
 .btn-primary:disabled, .btn-secondary:disabled, .btn-solid:disabled, .btn-danger:disabled { opacity: .5; cursor: not-allowed; }
 .meta-mono { font-family: var(--font-sans); font-size: .8125rem; letter-spacing: 0; text-transform: none; }
 .card { padding: clamp(1.25rem, 2.4vw, 1.75rem); border-radius: 1.125rem; border-color: var(--color-line); background: var(--color-surface); backdrop-filter: none; }
-.input { min-height: 44px; border-radius: .7rem; background: var(--color-bg); font-size: .95rem; }
+.input { border-radius: .7rem; background: var(--color-bg); font-size: .95rem; }
 .input:hover:not(:disabled, :focus) { border-color: var(--color-line-strong); }
 .input:focus-visible { box-shadow: 0 0 0 3px rgb(201 162 95 / .18); }
 textarea.input { padding-block: .7rem; line-height: 1.55; }

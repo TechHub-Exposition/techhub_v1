@@ -33,6 +33,9 @@ export function SeriesNextEdition({
   event: EventDetail | null;
   storageUrl: string;
 }) {
+  const website = event?.socialLinks.website;
+  const registrationUrl = event?.registrationMode === "url" ? event.registrationUrl : null;
+  const outboundUrl = isSafeHttpsUrl(website) ? website : isSafeHttpsUrl(registrationUrl) ? registrationUrl : null;
   return (
     <section className="series-next" aria-labelledby="series-next-heading">
       <h2 id="series-next-heading" className="text-xl font-bold text-fg">
@@ -60,9 +63,9 @@ export function SeriesNextEdition({
               </div>
             </dl>
             <div className="flex flex-wrap gap-2">
-              {event.registrationMode === "url" && isSafeHttpsUrl(event.registrationUrl) ? (
-                <a href={event.registrationUrl} target="_blank" rel="noopener noreferrer nofollow ugc" className="btn-solid">
-                  {s.visit} {getHostname(event.registrationUrl)}
+              {outboundUrl ? (
+                <a href={outboundUrl} target="_blank" rel="noopener noreferrer nofollow ugc" className="btn-solid">
+                  {s.visit} {getHostname(outboundUrl)}
                 </a>
               ) : null}
               <Link href={eventPath(event.slug)} prefetch={false} className="btn-secondary">

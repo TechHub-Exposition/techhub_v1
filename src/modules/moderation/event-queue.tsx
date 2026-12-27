@@ -182,6 +182,10 @@ function EventCard({ item }: { item: EventQueueItem }) {
           <dd>{item.hostInstitutionName ?? "—"}</dd>
         </div>
         <div>
+          <dt className="font-medium text-fg">{m.eventWebsite}</dt>
+          <dd className="[overflow-wrap:anywhere]">{isSafeHttpsUrl(item.socialLinks.website) ? item.socialLinks.website : "—"}</dd>
+        </div>
+        <div>
           <dt className="font-medium text-fg">{m.registrationDomain}</dt>
           <dd>{isSafeHttpsUrl(item.registrationUrl) ? getHostname(item.registrationUrl) : "—"}</dd>
         </div>
@@ -214,7 +218,7 @@ function EventCard({ item }: { item: EventQueueItem }) {
         <div>
           <dt className="font-medium text-fg">{m.socialLinks}</dt>
           <dd className="[overflow-wrap:anywhere]">
-            {Object.values(item.socialLinks).filter(isSafeHttpsUrl).join(" · ") || "—"}
+            {Object.entries(item.socialLinks).filter(([key, url]) => key !== "website" && isSafeHttpsUrl(url)).map(([, url]) => url).join(" · ") || "—"}
           </dd>
         </div>
       </dl>

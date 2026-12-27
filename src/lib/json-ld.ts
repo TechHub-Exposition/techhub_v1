@@ -26,6 +26,8 @@ export type EventJsonLdInput = {
   /** First approval time: when tickets "became available" (`offers.validFrom`). */
   approvedAt?: string | null;
   registrationUrl: string | null;
+  /** The event's own website and social media. Non-https links are dropped. */
+  sameAs?: (string | null | undefined)[];
   /** Absolute public URL of the cover image. */
   imageUrl?: string | null;
   hostName: string | null;
@@ -130,6 +132,8 @@ export function buildEventJsonLd(event: EventJsonLdInput): Record<string, unknow
     compact({ "@type": "Organization", name: s.name, url: safeUrl(s.url) }),
   );
 
+  const sameAs = (event.sameAs ?? []).filter((u): u is string => isSafeHttpsUrl(u));
+
   return compact({
     "@context": "https://schema.org",
     "@type": event.schemaOrgType || "Event",
@@ -142,6 +146,7 @@ export function buildEventJsonLd(event: EventJsonLdInput): Record<string, unknow
     eventAttendanceMode: attendanceMode,
     eventStatus,
     url: eventUrl,
+    sameAs: sameAs.length > 0 ? sameAs : undefined,
     location,
     image: event.imageUrl ? [event.imageUrl] : undefined,
     organizer,

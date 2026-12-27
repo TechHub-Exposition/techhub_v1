@@ -7,7 +7,7 @@ import { mapCommentRow, type CommentRow, type RawListCommentsRow } from "@/modul
 import { RECENTLY_HELD_DAYS } from "./home-rows";
 import { rankSimilarEvents, type SimilarSource } from "./similar-events";
 import { feedCursorSchema, sriLankaWeekEnd, sriLankaWeekend, type FeedCursor, type FeedFilters } from "./feed-params";
-import type { EventSocialLinks } from "./field-rules";
+import type { EventLinks } from "./field-rules";
 import { buildTimeline, type EventKeyDate, type TimelineDate } from "./key-dates";
 import { isSafeHttpsUrl } from "@/lib/safe-url";
 
@@ -50,6 +50,9 @@ export type EventCard = EventSummary & {
   /** When the card was loaded (ms): the first render's "now" (useNow). */
   renderedAt?: number;
   registrationUrl?: string | null;
+  /** The event's own website; cards show it instead of registration (FR-DISC-2). */
+  websiteUrl?: string | null;
+  socialLinks?: EventLinks;
   /** Key dates in order, with the entry deadline and the event itself (FR-TYPE-20). */
   timeline?: TimelineDate[];
   prizeTotalLkr?: number | null;
@@ -145,7 +148,8 @@ export type EventDetail = {
   registrationUrl: string | null;
   photoAlbumUrl: string | null;
   /** Optional social media links, already https-checked by the DB. */
-  socialLinks: EventSocialLinks;
+  /** The event's website and its social media. */
+  socialLinks: EventLinks;
   priceLkr: number | null;
   capacity: number | null;
   tags: string[];
@@ -219,6 +223,7 @@ type RawFeedCardRow = RawCardRow & {
   event_subtype: { name: string } | null;
   event_city: { name: string } | null;
   registration_url: string | null;
+  social_links: EventLinks | null;
   details: Record<string, unknown> | null;
   event_prizes: { amount_lkr: number | null }[] | null;
 };
@@ -244,7 +249,7 @@ type RawDetailRow = {
   registration_mode: "url" | "none";
   registration_url: string | null;
   photo_album_url: string | null;
-  social_links: EventSocialLinks | null;
+  social_links: EventLinks | null;
   price_lkr: number | null;
   capacity: number | null;
   tags: string[];
@@ -520,7 +525,7 @@ function addedByTechhub(row: { added_by_techhub?: boolean; host_page: { added_by
 export const EVENT_CARD_SELECT =
   "slug, title, starts_at, auto_approved, added_by_techhub, host_page:pages(name, verified, added_by_techhub), submitter:profiles!events_submitted_by_fkey(display_name, verified)";
 
-const FEED_CARD_SELECT = "id, registration_mode, slug, title, summary, starts_at, auto_approved, added_by_techhub, host_page:pages(id, handle, name, verified, logo_path, added_by_techhub), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified, avatar_url), ends_at, type, subtype, tags, city, mode, price_lkr, cover_path, event_type:event_types(name), event_subtype:event_subtypes!events_subtype_fk(name), event_city:cities(name), comments(id), registration_url, details, event_prizes(amount_lkr)";
+const FEED_CARD_SELECT = "id, registration_mode, slug, title, summary, starts_at, auto_approved, added_by_techhub, host_page:pages(id, handle, name, verified, logo_path, added_by_techhub), submitter:profiles!events_submitted_by_fkey(handle, display_name, verified, avatar_url), ends_at, type, subtype, tags, city, mode, price_lkr, cover_path, event_type:event_types(name), event_subtype:event_subtypes!events_subtype_fk(name), event_city:cities(name), comments(id), registration_url, social_links, details, event_prizes(amount_lkr)";
 /** Cards show "99+" past this; keeps the embedded comment ids small. */
 const CARD_COMMENT_CAP = 100;
 
@@ -558,6 +563,8 @@ function mapFeedCardRow(row: RawFeedCardRow, counts: Map<string, { interested: n
     ...mapCardRow(row),
     renderedAt: now,
     registrationUrl: isSafeHttpsUrl(row.registration_url) ? row.registration_url : null,
+    websiteUrl: isSafeHttpsUrl(row.social_links?.website) ? row.social_links.website : null,
+    socialLinks: row.social_links ?? {},
     timeline: buildTimeline({ startsAt: row.starts_at, endsAt: row.ends_at, details: row.details, keyDates }),
     prizeTotalLkr: prizeTotal || null,
     teamSize: team.min || team.max ? team : null,

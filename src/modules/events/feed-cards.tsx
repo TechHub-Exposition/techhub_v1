@@ -12,10 +12,12 @@ import { sltDayKey } from "./calendar-month";
 import { dateBlockParts, eventLength, formatCardDetails, formatEventDay, formatEventTime } from "./format";
 import { lastDay, MIN_TIMELINE_DATES, registrationWindow } from "./key-dates";
 import { KeyDatesTimeline } from "./key-dates-timeline";
+import { EventSocialLinksRow } from "./event-social-links";
 import { eventPath } from "./paths";
 import { PostActions } from "./post-actions";
 import { NextDateLine, PostCountdown } from "./post-status";
 import type { EventCard } from "./queries";
+import { getHostname } from "@/lib/safe-url";
 import { eventCanonicalUrl } from "./share";
 
 export type EventCardUrls = { storageUrl: string };
@@ -106,6 +108,12 @@ function EventGridCard({ event, urls, focusTitle, follow }: EventCardProps) {
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></svg>
             {location}
           </span>
+          {event.websiteUrl && (
+            <a href={event.websiteUrl} target="_blank" rel="noopener noreferrer nofollow ugc" className="social-card-website" aria-label={messages.eventDetail.visitLabel(getHostname(event.websiteUrl))}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18Z" /></svg>
+              <span>{getHostname(event.websiteUrl)}</span>
+            </a>
+          )}
         </div>
         {!ended && timeline.length > 0 && <NextDateLine timeline={timeline} renderedAt={renderedAt} />}
         {event.subtype && event.subtypeName ? (
@@ -139,6 +147,8 @@ function EventPost({ event, urls, focusTitle, follow }: EventCardProps) {
   const labels = messages.eventCard;
   const { price } = formatCardDetails(event);
   const registrationUrl = event.registrationMode === "url" ? event.registrationUrl ?? null : null;
+  const websiteUrl = event.websiteUrl ?? null;
+  const social = <EventSocialLinksRow links={event.socialLinks ?? {}} />;
   const showTimeline = !ended && timeline.length >= MIN_TIMELINE_DATES;
   // Two date blocks: from the first key date to the event, or the first and last day of a longer event.
   const firstDate = showTimeline ? timeline[0].at : event.startsAt;
@@ -192,13 +202,20 @@ function EventPost({ event, urls, focusTitle, follow }: EventCardProps) {
         </dl>
       ) : event.summary ? <p className="social-post-text">{event.summary}</p> : null}
       {event.id && !ended ? (
-        <PostActions eventId={event.id} href={path} registrationUrl={registrationUrl} timeline={timeline} renderedAt={renderedAt} interestedCount={event.interestedCount ?? 0} goingCount={event.goingCount ?? 0}>
+        <PostActions eventId={event.id} href={path} websiteUrl={websiteUrl} registrationUrl={registrationUrl} social={social} timeline={timeline} renderedAt={renderedAt} interestedCount={event.interestedCount ?? 0} goingCount={event.goingCount ?? 0}>
           <CommentLink event={event} />
           <EventShareMenu title={event.title} url={eventCanonicalUrl(event.slug)} variant="feed" />
         </PostActions>
       ) : (
         <div className="post-actions">
-          <div className="post-buttons"><Link href={path} prefetch={false} className="post-btn post-btn-line">{labels.viewEvent}</Link></div>
+          <div className="post-buttons">
+            {websiteUrl ? (
+              <a href={websiteUrl} target="_blank" rel="noopener noreferrer nofollow ugc" className="post-btn post-btn-line" aria-label={messages.eventDetail.visitLabel(getHostname(websiteUrl))}>{labels.website}</a>
+            ) : (
+              <Link href={path} prefetch={false} className="post-btn post-btn-line">{labels.viewEvent}</Link>
+            )}
+            {social}
+          </div>
           <div className="post-quiet">
             <CommentLink event={event} />
             <EventShareMenu title={event.title} url={eventCanonicalUrl(event.slug)} variant="feed" />

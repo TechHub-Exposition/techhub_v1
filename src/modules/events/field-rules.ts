@@ -22,17 +22,25 @@ export const isoDateTime = () => z.iso.datetime({ offset: true });
 
 export const slug = () => z.string().trim().regex(SLUG_RE, "must be a slug");
 
-/** Keys of events.social_links, in display order (same set as pages.links minus `website`). */
+/** The social networks in events.social_links, in display order. */
 export const EVENT_SOCIAL_KEYS = ["linkedin", "facebook", "instagram", "x", "youtube", "github"] as const;
 export type EventSocialKey = (typeof EVENT_SOCIAL_KEYS)[number];
-export type EventSocialLinks = Partial<Record<EventSocialKey, string>>;
+/** Every key of events.social_links (same set as pages.links): the event's website and its networks. */
+export const EVENT_LINK_KEYS = ["website", ...EVENT_SOCIAL_KEYS] as const;
+export type EventLinks = Partial<Record<(typeof EVENT_LINK_KEYS)[number], string>>;
+
+/** People type "hackx.lk": add the https:// that is missing. Anything else is left as typed. */
+export function withHttps(value: string): string {
+  const url = value.trim();
+  return /^[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)+([:/?#]\S*)?$/u.test(url) ? `https://${url}` : url;
+}
 
 const socialUrl = () => httpsUrl(300).optional().or(z.literal(""));
 
 /** Keep only filled-in links, so a cleared field is removed rather than stored as "". */
-function dropBlankLinks(links: Partial<Record<string, string | undefined>>): EventSocialLinks {
-  const out: EventSocialLinks = {};
-  for (const key of EVENT_SOCIAL_KEYS) {
+function dropBlankLinks(links: Partial<Record<string, string | undefined>>): EventLinks {
+  const out: EventLinks = {};
+  for (const key of EVENT_LINK_KEYS) {
     const value = links[key]?.trim();
     if (value) out[key] = value;
   }
@@ -65,16 +73,17 @@ export const eventFields = {
   registration_url: httpsUrl().optional().or(z.literal("")),
   /** Link to an external album of past editions; Techhub hosts no event photos (FR-SUB-1). */
   photo_album_url: httpsUrl().optional().or(z.literal("")),
-  /** Optional social media links shown on the event page (DB CHECK: these keys, https, 300). */
+  /** Optional website and social media links (DB CHECK: these keys, https, 300). */
   social_links: z
     .object({
+      website: socialUrl(),
       linkedin: socialUrl(),
       facebook: socialUrl(),
       instagram: socialUrl(),
       x: socialUrl(),
       youtube: socialUrl(),
       github: socialUrl(),
-    } satisfies Record<EventSocialKey, unknown>)
+    } satisfies Record<keyof EventLinks, unknown>)
     .strict()
     .optional()
     .transform((links) => (links === undefined ? undefined : dropBlankLinks(links))),

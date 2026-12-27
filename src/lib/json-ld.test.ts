@@ -186,6 +186,12 @@ describe("json-ld (FR-EVT-6, SEC-8)", () => {
     expect(ld.sponsor).toEqual([{ "@type": "Organization", name: "Acme" }]);
   });
 
+  it("lists the event's website and social media as sameAs, https only", () => {
+    const ld = buildEventJsonLd({ ...baseEvent, sameAs: ["https://hackx.lk", "http://insecure.example.com", undefined] });
+    expect(ld.sameAs).toEqual(["https://hackx.lk"]);
+    expect(buildEventJsonLd(baseEvent)).not.toHaveProperty("sameAs");
+  });
+
   it("treats a missing price as free and a person host as a Person organizer", () => {
     const ld = buildEventJsonLd({ ...baseEvent, priceLkr: null });
     expect((ld.offers as { price: number }).price).toBe(0);

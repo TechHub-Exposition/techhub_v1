@@ -17,7 +17,9 @@ import { DetailsEditor } from "./details-editor";
 import { KeyDatesEditor } from "./key-dates-editor";
 import { keyDatesFromDraft, keyDatesToDraft, type KeyDateDraft } from "./key-dates";
 import { CoverField } from "./cover-field";
-import { SocialLinksFields, type SocialLinksFormValue } from "./social-links-fields";
+import type { EventLinks } from "./field-rules";
+import { EventWebsiteField, RegistrationUrlField, SocialLinksFields, UrlInput } from "./link-fields";
+import { TextAreaField } from "./text-area-field";
 import type { FaqInput, OrgInput, PersonInput, PrizeInput, ScheduleItemInput } from "./schemas";
 
 const f = messages.eventEdit;
@@ -49,7 +51,7 @@ type FormState = {
   registration_mode: "url" | "none";
   registration_url: string;
   photo_album_url: string;
-  social_links: SocialLinksFormValue;
+  social_links: EventLinks;
   cover_path: string;
   pricing: Pricing;
   capacity: string;
@@ -320,26 +322,27 @@ export function EventEditForm({ event, cities, userId }: { event: EventDetail; c
             onChange={(e) => set("title", e.target.value)}
           />
         </Field>
-        <Field id="summary" label={f.summary}>
-          <textarea
-            id="summary"
-            className="input min-h-20"
-            value={form.summary}
-            minLength={20}
-            maxLength={300}
-            required
-            onChange={(e) => set("summary", e.target.value)}
-          />
-        </Field>
-        <Field id="description" label={f.description} help={f.descriptionHelp}>
-          <textarea
-            id="description"
-            className="input min-h-32"
-            value={form.description_md}
-            maxLength={10000}
-            onChange={(e) => set("description_md", e.target.value)}
-          />
-        </Field>
+        <EventWebsiteField value={form.social_links} onChange={(links) => set("social_links", links)} />
+        <TextAreaField
+          id="summary"
+          label={f.summary}
+          help={messages.submit.summaryHelp}
+          className="min-h-24"
+          value={form.summary}
+          minLength={20}
+          maxLength={300}
+          required
+          onChange={(value) => set("summary", value)}
+        />
+        <TextAreaField
+          id="description"
+          label={f.description}
+          help={f.descriptionHelp}
+          className="min-h-48"
+          value={form.description_md}
+          maxLength={10000}
+          onChange={(value) => set("description_md", value)}
+        />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field id="starts_at" label={f.starts}>
             <input
@@ -414,13 +417,7 @@ export function EventEditForm({ event, cities, userId }: { event: EventDetail; c
         )}
         {form.mode !== "in_person" && (
           <Field id="online_url" label={f.onlineUrl}>
-            <input
-              id="online_url"
-              type="url" pattern="https://.+"
-              className="input"
-              value={form.online_url}
-              onChange={(e) => set("online_url", e.target.value)}
-            />
+            <UrlInput id="online_url" value={form.online_url} onChange={(url) => set("online_url", url)} />
           </Field>
         )}
         <Field id="registration_mode" label={f.registrationMode}>
@@ -435,29 +432,19 @@ export function EventEditForm({ event, cities, userId }: { event: EventDetail; c
           </select>
         </Field>
         {form.registration_mode === "url" && (
-          <Field id="registration_url" label={f.registrationUrl}>
-            <input
-              id="registration_url" required
-              type="url" pattern="https://.+"
-              className="input"
-              value={form.registration_url}
-              onChange={(e) => set("registration_url", e.target.value)}
-            />
-          </Field>
+          <RegistrationUrlField value={form.registration_url} onChange={(url) => set("registration_url", url)} website={form.social_links.website} />
         )}
         <Field id="cover" label={f.cover} help={f.coverHelp}>
           <CoverField userId={userId} value={form.cover_path} onChange={(path) => set("cover_path", path)} onUploadingChange={setCoverUploading} />
         </Field>
         <Field id="photo_album_url" label={f.photoAlbumUrl}>
-          <input
-            id="photo_album_url"
-            type="url" pattern="https://.+"
-            className="input"
-            value={form.photo_album_url}
-            onChange={(e) => set("photo_album_url", e.target.value)}
-          />
+          <UrlInput id="photo_album_url" value={form.photo_album_url} onChange={(url) => set("photo_album_url", url)} />
         </Field>
-        <SocialLinksFields value={form.social_links} onChange={(links) => set("social_links", links)} />
+        <fieldset className="flex flex-col gap-3 border-t border-line pt-5">
+          <legend className="float-left w-full text-sm font-semibold text-fg">{messages.eventSocial.heading}</legend>
+          <p className="clear-both text-xs text-fg-muted">{messages.eventSocial.help}</p>
+          <SocialLinksFields value={form.social_links} onChange={(links) => set("social_links", links)} />
+        </fieldset>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <PriceField value={form.pricing} onChange={value => set("pricing", value)} />
           <Field id="capacity" label={f.capacity}>

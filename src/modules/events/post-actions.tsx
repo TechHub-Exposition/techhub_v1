@@ -18,13 +18,17 @@ function Star() {
 }
 
 /**
- * The buttons of a home feed post. One is gold at a time: Going first, then Register once the person
- * is going, because registering is the step still left to do. Comment and Share come in as children.
+ * The buttons of a home feed post: Going, then the event's website, else Register while it is open,
+ * else the event page. One is gold at a time: Going first, then the outbound link once the person is
+ * going, because the organizer's site is the next step. Social icons sit beside the buttons; Comment
+ * and Share come in as children.
  */
 export function PostActions({
   eventId,
   href,
+  websiteUrl,
   registrationUrl,
+  social,
   timeline,
   renderedAt,
   interestedCount,
@@ -33,7 +37,9 @@ export function PostActions({
 }: {
   eventId: string;
   href: string;
+  websiteUrl: string | null;
   registrationUrl: string | null;
+  social?: ReactNode;
   timeline: TimelineDate[];
   renderedAt: number;
   interestedCount: number;
@@ -43,6 +49,9 @@ export function PostActions({
   const { loggedIn, mine, counts, pending, toggle, signIn, error } = useReaction(eventId, interestedCount, goingCount);
   const now = useNow(renderedAt);
   const domain = registrationUrl && registrationWindow(timeline, now).state === "open" ? getHostname(registrationUrl) : null;
+  const outbound = websiteUrl
+    ? { url: websiteUrl, text: labels.website, label: messages.eventDetail.visitLabel(getHostname(websiteUrl)) }
+    : registrationUrl && domain ? { url: registrationUrl, text: labels.register, label: messages.eventDetail.registerLabel(domain) } : null;
   const going = mine === "going";
   const showCounts = counts.going + counts.interested >= MIN_SOCIAL_COUNT;
 
@@ -65,14 +74,15 @@ export function PostActions({
         {reaction("going", going ? "post-btn post-btn-on" : "post-btn post-btn-gold", going
           ? <><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7" /></svg>{labels.goingOn}</>
           : m.going)}
-        {registrationUrl && domain ? (
-          <a href={registrationUrl} target="_blank" rel="noopener noreferrer nofollow ugc" className={going ? "post-btn post-btn-gold" : "post-btn post-btn-line"} aria-label={messages.eventDetail.registerLabel(domain)} title={domain}>
-            {labels.register}
+        {outbound ? (
+          <a href={outbound.url} target="_blank" rel="noopener noreferrer nofollow ugc" className={going ? "post-btn post-btn-gold" : "post-btn post-btn-line"} aria-label={outbound.label} title={getHostname(outbound.url)}>
+            {outbound.text}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9" /></svg>
           </a>
         ) : (
           <Link href={href} prefetch={false} className="post-btn post-btn-line">{labels.viewEvent}</Link>
         )}
+        {social}
       </div>
       <div className="post-quiet">
         {reaction("interested", "social-card-action", <><Star /><span>{m.interested}</span></>)}

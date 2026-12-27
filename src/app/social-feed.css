@@ -319,6 +319,8 @@
 .social-card:not(.social-post) .social-card-media { aspect-ratio: 3 / 2; border-radius: .875rem; }
 .social-card:not(.social-post) .social-card-host { padding-bottom: .625rem; }
 .social-card:not(.social-post) .social-card-body { padding-top: .75rem; }
+.social-card-website { color: var(--color-gold-200); font-weight: 500; }
+.social-card-website:is(:hover, :focus-visible) span { text-decoration: underline; text-underline-offset: .2em; }
 .social-card:not(.social-post) .social-card-facts { display: grid; gap: .2rem; font-size: .8125rem; }
 .social-card:not(.social-post) .social-card-actions { gap: .25rem 1rem; }
 .home-tab {
@@ -481,7 +483,7 @@
 .post-counts, .post-note { flex: 0 0 100%; color: var(--color-fg-muted); font-size: .875rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
 .post-note { color: var(--color-fg-body); }
 .post-note a { color: var(--color-gold-200); text-decoration: underline; text-underline-offset: .2em; overflow-wrap: anywhere; }
-.post-buttons { display: flex; flex: 1 1 20rem; gap: .625rem; }
+.post-buttons { display: flex; flex: 1 1 20rem; flex-wrap: wrap; align-items: center; gap: .625rem; }
 .post-btn {
   display: inline-flex; min-height: 2.75rem; flex: 1 1 0; align-items: center; justify-content: center; gap: .4rem; padding: 0 1rem;
   border-radius: 999px; font-size: .9375rem; font-weight: 500; line-height: 1.2; white-space: nowrap; cursor: pointer;
