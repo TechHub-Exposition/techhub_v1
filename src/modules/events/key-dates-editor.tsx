@@ -2,12 +2,12 @@
 import { useState } from "react";
 import { messages } from "@/lib/messages/en";
 import {
-  MAX_KEY_DATES, MIN_TIMELINE_DATES, buildTimeline, keyDatesFromDraft, presetFor, unusedPresets,
+  MAX_KEY_DATES, MIN_TIMELINE_DATES, buildTimeline, keyDatesFromDraft, lastDay, presetFor, unusedPresets,
   type KeyDateDraft, type KeyDatePreset,
 } from "./key-dates";
 import { KeyDatesTimeline } from "./key-dates-timeline";
 import { fromSltInputValue } from "./slt-datetime";
-import { formatEventDate } from "./format";
+import { formatEventDay } from "./format";
 
 const f = messages.keyDates.form;
 
@@ -34,7 +34,7 @@ export function KeyDatesEditor({
   const end = fromSltInputValue(endsAt);
   const room = MAX_KEY_DATES - rows.length;
   const unused = unusedPresets(type, rows);
-  const stored = keyDatesFromDraft(rows, start);
+  const stored = keyDatesFromDraft(rows, end);
   const preview = start && end && Date.parse(end) > Date.parse(start) ? buildTimeline({ startsAt: start, endsAt: end, keyDates: stored }) : [];
   const undated = rows.some((row) => row.kind !== "main_event" && row.title.trim() && !row.date);
 
@@ -57,7 +57,7 @@ export function KeyDatesEditor({
             <input className="input" value={row.title} maxLength={60} onChange={(e) => update(row.id, { title: e.target.value })} />
           </label>
           {row.kind === "main_event" ? (
-            <p className="key-dates-fixed">{f.sameAsStart}{start && <span>{formatEventDate(start)}</span>}</p>
+            <p className="key-dates-fixed">{f.sameAsEnd}{end && <span>{formatEventDay(lastDay(end))}</span>}</p>
           ) : (
             <div className="key-dates-inputs">
               <label>

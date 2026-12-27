@@ -264,7 +264,7 @@ export function EventEditForm({ event, cities, userId }: { event: EventDetail; c
         orgs,
         prizes,
         faqs,
-        key_dates: keyDatesFromDraft(form.keyDates, startsAt),
+        key_dates: keyDatesFromDraft(form.keyDates, endsAt),
       }).catch(() => ({ ok: false as const, error: messages.eventValidation.retry }));
       setPending(false);
       if (!result.ok) {

@@ -70,9 +70,9 @@ select throws_ok($$ update public.event_key_dates set event_id = '30000000-0000-
 select lives_ok($$ insert into public.event_key_dates (event_id, kind, title, at)
                    values ('30000000-0000-4000-8000-000000000001', 'main_event', 'Final', '2026-12-01 00:00+05:30') $$,
   'owner adds the main event');
-select is((select at from public.event_key_dates
-           where event_id = '30000000-0000-4000-8000-000000000001' and kind = 'main_event'), '2027-01-30 09:00+05:30'::timestamptz,
-  'the main event takes the event''s start, whatever was sent');
+select results_eq($$ select at, has_time from public.event_key_dates
+                     where event_id = '30000000-0000-4000-8000-000000000001' and kind = 'main_event' $$,
+  $$ values ('2027-01-30 00:00+05:30'::timestamptz, false) $$, 'the main event takes the event''s last day, whatever was sent');
 update public.event_key_dates set at = '2026-12-05 00:00+05:30' where id = '40000000-0000-4000-8000-000000000001';
 select is((select status from public.events where id = '30000000-0000-4000-8000-000000000001'), 'approved',
   'extending a deadline keeps the event live');
@@ -100,8 +100,12 @@ update public.events set starts_at = '2027-02-06 09:00+05:30', ends_at = '2027-0
 where id = '30000000-0000-4000-8000-000000000001';
 reset role;
 select is((select at from public.event_key_dates
-           where event_id = '30000000-0000-4000-8000-000000000001' and kind = 'main_event'), '2027-02-06 09:00+05:30'::timestamptz,
-  'the main event date follows the event''s start');
+           where event_id = '30000000-0000-4000-8000-000000000001' and kind = 'main_event'), '2027-02-06 00:00+05:30'::timestamptz,
+  'the main event date follows the event');
+update public.events set ends_at = '2027-02-09 00:00+05:30' where id = '30000000-0000-4000-8000-000000000001';
+select is((select at from public.event_key_dates
+           where event_id = '30000000-0000-4000-8000-000000000001' and kind = 'main_event'), '2027-02-08 00:00+05:30'::timestamptz,
+  'a new end alone moves it too, and ending at midnight means the day before');
 
 select * from finish();
 rollback;

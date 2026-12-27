@@ -10,7 +10,7 @@ import { landingPath } from "./landing";
 import { EventCover, coverUrlFor } from "./event-cover";
 import { sltDayKey } from "./calendar-month";
 import { dateBlockParts, eventLength, formatCardDetails, formatEventDay, formatEventTime } from "./format";
-import { MIN_TIMELINE_DATES, registrationWindow } from "./key-dates";
+import { lastDay, MIN_TIMELINE_DATES, registrationWindow } from "./key-dates";
 import { KeyDatesTimeline } from "./key-dates-timeline";
 import { eventPath } from "./paths";
 import { PostActions } from "./post-actions";
@@ -142,9 +142,14 @@ function EventPost({ event, urls, focusTitle, follow }: EventCardProps) {
   const showTimeline = !ended && timeline.length >= MIN_TIMELINE_DATES;
   // Two date blocks: from the first key date to the event, or the first and last day of a longer event.
   const firstDate = showTimeline ? timeline[0].at : event.startsAt;
-  const from = sltDayKey(firstDate) < sltDayKey(event.startsAt) ? firstDate : null;
-  const to = !from && sltDayKey(event.endsAt) !== sltDayKey(event.startsAt) ? event.endsAt : null;
-  const year = ended || Boolean(from && dateBlockParts(from).year !== dateBlockParts(event.startsAt).year);
+  const last = lastDay(event.endsAt);
+  const severalDays = sltDayKey(last) !== sltDayKey(event.startsAt);
+  // An event over several days shows its own first and last day; a key date only extends a single day.
+  const from = !severalDays && sltDayKey(firstDate) < sltDayKey(event.startsAt) ? firstDate : null;
+  const to = severalDays ? last : null;
+  // Phones have room for one block: the start, or the last day once the event has started.
+  const showLast = severalDays && Boolean(event.ongoing);
+  const year = ended || [from, to].some((iso) => iso && dateBlockParts(iso).year !== dateBlockParts(event.startsAt).year);
   const facts = [
     event.prizeTotalLkr && [labels.prizes, `LKR ${event.prizeTotalLkr.toLocaleString("en-LK")}`],
     [labels.length, eventLength(event.startsAt, event.endsAt)],
@@ -163,15 +168,15 @@ function EventPost({ event, urls, focusTitle, follow }: EventCardProps) {
       <div className="post-head">
         <div className="post-dates">
           {from && <><DateBlock iso={from} year={year} extra /><span className="post-date-extra">{labels.dateTo}</span></>}
-          <DateBlock iso={event.startsAt} year={year} />
-          {to && <><span className="post-date-extra">{labels.dateTo}</span><DateBlock iso={to} year={year} extra /></>}
+          <DateBlock iso={event.startsAt} year={year} extra={showLast} />
+          {to && <><span className="post-date-extra">{labels.dateTo}</span><DateBlock iso={to} year={year} extra={!showLast} /></>}
         </div>
         <div className="post-head-text">
           <h3 className="social-card-title">
             <Link ref={focusTitle ? focusEventLink : undefined} href={path} prefetch={false}>{event.title}</Link>
           </h3>
           <p className="post-where">
-            <span>{formatEventTime(event.startsAt)}</span>
+            {!showLast && <span>{formatEventTime(event.startsAt)}</span>}
             <span>{place}</span>
             {price !== null && <span data-free={event.priceLkr === 0 || undefined}>{price}</span>}
           </p>

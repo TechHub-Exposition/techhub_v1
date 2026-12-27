@@ -1030,7 +1030,7 @@ export const messages = {
       time: "Time (optional)",
       remove: "Remove",
       removeLabel: (what: string) => `Remove ${what || "this date"}`,
-      sameAsStart: "Same as the event's start",
+      sameAsEnd: "Same as the event's end",
       registrationClosesHelp: "After this day, visitors see “Registration closed” and the Register button goes away.",
       undated: "Rows without a date won't be saved.",
       previewHint: (missing: number) => missing === 1 ? "Add 1 more date to get the timeline." : `Add ${missing} more dates to get the timeline.`,
