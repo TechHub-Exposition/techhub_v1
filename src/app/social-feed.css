@@ -280,10 +280,7 @@
   min-width: 0;
   flex-direction: column;
   container: event-card / inline-size; --card-radius: 1.125rem; transition: border-color 200ms var(--ease-out), background-color 200ms var(--ease-out); --card-inset: 0rem; border: 0; border-radius: 0; background: none; }
-.social-card:is(:hover, :focus-within) { border-color: transparent; }
-.home-posts { display: flex; flex-direction: column; scroll-margin-top: calc(var(--topbar-h) + 1rem); gap: 0; }
-.social-post { --card-inset: .75rem; --card-radius: 1.375rem; padding-block: 1.75rem 1rem; border-block-end: 1px solid var(--color-line); }
-.home-posts > .social-post:first-of-type { padding-block-start: .5rem; }
+.home-posts { display: flex; flex-direction: column; scroll-margin-top: calc(var(--topbar-h) + 1rem); gap: 1rem; }
 .social-card-host { display: flex; align-items: center; padding-block: .85rem .75rem; gap: .75rem; padding: 0 0 .875rem; }
 .social-card-host-name { display: flex; min-width: 0; align-items: center; gap: .35rem; color: var(--color-fg); font-size: .875rem; letter-spacing: -.005em; font-weight: 500; }
 .social-card-host-meta { color: var(--color-fg-muted); font-size: .8125rem; }
@@ -384,11 +381,11 @@
 .explore-chips > * { flex: none; }
 }
 @media (width >= 72rem) {
-/* A 34rem column keeps a 16:9 cover near 300px tall, so the whole post fits a laptop screen. */
-.home-social { grid-template-columns: minmax(0, 34rem) minmax(16rem, 20rem); column-gap: clamp(2rem, 4vw, 4rem); justify-content: center; }
+/* 34rem of content plus the post card's padding: a 16:9 cover stays near 300px tall, so the whole post fits a laptop screen. */
+.home-social { grid-template-columns: minmax(0, 35.875rem) minmax(16rem, 20rem); column-gap: clamp(2rem, 4vw, 4rem); justify-content: center; }
 }
 @media (width < 72rem) {
-.home-social { grid-template-columns: minmax(0, 34rem); justify-content: center; }
+.home-social { grid-template-columns: minmax(0, 35.875rem); justify-content: center; }
 }
 @media (width >= 48rem) {
 .explore-grid { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--sp-5) var(--col-gap); }
@@ -436,7 +433,14 @@
 
 /* ---- Home feed post (FR-DISC-2) ---------------------------------------------------------- */
 /* Sized so a whole post, buttons included, fits a laptop screen: details sit close and in few lines. */
-.social-post { gap: .75rem; padding-block: 1.25rem .5rem; }
+/* Each post is its own card. Inner corners = the card's corner minus its padding. */
+.social-post { --post-pad: .875rem; gap: .75rem; padding: var(--post-pad); border: 1px solid var(--color-line-strong); border-radius: 1.5rem; background: var(--color-surface); }
+.social-post :is(.social-card-media, .key-dates, .post-next) { border-radius: .625rem; }
+.social-post .key-dates { --kd-bg: color-mix(in srgb, var(--color-gold-400) 5%, var(--color-surface)); }
+@media (width < 40rem) {
+  /* The card reaches into the page gutter, so its content keeps the full column width. */
+  .home-posts > .social-post { margin-inline: calc(-1px - var(--post-pad)); }
+}
 .social-post .social-card-host { padding: 0; }
 .social-post .social-card-host-meta a:is(:hover, :focus-visible) { color: var(--color-gold-200); text-decoration: underline; text-underline-offset: .25em; }
 .post-head { display: flex; align-items: center; gap: .875rem; }
