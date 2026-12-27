@@ -68,10 +68,17 @@ export function KeyDatesTimeline({ dates, renderedAt, expanded = false }: { date
 
   return (
     <div className="key-dates" role="group" aria-label={m.heading}>
-      <div aria-live="polite" className="key-dates-current">
-        <p className="key-dates-status" data-done={selectedDone || undefined}>{status}</p>
-        <p className="key-dates-title">{selected.title}</p>
-        <p className="key-dates-when">{when(selected)}{!selectedDone && !running && `, ${relativeDay(selected.at, now)}`}</p>
+      <div className="key-dates-head">
+        <div aria-live="polite" className="key-dates-current">
+          <p className="key-dates-status" data-done={selectedDone || undefined}>{status}</p>
+          <p className="key-dates-title">{selected.title}</p>
+          <p className="key-dates-when">{when(selected)}{!selectedDone && !running && `, ${relativeDay(selected.at, now)}`}</p>
+        </div>
+        {!expanded && (
+          <button type="button" className="key-dates-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? m.showLess : m.seeAll(dates.length)}
+          </button>
+        )}
       </div>
       {dates.length >= MIN_TIMELINE_DATES && (
         <div className="key-dates-track">
@@ -99,11 +106,6 @@ export function KeyDatesTimeline({ dates, renderedAt, expanded = false }: { date
           <DateList heading={m.stillToCome} dates={coming} done={false} />
           <DateList heading={m.done} dates={done.toReversed()} done />
         </div>
-      )}
-      {!expanded && (
-        <button type="button" className="key-dates-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? m.showLess : m.seeAll(dates.length)}
-        </button>
       )}
     </div>
   );
