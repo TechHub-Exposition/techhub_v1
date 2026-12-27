@@ -383,11 +383,11 @@
 .explore-chips > * { flex: none; }
 }
 @media (width >= 72rem) {
-/* 34rem of content plus the post card's padding: a 16:9 cover stays near 300px tall, so the whole post fits a laptop screen. */
-.home-social { grid-template-columns: minmax(0, 35.875rem) minmax(16rem, 20rem); column-gap: clamp(2rem, 4vw, 4rem); justify-content: center; }
+/* A 36rem card keeps a 16:9 cover stays near 300px tall, so the whole post fits a laptop screen. */
+.home-social { grid-template-columns: minmax(0, 36rem) minmax(16rem, 20rem); column-gap: clamp(2rem, 4vw, 4rem); justify-content: center; }
 }
 @media (width < 72rem) {
-.home-social { grid-template-columns: minmax(0, 35.875rem); justify-content: center; }
+.home-social { grid-template-columns: minmax(0, 36rem); justify-content: center; }
 }
 @media (width >= 48rem) {
 .explore-grid { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: var(--sp-5) var(--col-gap); }
@@ -434,37 +434,39 @@
 }
 
 /* ---- Home feed post (FR-DISC-2) ---------------------------------------------------------- */
-/* Sized so a whole post, buttons included, fits a laptop screen: details sit close and in few lines. */
+/* Sized so a whole post, buttons included, fits a laptop screen: small type, few lines, open space between the parts. */
 /* Each post is its own card. Inner corners = the card's corner minus its padding. */
-.social-post { --post-pad: .875rem; gap: .75rem; padding: var(--post-pad); border: 1px solid var(--color-line-strong); border-radius: 1.5rem; background: var(--color-surface); }
+.social-post { --post-pad: 1.25rem; gap: 1rem; padding: var(--post-pad); border: 1px solid var(--color-line-strong); border-radius: 1.5rem; background: var(--color-surface); }
 .social-post :is(.social-card-media, .key-dates, .post-next) { border-radius: .625rem; }
 .social-post .key-dates { --kd-bg: color-mix(in srgb, var(--color-gold-400) 5%, var(--color-surface)); }
 @media (width < 40rem) {
+  .social-post { --post-pad: 1rem; }
   /* The card reaches into the page gutter, so its content keeps the full column width. */
-  .home-posts > .social-post { margin-inline: calc(-1px - var(--post-pad)); }
+  .home-posts > .social-post { margin-inline: calc(-1 * var(--post-pad)); }
 }
 .social-post .social-card-host { padding: 0; }
 .social-post .social-card-host-meta a:is(:hover, :focus-visible) { color: var(--color-gold-200); text-decoration: underline; text-underline-offset: .25em; }
 .post-head { display: flex; align-items: center; gap: .875rem; }
 .post-head-text { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: .125rem; }
-.social-card.social-post .social-card-title { font-size: 1.375rem; line-height: 1.2; }
+.social-card.social-post .social-card-title { font-size: 1.25rem; line-height: 1.2; }
 .post-dates { display: flex; flex: none; align-items: center; gap: .5rem; color: var(--color-fg-muted); font-size: .875rem; }
 .post-date {
-  display: flex; width: 3.5rem; flex-direction: column; overflow: hidden; border-radius: .75rem;
+  display: flex; width: 3.125rem; flex-direction: column; overflow: hidden; border-radius: .75rem;
   background: var(--color-surface-2); box-shadow: inset 0 0 0 1px var(--color-line);
   text-align: center;
 }
-.post-date > span { padding-block: .125rem; background: var(--color-brand-200); color: var(--color-on-brand); font-size: .75rem; font-weight: 500; line-height: 1.2; }
-.post-date > strong { padding-top: .3125rem; color: var(--color-fg); font-size: 1.5rem; font-weight: 500; line-height: 1; letter-spacing: -.03em; }
-.post-date > small { padding: .0625rem 0 .3125rem; color: var(--color-fg-muted); font-size: .75rem; line-height: 1.2; }
+.post-date > span { padding-block: .125rem; background: var(--color-brand-200); color: var(--color-on-brand); font-size: .6875rem; font-weight: 500; line-height: 1.2; }
+.post-date > strong { padding-top: .25rem; color: var(--color-fg); font-size: 1.25rem; font-weight: 500; line-height: 1; letter-spacing: -.03em; }
+.post-date > small { padding: .0625rem 0 .25rem; color: var(--color-fg-muted); font-size: .6875rem; line-height: 1.2; }
 .post-date-extra { display: none; }
 .social-card[data-ended] .post-date > span { background: var(--color-line-strong); color: var(--color-fg-body); }
 .social-card[data-ended] .post-date > strong { color: var(--color-fg-muted); }
 .post-where, .post-countdown { display: flex; flex-wrap: wrap; gap: .125rem .875rem; color: var(--color-fg-body); font-size: .875rem; line-height: 1.45; }
+.social-post :is(.post-where, .post-countdown, .social-card-action) { font-size: .8125rem; }
 .post-where [data-free] { color: var(--color-gold-200); font-weight: 500; }
 .post-countdown { color: var(--color-fg-muted); }
 .post-countdown strong { color: var(--color-gold-200); font-weight: 500; }
-.social-post-text { margin-block: 0; color: var(--color-fg-body); font-size: .9375rem; line-height: 1.45; text-wrap: pretty; }
+.social-post-text { margin-block: 0; color: var(--color-fg-body); font-size: .875rem; line-height: 1.5; text-wrap: pretty; }
 .post-facts { display: flex; flex-wrap: wrap; gap: .125rem 1.25rem; font-size: .875rem; line-height: 1.45; }
 .post-facts > div { display: flex; gap: .375rem; }
 .post-facts dt { color: var(--color-fg-muted); }
@@ -477,7 +479,7 @@
 .social-card:not(.social-post) .post-next svg { width: 1rem; height: 1rem; margin-top: .05rem; }
 /* The timeline says more than the introduction does. */
 .social-post[data-timeline] .social-post-text { display: none; }
-@container event-card (width >= 34rem) {
+@container event-card (width >= 32rem) {
   .post-head { gap: 1rem; }
   .post-date.post-date-extra { display: flex; }
   span.post-date-extra { display: inline; }
@@ -501,13 +503,14 @@
 .post-btn-line { box-shadow: inset 0 0 0 1px var(--color-line-strong); color: var(--color-fg); }
 .post-btn-line:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 1px var(--color-fg-muted); background: var(--color-veil); }
 .post-btn-on { background: color-mix(in srgb, var(--color-gold-400) 16%, transparent); box-shadow: inset 0 0 0 1px var(--color-line-gold); color: var(--color-gold-200); }
-.post-quiet { display: flex; flex: 1 1 auto; align-items: center; gap: .25rem 1.25rem; }
+/* The 44px targets overlap the empty space around the row, so they add no height of their own. */
+.post-quiet { display: flex; flex: 1 1 auto; align-items: center; gap: .25rem 1.25rem; margin-block-end: -.625rem; }
 .post-quiet .event-action { margin-inline-start: auto; }
-.social-post .social-card-action { font-size: .875rem; }
 
-@container event-card (width >= 34rem) {
+@container event-card (width >= 32rem) {
   .post-buttons { flex: none; }
-  .post-btn { min-height: 2.5rem; flex: none; padding-inline: 1.25rem; }
+  .post-quiet { margin-block: -.375rem; }
+  .post-btn { min-height: 2.25rem; flex: none; padding-inline: 1rem; font-size: .875rem; }
 }
 
 /* Grid cards: words next to the icons, wrapping rather than hiding them. */
@@ -547,7 +550,9 @@
 .key-dates-list[data-done] :is(p, li, svg, time) { color: var(--color-fg-muted); }
 .key-dates-toggle { min-height: 2.75rem; flex: none; margin-block: -.75rem; color: var(--color-gold-200); font-size: .875rem; font-weight: 500; cursor: pointer; }
 .key-dates-toggle:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .25em; }
-@container event-card (width >= 34rem) {
+@container event-card (width >= 32rem) {
+  .key-dates-current { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .625rem; }
+  .key-dates-status { flex: 0 0 100%; }
   .key-dates-lists { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; }
 }
 .event-detail-key-dates { display: flex; flex-direction: column; gap: 1rem; }
