@@ -55,7 +55,7 @@ export function KeyDatesTimeline({ dates, renderedAt, expanded = false }: { date
   const done = dates.filter((date) => isDone(date, now));
   const coming = dates.filter((date) => !isDone(date, now));
   const selectedDone = isDone(selected, now);
-  const running = selected.kind === "main_event" && !selectedDone && now >= Date.parse(selected.at);
+  const running = selected.runsFrom !== undefined && !selectedDone && now >= selected.runsFrom;
   const status = !next && picked === null ? m.allDone : selectedDone ? m.done : running ? m.happeningNow : selected === next ? m.nextUp : m.comingUp;
 
   // With many dates, the dots are the ones around the next date; the list always has them all.

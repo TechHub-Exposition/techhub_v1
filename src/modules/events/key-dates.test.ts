@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildTimeline, keyDatesFromDraft, keyDatesToDraft, nextDate, registrationWindow, relativeDay, todayPosition, unusedPresets,
+  buildTimeline, keyDatesFromDraft, keyDatesToDraft, lastDay, nextDate, registrationWindow, relativeDay, todayPosition, unusedPresets,
   type EventKeyDate, type KeyDateDraft,
 } from "./key-dates";
 
@@ -15,10 +15,10 @@ const rows = [
 const at = (iso: string) => Date.parse(iso);
 
 describe("buildTimeline (FR-TYPE-20)", () => {
-  it("orders dates and pins the main event to the event's start", () => {
+  it("orders dates and pins the main event to the event's last day", () => {
     const dates = buildTimeline({ ...event, keyDates: rows });
     expect(dates.map((d) => d.title)).toEqual(["Registration opens", "Registration closes", "Workshop", "Final"]);
-    expect(dates[3].at).toBe(event.startsAt);
+    expect(dates[3]).toMatchObject({ at: "2027-01-29T18:30:00.000Z", hasTime: false, runsFrom: at(event.startsAt) });
   });
 
   it("is empty without key dates, and adds the entry deadline and the event itself", () => {
@@ -27,6 +27,38 @@ describe("buildTimeline (FR-TYPE-20)", () => {
     expect(buildTimeline({ ...event, keyDates: [], details }).map((d) => d.kind)).toEqual(["deadline", "main_event"]);
     const listed = [row("deadline", "Prototype deadline", "2027-01-13T00:00:00+05:30")];
     expect(buildTimeline({ ...event, keyDates: listed, details }).map((d) => d.title)).toEqual(["Prototype deadline", "Event day"]);
+  });
+});
+
+describe("the main event of a longer event (FR-TYPE-18)", () => {
+  const long = { startsAt: "2026-11-12T09:32:00+05:30", endsAt: "2027-01-30T18:00:00+05:30" };
+  const final = row("main_event", "Final", "2026-01-01T00:00:00+05:30");
+
+  it("is the event's last day without a time, whether listed or added", () => {
+    const dates = buildTimeline({ ...long, keyDates: [final, rows[2]] });
+    expect(dates.map((d) => d.title)).toEqual(["Registration closes", "Final"]);
+    expect(dates[1]).toMatchObject({ at: "2027-01-29T18:30:00.000Z", hasTime: false });
+    expect(buildTimeline({ ...long, keyDates: [rows[2]] })[1]).toMatchObject({ title: "Event day", at: "2027-01-29T18:30:00.000Z" });
+    expect(relativeDay(dates[1].at, at("2027-01-30T08:00:00+05:30"))).toBe("today");
+    expect(nextDate(dates, at("2027-01-30T17:59:00+05:30"))?.title).toBe("Final");
+    expect(nextDate(dates, at("2027-01-30T18:00:00+05:30"))).toBeUndefined();
+  });
+
+  it("on a one-day event comes after that day's deadline", () => {
+    const deadline = row("deadline", "Code freeze", "2027-01-30T15:00:00+05:30", true);
+    expect(buildTimeline({ ...event, keyDates: [final, deadline] }).map((d) => d.title)).toEqual(["Code freeze", "Final"]);
+  });
+
+  it("belongs to the day before when the event ends at midnight", () => {
+    expect(lastDay("2027-01-31T00:00:00+05:30")).toBe(lastDay(event.endsAt));
+  });
+
+  it("is stored with the event's last day, not by itself, and waits for an end date", () => {
+    const main: KeyDateDraft = { id: "2", kind: "main_event", title: "Final", date: "", time: "" };
+    const talk: KeyDateDraft = { id: "1", kind: "other", title: "Workshop", date: "2027-01-09", time: "" };
+    expect(keyDatesFromDraft([main], long.endsAt)).toEqual([]);
+    expect(keyDatesFromDraft([main, talk], "")).toHaveLength(1);
+    expect(keyDatesFromDraft([main, talk], long.endsAt)[0]).toMatchObject({ at: "2027-01-29T18:30:00.000Z", has_time: false });
   });
 });
 
@@ -68,9 +100,9 @@ describe("organizer form rows (FR-TYPE-19)", () => {
 
   it("drops unfinished rows and a main event on its own", () => {
     const main = draft({ id: "2", kind: "main_event", title: "Final", date: "" });
-    expect(keyDatesFromDraft([main, draft({ date: "" }), draft({ title: " " })], event.startsAt)).toEqual([]);
-    expect(keyDatesFromDraft([main, draft({ time: "17:00" })], event.startsAt)).toEqual([
-      { id: "2", kind: "main_event", title: "Final", at: event.startsAt, has_time: true },
+    expect(keyDatesFromDraft([main, draft({ date: "" }), draft({ title: " " })], event.endsAt)).toEqual([]);
+    expect(keyDatesFromDraft([main, draft({ time: "17:00" })], event.endsAt)).toEqual([
+      { id: "2", kind: "main_event", title: "Final", at: "2027-01-29T18:30:00.000Z", has_time: false },
       { id: "1", kind: "other", title: "Workshop", at: "2027-01-09T17:00:00+05:30", has_time: true },
     ]);
   });

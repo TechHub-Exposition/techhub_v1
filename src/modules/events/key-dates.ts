@@ -26,11 +26,18 @@ export type TimelineDate = {
   hasTime: boolean;
   /** When it counts as done (ms): the time, the end of that day in SLT, or the end of the event. */
   doneAt: number;
+  /** Main event only: when "Happening now" starts (ms). */
+  runsFrom?: number;
 };
 
 /** Days since the epoch in Sri Lanka time. */
 function sltDay(ms: number): number {
   return Math.floor((ms + SLT_OFFSET_MS) / DAY_MS);
+}
+
+/** The event's last day, as its midnight in SLT. An event ending at midnight ends the day before. */
+export function lastDay(endsAt: string): string {
+  return new Date(sltDay(Date.parse(endsAt) - 1) * DAY_MS - SLT_OFFSET_MS).toISOString();
 }
 
 type TimelineEvent = {
@@ -43,10 +50,14 @@ type TimelineEvent = {
 /**
  * The event's dates in order: stored rows, plus the entry deadline from the type details and the
  * event itself when the organizer didn't list them. Empty when there is nothing beyond the event.
+ * The main event (a final, the event day) is the event's last day, without a time: the end says when
+ * the event closes, not when the final begins.
  */
 export function buildTimeline({ startsAt, endsAt, keyDates, details }: TimelineEvent): TimelineDate[] {
-  const main = (title: string, id: string): TimelineDate =>
-    ({ id, kind: "main_event", title, at: startsAt, hasTime: true, doneAt: Date.parse(endsAt) });
+  const main = (title: string, id: string): TimelineDate => {
+    const at = lastDay(endsAt);
+    return { id, kind: "main_event", title, at, hasTime: false, doneAt: Date.parse(endsAt), runsFrom: Math.max(Date.parse(at), Date.parse(startsAt)) };
+  };
   const dates = keyDates.map((row): TimelineDate => row.kind === "main_event" ? main(row.title, row.id) : {
     id: row.id,
     kind: row.kind,
@@ -66,7 +77,9 @@ export function buildTimeline({ startsAt, endsAt, keyDates, details }: TimelineE
   }
   if (!dates.length) return [];
   if (!dates.some((d) => d.kind === "main_event")) dates.push(main(m.eventDay, "event-day"));
-  return dates.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.doneAt - b.doneAt);
+  // The main event closes the event, so it comes after a deadline earlier that day.
+  const order = (d: TimelineDate) => (d.kind === "main_event" ? d.doneAt : Date.parse(d.at));
+  return dates.sort((a, b) => order(a) - order(b) || a.doneAt - b.doneAt);
 }
 
 export function isDone(date: TimelineDate, now: number): boolean {
@@ -153,14 +166,14 @@ export type KeyDateInputRow = { id: string; kind: KeyDateKind; title: string; at
 
 /**
  * Form rows to what the server stores: named rows with a date. The main event takes the event's
- * start, and alone it says nothing the event doesn't, so it isn't stored by itself.
+ * last day, and alone it says nothing the event doesn't, so it isn't stored by itself.
  */
-export function keyDatesFromDraft(rows: KeyDateDraft[], startsAt: string): KeyDateInputRow[] {
+export function keyDatesFromDraft(rows: KeyDateDraft[], endsAt: string): KeyDateInputRow[] {
   const out = rows.flatMap((row): KeyDateInputRow[] => {
     const title = row.title.trim();
     if (!title) return [];
     if (row.kind === "main_event") {
-      return startsAt ? [{ id: row.id, kind: row.kind, title, at: startsAt, has_time: true }] : [];
+      return endsAt ? [{ id: row.id, kind: row.kind, title, at: lastDay(endsAt), has_time: false }] : [];
     }
     if (!row.date) return [];
     return [{ id: row.id, kind: row.kind, title, at: `${row.date}T${row.time || "00:00"}:00+05:30`, has_time: Boolean(row.time) }];

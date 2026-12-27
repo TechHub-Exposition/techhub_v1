@@ -11,13 +11,13 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 export function PostCountdown({ startsAt, endsAt, timeline, renderedAt, registers }: { startsAt: string; endsAt: string; timeline: TimelineDate[]; renderedAt: number; registers: boolean }) {
   const now = useNow(renderedAt);
   const ongoing = Date.parse(startsAt) <= now && now < Date.parse(endsAt);
-  const main = timeline.find((date) => date.kind === "main_event");
-  // "Final in 5 weeks" when the organizer named the day, else "In 5 weeks".
-  const named = main && main.title !== m.eventDay ? `${main.title} ${relativeDay(startsAt, now)}` : capitalize(relativeDay(startsAt, now));
+  const main = timeline.find((date) => date.kind === "main_event" && date.title !== m.eventDay);
+  // "Final in 5 weeks" when the organizer named the last day, else "In 5 weeks" to the start.
+  const named = main ? `${main.title} ${relativeDay(main.at, now)}` : capitalize(relativeDay(startsAt, now));
   const registration = registrationWindow(timeline, now);
   return (
     <p className="post-countdown">
-      <strong>{ongoing ? messages.eventCard.ongoingUntil(formatEventDate(endsAt)) : named}</strong>
+      <strong>{ongoing && !main ? messages.eventCard.ongoingUntil(formatEventDate(endsAt)) : named}</strong>
       {registers && registration.state === "closed" && <span>{m.registrationClosed}</span>}
       {registers && registration.state === "upcoming" && <span>{m.registrationOpens(formatShortDay(registration.opensAt))}</span>}
     </p>

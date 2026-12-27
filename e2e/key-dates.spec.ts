@@ -41,7 +41,7 @@ test.describe("key dates", () => {
     await page.getByRole("button", { name: m.form.useSet }).click();
 
     const row = (name: string) => page.getByRole("group", { name, exact: true });
-    await expect(row(m.presets.final)).toContainText(m.form.sameAsStart);
+    await expect(row(m.presets.final)).toContainText(m.form.sameAsEnd);
     await row(m.presets.registrationCloses).getByLabel(m.form.date).fill(day(10));
     await expect(page.getByText(m.form.previewHint(1))).toBeVisible();
     await row(m.presets.workshop).getByLabel(m.form.date).fill(day(20));
@@ -55,7 +55,7 @@ test.describe("key dates", () => {
     expect(await stored()).toEqual([
       { kind: "registration_closes", title: m.presets.registrationCloses, has_time: false },
       { kind: "other", title: m.presets.workshop, has_time: true },
-      { kind: "main_event", title: m.presets.final, has_time: true },
+      { kind: "main_event", title: m.presets.final, has_time: false },
     ]);
     const [{ status }] = await sql<{ status: string }[]>`select status from public.events where id = ${event.id}`;
     expect(status).toBe("approved");

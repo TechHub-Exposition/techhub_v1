@@ -394,7 +394,7 @@ export function EventSubmitForm({
         orgs,
         prizes,
         faqs,
-        key_dates: keyDatesFromDraft(form.keyDates, fromSltInputValue(form.starts_at)),
+        key_dates: keyDatesFromDraft(form.keyDates, fromSltInputValue(form.ends_at)),
         turnstileToken,
       }).catch(() => ({ ok: false as const, error: messages.eventValidation.retry }));
       setPending(false);
