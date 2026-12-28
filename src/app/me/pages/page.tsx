@@ -54,7 +54,7 @@ export default async function MyPagesPage() {
           {pages.map((p) => (
             <li key={p.id} className="card flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <Link href={p.status === "approved" ? `/p/${p.handle}` : `/me/pages/${p.handle}`} prefetch={false} className="font-semibold text-fg">
+                <Link href={p.status === "approved" ? `/p/${p.handle}` : `/me/pages/${p.handle}`} prefetch={false} className="min-w-0 font-semibold text-fg">
                   {p.name}
                 </Link>
                 <div className="flex flex-wrap items-center gap-2">

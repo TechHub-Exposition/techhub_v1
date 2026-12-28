@@ -98,8 +98,8 @@ export function PageMembersManager({ page }: { page: PageManageInfo }) {
               key={member.user_id}
               className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line/60 px-3 py-2"
             >
-              <div className="flex flex-wrap items-baseline gap-2">
-                <span className="text-sm font-semibold text-fg">
+              <div className="flex min-w-0 flex-wrap items-baseline gap-2">
+                <span className="min-w-0 text-sm font-semibold text-fg">
                   {member.display_name ?? member.handle ?? member.user_id}
                 </span>
                 {member.handle && (

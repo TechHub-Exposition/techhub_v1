@@ -243,7 +243,7 @@ function Comment({
       <div className="comment-item-body">
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {author.kind === "user" ? (
-          <Link href={`/u/${author.handle}`} className="font-medium text-fg hover:underline">
+          <Link href={`/u/${author.handle}`} className="min-w-0 font-medium text-fg hover:underline">
             {name}
           </Link>
         ) : (

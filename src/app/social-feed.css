@@ -143,7 +143,7 @@
 @media (width < 40rem) {
   .page-hero-body { flex-direction: column; align-items: flex-start; gap: .75rem; }
   .page-hero-logo { width: 72px !important; height: 72px !important; }
-  .page-hero-text { flex: none; }
+  .page-hero-text { flex: none; max-width: 100%; }
   .page-hero-text h1 { font-size: 1.6rem; }
   .page-hero-actions { margin-left: 0; }
 }
@@ -365,7 +365,7 @@
   }
 .page-hero-body { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; padding: 1.5rem 0 0; }
 .page-hero-logo { margin-top: 0; border: 0 !important; border-radius: 50%; box-shadow: none; }
-.page-hero-text h1 { font-size: clamp(1.75rem, 2.8vw, 2.5rem); line-height: 1.08; }
+.page-hero-text h1 { overflow-wrap: anywhere; font-size: clamp(1.75rem, 2.8vw, 2.5rem); line-height: 1.08; }
 .page-hero-text p { margin-top: .35rem; }
 .page-hero ~ .card { padding: 1.75rem 0 0; border: 0; border-block-start: 1px solid var(--color-line); border-radius: 0; background: none; box-shadow: none; }
 .page-hero ~ .card h2, .page-hero ~ .page-upcoming h2 { font-size: 1.125rem; font-weight: 500; letter-spacing: -.015em; }
@@ -477,7 +477,7 @@
 .social-post :is(.post-where, .post-countdown, .social-card-action) { font-size: .8125rem; }
 .post-where [data-free] { color: var(--color-gold-200); font-weight: 500; }
 .post-countdown { color: var(--color-fg-muted); }
-.post-countdown strong { color: var(--color-gold-200); font-weight: 500; }
+.post-countdown strong { min-width: 0; color: var(--color-gold-200); font-weight: 500; }
 .social-post-text { margin-block: 0; color: var(--color-fg-body); font-size: .875rem; line-height: 1.5; text-wrap: pretty; }
 .post-facts { display: flex; flex-wrap: wrap; gap: .125rem 1.25rem; font-size: .875rem; line-height: 1.45; }
 .post-facts > div { display: flex; gap: .375rem; }
@@ -485,6 +485,7 @@
 .post-facts dd { color: var(--color-fg); font-weight: 500; }
 .post-next { display: flex; align-items: flex-start; gap: .5rem; padding: .5rem .75rem; border-radius: .75rem; background: color-mix(in srgb, var(--color-gold-400) 10%, transparent); color: var(--color-fg-body); font-size: .875rem; line-height: 1.4; }
 .post-next svg { flex: none; width: 1.125rem; height: 1.125rem; margin-top: .1rem; color: var(--color-gold-200); }
+.post-next > span { min-width: 0; }
 .post-next strong { color: var(--color-fg); font-weight: 500; }
 .post-next time { white-space: nowrap; }
 .social-card:not(.social-post) .post-next { gap: .4rem; padding: 0; background: none; font-size: .8125rem; line-height: 1.35; }

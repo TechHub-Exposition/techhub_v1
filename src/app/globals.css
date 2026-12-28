@@ -205,6 +205,8 @@
     font-family: var(--font-sans);
     font-weight: 500;
     line-height: 1.6;
+    /* People type event, page and profile text, so one long word or link must wrap, not leave its box. */
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
   }
   ::selection { background: rgb(201 162 95 / 0.35); color: var(--color-fg); }

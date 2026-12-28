@@ -66,7 +66,7 @@ export default async function MySubmissionsPage() {
             return (
               <li key={s.slug} className="card flex flex-col gap-3" data-testid="submission">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <Link href={live ? eventPath(s.slug) : eventPreviewPath(s.slug)} className="font-medium text-fg hover:underline">
+                  <Link href={live ? eventPath(s.slug) : eventPreviewPath(s.slug)} className="min-w-0 font-medium text-fg hover:underline">
                     {s.title}
                   </Link>
                   <span className={statusClass[s.status]} data-testid="submission-status">
