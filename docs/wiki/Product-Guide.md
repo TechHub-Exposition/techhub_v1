@@ -24,6 +24,7 @@ Judge a new feature against these two before building it.
 - A **member** signs in with Google or LinkedIn. There are no passwords. The minimum age is 16.
 - An **organizer** is a member whose request an admin approved.
 - A **page admin** is added by the page's owner. This is how students help run a club's page.
+- **Edit event** on an event and **Edit page** on a page show only to the people who can use them.
 - A **Techhub admin** is added by the lead with SQL. Nobody can become one through the site.
 
 The code and database spell it `organiser`; the site says "organizer". Both are intentional.

@@ -46,7 +46,7 @@ export default async function HostPage({ params }: PageProps<"/p/[handle]">) {
       actions={
         <div className="flex flex-wrap items-center gap-3">
           <FollowButton pageId={host.id} initialCount={followerCount} />
-          {/* FR-ORG-3: owners and page admins only; checked in the browser, the page stays cached. */}
+          {/* FR-PAGE-3, FR-ORG-3: only for the people who run the page; checked in the browser, the page stays cached. */}
           <PageSubmitEventLink pageId={host.id} handle={host.handle} />
         </div>
       }

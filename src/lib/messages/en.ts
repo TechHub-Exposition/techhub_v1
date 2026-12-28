@@ -1147,6 +1147,7 @@ export const messages = {
   },
   eventDetail: {
     back: "Back",
+    editEvent: "Edit event",
     entryDeadline: "Competition submission deadline",
     similarEventsHeading: "Upcoming similar events",
     informationHeading: "Event information",
