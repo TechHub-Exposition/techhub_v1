@@ -194,6 +194,10 @@ function EventPost({ event, urls, focusTitle, follow }: EventCardProps) {
             <PostCountdown startsAt={event.startsAt} endsAt={event.endsAt} timeline={timeline} renderedAt={renderedAt} registers={Boolean(registrationUrl)} />
           )}
         </div>
+        {/* A visual cue that covers the whole row; keyboards and screen readers use the title link. */}
+        <Link href={path} prefetch={false} tabIndex={-1} aria-hidden="true" className="post-open">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+        </Link>
       </div>
       {showTimeline ? <KeyDatesTimeline dates={timeline} renderedAt={renderedAt} /> : !ended && timeline.length > 0 && <NextDateLine timeline={timeline} renderedAt={renderedAt} />}
       {hasFacts && !ended ? (

@@ -26,3 +26,13 @@ test("Back goes home when the event was opened directly", async ({ page }) => {
   await direct.getByRole("link", { name: messages.eventDetail.back, exact: true }).click();
   await expect(direct).toHaveURL((url) => url.pathname === "/");
 });
+
+// FR-DISC-2: the arrow's link covers the dates and title row of a post.
+test("Clicking anywhere in a post's title row opens the event", async ({ page }) => {
+  await page.goto("/");
+  const post = page.locator(".social-post").first();
+  test.skip((await post.count()) === 0, "needs an event in the feed");
+  const slug = await post.getAttribute("data-event-slug");
+  await post.locator(".post-dates").click({ force: true });
+  await expect(page).toHaveURL((url) => url.pathname === `/e/${slug}`);
+});
