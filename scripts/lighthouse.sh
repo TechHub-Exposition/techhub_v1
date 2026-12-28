@@ -43,6 +43,13 @@ args=()
 for u in "${urls[@]}"; do args+=(--url="$u"); done
 printf 'lighthouse: %s\n' "${urls[@]}"
 
+# Load each tested page once first, so the first measured load doesn't pay for a cold route or an
+# empty ISR cache. warm-preview.sh can't do it: its event comes from the sitemap, not the home page.
+# Best effort: a page that stays down is reported by Lighthouse itself.
+for u in "${urls[@]}"; do
+  get "$u" >/dev/null || echo "::notice::lighthouse: warm-up failed for $u"
+done
+
 rm -rf .lighthouseci
 pnpm exec lhci collect --config=lighthouserc.cjs "${args[@]}"
 pnpm exec lhci assert --config=lighthouserc.cjs
