@@ -143,7 +143,7 @@ function EventCard({ item }: { item: EventQueueItem }) {
   return (
     <div className="card flex flex-col gap-3" data-testid="admin-event-card">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h3 className="text-lg font-semibold text-fg">{item.title}</h3>
           <p className="text-sm text-fg-muted">{formatEventDateTimeSlt(item.startsAt)}</p>
           <p className="mt-1 text-xs text-fg-muted">{m.submittedOn} <time dateTime={item.createdAt}>{formatEventDateTimeSlt(item.createdAt)}</time></p>

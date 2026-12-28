@@ -162,6 +162,7 @@
 
 .discovery-results {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 
@@ -287,6 +288,7 @@ img.landing-card-cover { object-fit: contain; transition: transform 420ms var(--
 .landing-card-title a:is(:hover, :focus-visible) { color: var(--color-gold-200); }
 .landing-card-when { margin-top: .25rem; color: var(--color-fg-soft); font-size: .875rem; }
 .landing-card-place { color: var(--color-fg-muted); font-size: .875rem; }
+.landing-card-host > span { min-width: 0; }
 .landing-card-host { display: flex; align-items: center; gap: .375rem; margin-top: auto; padding-top: .875rem; color: var(--color-fg-muted); font-size: .8125rem; }
 .landing-card:has(.event-poster) .landing-card-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .landing-card:has(.event-poster) .landing-card-when { margin-top: 0; }

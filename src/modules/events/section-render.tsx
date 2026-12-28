@@ -191,10 +191,10 @@ export function SectionRender({ event }: { event: EventDetail }) {
                   {track.items.map((item) => (
                     <div key={item.id} className="flex flex-col gap-1 border-l border-line pl-3">
                       <div className="flex items-baseline gap-2">
-                        <time className="text-xs font-mono text-fg-muted">
+                        <time className="shrink-0 text-xs font-mono text-fg-muted">
                           {formatSltTime(item.starts_at)}
                         </time>
-                        <span className="text-sm font-semibold text-fg">{item.title}</span>
+                        <span className="min-w-0 text-sm font-semibold text-fg">{item.title}</span>
                       </div>
                       {item.description && (
                         <PlainText text={item.description} className="text-sm text-fg-muted" />
@@ -235,10 +235,10 @@ export function SectionRender({ event }: { event: EventDetail }) {
                     ) : (
                       <div className="event-person-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></svg></div>
                     )}
-                    <div className="flex flex-col gap-0.5">
+                    <div className="flex min-w-0 flex-col gap-0.5">
                       <div className="flex items-baseline gap-2">
-                        <span className="text-sm font-semibold text-fg">{person.name}</span>
-                        {person.title && <span className="text-sm text-fg-muted">{person.title}</span>}
+                        <span className="min-w-0 text-sm font-semibold text-fg">{person.name}</span>
+                        {person.title && <span className="min-w-0 text-sm text-fg-muted">{person.title}</span>}
                       </div>
                       {isSafeHttpsUrl(person.link_url) && (
                         <a
@@ -285,11 +285,11 @@ export function SectionRender({ event }: { event: EventDetail }) {
                       ) : (
                         <div className="h-10 w-10 shrink-0 rounded bg-surface-2" aria-hidden="true" />
                       )}
-                      <div className="flex flex-col gap-0.5">
+                      <div className="flex min-w-0 flex-col gap-0.5">
                         <div className="flex flex-wrap items-baseline gap-2">
-                          <span className="text-sm font-semibold text-fg">{org.name}</span>
+                          <span className="min-w-0 text-sm font-semibold text-fg">{org.name}</span>
                           {org.tier_label && (
-                            <span className="text-xs text-fg-muted">{org.tier_label}</span>
+                            <span className="min-w-0 text-xs text-fg-muted">{org.tier_label}</span>
                           )}
                         </div>
                         {(org.booth || org.slot_starts_at) && (
@@ -331,7 +331,7 @@ export function SectionRender({ event }: { event: EventDetail }) {
             {prizes.map((prize) => (
               <div key={prize.id} className="flex flex-col gap-0.5 border-l border-line pl-3">
                 <div className="flex flex-wrap items-baseline gap-2">
-                  <span className="text-sm font-semibold text-fg">{prize.place_label}</span>
+                  <span className="min-w-0 text-sm font-semibold text-fg">{prize.place_label}</span>
                   {prize.amount_lkr !== null && (
                     <span className="text-sm font-mono text-gold-400">
                       LKR {prize.amount_lkr.toLocaleString("en-LK")}
@@ -356,10 +356,10 @@ export function SectionRender({ event }: { event: EventDetail }) {
             {faqs.map((item) => (
               <div key={item.id} className="flex flex-col gap-1 border-l border-line pl-3">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xs font-medium uppercase tracking-wide text-fg-muted">
+                  <span className="shrink-0 text-xs font-medium uppercase tracking-wide text-fg-muted">
                     {f.faqKindLabels[item.kind] ?? item.kind}
                   </span>
-                  <span className="text-sm font-semibold text-fg">{item.question}</span>
+                  <span className="min-w-0 text-sm font-semibold text-fg">{item.question}</span>
                 </div>
                 {item.answer && (
                   <PlainText text={item.answer} className="text-sm text-fg-muted" />

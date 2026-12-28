@@ -21,7 +21,7 @@ export default async function ManagePageMembersPage({
   return (
     <div className="page-column flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold text-fg">
+        <h1 className="min-w-0 text-3xl font-bold text-fg">
           {page.name} — {messages.pageMembers.heading}
         </h1>
         <Link href={`/p/${page.handle}`} prefetch={false} className="nav-link !px-0">
