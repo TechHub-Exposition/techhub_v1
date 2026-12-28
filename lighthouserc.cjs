@@ -24,11 +24,14 @@ module.exports = {
       },
     },
     assert: {
+      // "median" takes the middle value of the three loads, check by check. Not "median-run": that
+      // scores one whole load, picked by paint and interactive times, which don't show a slow
+      // server. So one slow answer out of three could fail the job (PR 252: 11.8 s, score 0.85).
       assertMatrix: [
         {
           // Every page.
           matchingUrlPattern: ".*",
-          aggregationMethod: "median-run",
+          aggregationMethod: "median",
           assertions: {
             // CI baseline on #187's preview: 0.95 to 0.99 on all four pages (median of 3).
             "categories:performance": ["error", { minScore: 0.9 }],
@@ -47,7 +50,7 @@ module.exports = {
         {
           // Event page: HTML at most 60 KB.
           matchingUrlPattern: ".*/e/[^/?#]+$",
-          aggregationMethod: "median-run",
+          aggregationMethod: "median",
           assertions: {
             "resource-summary:document:size": ["error", { maxNumericValue: 60 * KB }],
           },
@@ -55,7 +58,7 @@ module.exports = {
         {
           // Landing pages: HTML at most 80 KB.
           matchingUrlPattern: ".*/events/.*",
-          aggregationMethod: "median-run",
+          aggregationMethod: "median",
           assertions: {
             "resource-summary:document:size": ["error", { maxNumericValue: 80 * KB }],
           },

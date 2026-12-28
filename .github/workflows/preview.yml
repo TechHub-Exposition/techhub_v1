@@ -127,7 +127,7 @@ jobs:
       - run: make install
       # Same cold-isolate warm-up as the e2e job (#151), so a 1102 page doesn't skew the scores.
       - run: make warm-preview URL="$BASE_URL"
-      # Mobile profile, 3 runs per page, median. Fails the job on a budget miss (lighthouserc.cjs).
+      # Mobile profile, 3 runs per page, median of each score. Fails the job on a budget miss (lighthouserc.cjs).
       - run: make lighthouse URL="$BASE_URL"
       # Free public report link (about a week). A flaky upload must not hide the budget result.
       - if: always()
