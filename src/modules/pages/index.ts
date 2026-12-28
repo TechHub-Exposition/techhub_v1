@@ -29,6 +29,7 @@ export {
 
 export { PostFollows, PostFollowButton } from "./post-follow";
 export { FollowButton } from "./follow-button";
+export { EventEditLink } from "./event-edit-link";
 export { PageSubmitEventLink } from "./page-submit-event-link";
 export { PagesToFollow } from "./pages-to-follow";
 export { PageMembersManager } from "./page-members-manager";
