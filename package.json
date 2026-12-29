@@ -45,7 +45,7 @@
     "tsx": "4.23.16",
     "typescript": "5.9.3",
     "vitest": "5.1.2",
-    "wrangler": "4.176.0"
+    "wrangler": "4.177.0"
   },
   "packageManager": "pnpm@10.28.0",
   "pnpm": {
